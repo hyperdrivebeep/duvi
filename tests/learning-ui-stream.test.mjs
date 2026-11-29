@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lectureStream,filterStream,streamCounts,nowIndex,stripWindow,stripWindows,stripMarkers} from '../src/learning-stream-model.mjs';
+import {lectureStream,filterStream,streamCounts,nowIndex,timelineMarkers} from '../src/learning-stream-model.mjs';
 import {typingAnchor,questionSeconds,contextRange,chatContextChoice,lectureNoteCount,CHAT_CONTEXT_KEY} from '../src/learning-chat-model.mjs';
 
 const message=(id,role,seconds,extra={})=>({id,role,text:`${role} ${id}`,at:`2026-11-21T09:00:${String(seconds%60).padStart(2,'0')}Z`,seconds,model:'m',...extra});
@@ -29,18 +29,13 @@ test('the 지금 line sits before the first question asked later than the playba
   const items=lectureStream(state,'1');
   assert.equal(nowIndex(items,0),0);assert.equal(nowIndex(items,72),2);assert.equal(nowIndex(items,196),3);
 });
-test('the time strip shows ten-minute spans, the last one ending with the lecture',()=>{
-  assert.deepEqual(stripWindow(196,3809),{start:0,end:600});
-  assert.deepEqual(stripWindow(3700,3809),{start:3600,end:3809});
-  assert.deepEqual(stripWindow(5000,3809),{start:3600,end:3809});
-  const windows=stripWindows(3809);assert.equal(windows.length,7);assert.equal(windows[0].label,'00:00–10:00');assert.equal(windows.at(-1).label,'60:00–63:29');
-  assert.deepEqual(stripWindows(0),[{start:0,end:600,label:'00:00–10:00'}]);
-});
-test('markers are filled for my explanation, hollow for an open question, and placed inside their span',()=>{
-  const markers=stripMarkers(lectureStream(state,'1'),{start:0,end:600});
-  assert.deepEqual(markers.map(row=>[row.seconds,row.filled,Number(row.left.toFixed(3))]),[[30,false,0.05],[72,false,0.12],[185,true,0.308]]);
-  assert.match(markers[2].label,/^03:05 · 내 설명 있음 · user u1$/);
-  assert.deepEqual(stripMarkers(lectureStream(state,'1'),{start:600,end:1200}),[]);
+test('question markers are positioned across the full duration, including the endpoints',()=>{
+  const items=[{key:'start',seconds:0},...lectureStream(state,'1'),{key:'late',seconds:900},{key:'end',seconds:1200},{key:'invalid',seconds:1201}];
+  const markers=timelineMarkers(items,1200);
+  assert.deepEqual(markers.map(row=>row.left),[0,.025,.06,185/1200,.75,1]);
+  assert.deepEqual(markers.slice(1,4).map(row=>row.filled),[false,false,true]);
+  assert.match(markers[3].label,/^03:05 · 내 설명 있음 · user u1$/);
+  assert.deepEqual(timelineMarkers(items,0),[]);
 });
 test('a question keeps the time the learner started typing; clearing the text or × lets the send time be used',()=>{
   let anchor=typingAnchor(null,'변',192);assert.equal(anchor,192);

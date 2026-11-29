@@ -10,7 +10,6 @@ import {LearningSyncUI} from './learning-sync-ui.mjs';
 import {ChatPanel} from './learning-chat.mjs';
 import {withThread} from './learning-chat-model.mjs';
 import {lectureStream} from './learning-stream-model.mjs';
-import {TimeStrip} from './learning-timeline.mjs';
 export function recordInput(record){return Object.fromEntries(['id','resourceId','lectureId',...RECORD_FIELDS,'aiAnswer','help','anchor','reviewDueAt'].filter(key=>record[key]!==undefined).map(key=>[key,record[key]]));}
 /** The panel re-renders while the dialog loads, so fall back to the re-created control with the same label. */
 export function returnFocusTarget({opener,label,root}){
@@ -18,9 +17,9 @@ export function returnFocusTarget({opener,label,root}){
   return label&&root?[...root.querySelectorAll('button,a,summary')].find(node=>node.textContent===label)||null:null;
 }
 export class LearningUI{
-  constructor({api,stream,capture,onOpen,onOpenConcept,onJump,onPrepare,onRestorePositions=()=>{},resumeSync,onStateChange=()=>{},getModel,openPanel,closeLibrary,showView=()=>{},player,cueAt,onChatCount=()=>{}}){
-    Object.assign(this,{api,capture,onOpen,onOpenConcept,onJump,onPrepare,onRestorePositions,resumeSync,onStateChange,getModel,openPanel,closeLibrary,showView,player});
-    this.strip=new TimeStrip(document.getElementById('timeStrip'),{jump:seconds=>{player.pause();player.seek(seconds);}});this.state={revision:0,records:[],progress:{},chats:[]};this.roadmap=null;this.view='roadmap';this.loaded=false;this.saving=false;
+  constructor({api,stream,capture,onOpen,onOpenConcept,onJump,onPrepare,onRestorePositions=()=>{},resumeSync,onStateChange=()=>{},getModel,openPanel,closeLibrary,showView=()=>{},player,cueAt,onChatCount=()=>{},onTimelineMarkers=()=>{}}){
+    Object.assign(this,{api,capture,onOpen,onOpenConcept,onJump,onPrepare,onRestorePositions,resumeSync,onStateChange,getModel,openPanel,closeLibrary,showView,player,onTimelineMarkers});
+    this.state={revision:0,records:[],progress:{},chats:[]};this.roadmap=null;this.view='roadmap';this.loaded=false;this.saving=false;
     this.dialog=document.getElementById('learningDialog');this.content=document.getElementById('learningContent');this.notice=document.getElementById('learningNotice');
     const header=this.dialog.querySelector('.dialog-header');
     new ResizeObserver(()=>{
@@ -63,10 +62,10 @@ export class LearningUI{
   context(){const context=this.capture();if(!context)return null;const resource=orderedResources(this.roadmap).find(r=>String(r.lectureId)===String(context.lectureId));return {...context,resourceId:resource?.id||`lecture-${context.lectureId}`};}
   /** A chat turn (and its question's record) written by the server; any other change since our copy means reloading the whole state. */
   applyThread(thread,revision,record){const next=withThread(this.state,thread,revision,record);if(next){this.state=next;this.sync();}else void this.refresh().catch(()=>{});}
-  /** A newly loaded lecture: its markers on the time strip and its stream in the panel. */
-  lectureChanged(){this.renderPanel();this.strip.set(this.streamItems(),this.player.duration());this.chat.sync();}
+  /** A newly loaded lecture: its markers on the playback timeline and its stream in the panel. */
+  lectureChanged(){this.renderPanel();this.onTimelineMarkers(this.streamItems());this.chat.sync();}
   streamItems(){const current=this.capture();return current?lectureStream(this.state,current.lectureId):[];}
-  tick(seconds){this.strip.update(seconds);this.chat.tick(seconds);}
+  tick(seconds){this.chat.tick(seconds);}
   /**
    * The learner's explanation under a question. A question sent since 2026-11-24 already has its record; an older one
    * becomes a record first. The first explanation schedules the next-day review that an open question does not have yet.
@@ -83,7 +82,7 @@ export class LearningUI{
   }
   async refresh(){const [state,roadmap]=await Promise.all([this.api('/api/learning'),this.api('/api/learning/roadmap')]);if(!this.loaded||state.revision>=this.state.revision)this.state=state;this.roadmap=roadmap;this.loaded=true;this.sync();this.chat.sync();}
   sync(){
-    this.renderPanel();this.strip.set(this.streamItems(),this.player.duration());this.chat.renderLog();this.updateRoadmap?.(this.state);this.onStateChange(this.roadmap,this.state.progress);
+    this.renderPanel();this.onTimelineMarkers(this.streamItems());this.chat.renderLog();this.updateRoadmap?.(this.state);this.onStateChange(this.roadmap,this.state.progress);
     const {progress}=this.state,summary=completionSummary(this.roadmap,progress),step=nextStudyStep(this.roadmap,progress);
     this.resume.replaceChildren(el('p','muted',`기존 자료 ${summary.done}/${summary.total}개 완료 · ${summary.percent}%${requiredProgressText(this.roadmap,progress)}`));
     if(step){

@@ -116,6 +116,11 @@ same way the explanation-save path does (next day). Visual rules: no left accent
 bordered boxes, no repeated coloured pills, accent only for the primary action, current position
 and links, status by glyph and text, text at least 14px.
 
+On 2026-11-29 the user asked for one playback row directly below the video:
+MIT and YouTube share a full-lecture seek slider with question markers, without a
+separate time strip or ten-minute selector. Keep the stall notice below the row
+and YouTube captions outside the iframe.
+
 
 ## Check questions and review evidence
 

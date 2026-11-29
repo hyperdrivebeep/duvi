@@ -4,39 +4,15 @@
 .transcript-actions{display:flex;align-items:center;gap:4px}
 .cue .ko{word-break:keep-all;overflow-wrap:anywhere}
 .stage.has-transcript{display:grid;grid-template-columns:minmax(0,1fr) var(--panel-width);column-gap:0}
-.stage.has-transcript>.media-slot,.stage.has-transcript>.time-strip,.stage.has-transcript>.captions,.stage.has-transcript>.toolbar{grid-column:1}
+.stage.has-transcript>:is(.media-slot,.playback-controls,.captions,.toolbar){grid-column:1}
 .stage.has-transcript>.transcript-panel{grid-column:2;grid-row:1/5;margin:0;padding-left:16px;border-top:0;border-left:1px solid var(--line);min-width:0;min-height:0;display:flex;flex-direction:column}
 .stage.has-transcript .transcript{flex:1;min-height:0}
 .stage.has-transcript>.toolbar{flex-wrap:wrap}
 .transcript-head{gap:4px;flex-wrap:wrap}
 .study-focused{overflow:hidden}
-/* Duvi's time strip: a ten-minute span under the video with this lecture's question markers (● my explanation, ○ open question). */
-.time-strip{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) 0;font-size:var(--text-small);color:var(--muted)}
-.strip-range{flex:none;width:auto;min-height:32px;padding:0 var(--space-2);font-size:var(--text-small);border-color:transparent;background:transparent;color:inherit;font-variant-numeric:tabular-nums}
-.strip-track{position:relative;flex:1;height:24px;min-width:0}
-.strip-track::before,.strip-played{content:'';position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px}
-.strip-track::before{right:0;background:var(--line)}
-.strip-played{background:var(--focus)}
-.strip-head{position:absolute;top:2px;bottom:2px;width:2px;margin-left:-1px;background:var(--blue)}
-.strip-marks{position:absolute;inset:0}
-.strip-marker{position:absolute;top:0;width:24px;height:24px;min-height:24px;margin-left:-12px;padding:0;border:0;border-radius:50%;background:transparent}
-.strip-marker::before{content:'';width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid var(--blue);background:#fff}
-.strip-marker.filled::before{background:var(--blue)}
-.strip-marker:hover{background:var(--selected)}
-.strip-marker:focus-visible{outline:3px solid var(--focus);outline-offset:0}
-.strip-clock{min-width:3.2em;text-align:right;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
 .stage.study-focus{position:fixed;inset:0;z-index:1000;width:100vw;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;gap:0;overflow:hidden;background:#090b10;color:#fff;outline:none}
 /* B+ widens the fullscreen panel to 380px so a question, its answer and my explanation read as one group. */
 .stage.study-focus.has-transcript{grid-template-columns:minmax(0,1fr) 380px}
-.study-focus>.time-strip{grid-column:1;grid-row:2;padding:4px 16px;background:#0f141d;color:#bfcada}
-.stage .strip-range{background:#0f141d;color:#dce3ee}
-.stage .strip-track::before{background:#ffffff2e}
-.stage .strip-played{background:#75a6f0}
-.stage .strip-head{background:#9cc3ff}
-.stage .strip-marker::before{border-color:#9cc3ff;background:#0f141d}
-.stage .strip-marker.filled::before{background:#9cc3ff}
-.stage .strip-marker:hover{background:#26344b}
-.stage .strip-clock{color:#fff}
 .study-focus>.media-slot{grid-column:1;grid-row:1;width:100%;height:100%;min-height:0;min-width:0;aspect-ratio:auto;border-radius:0}
 .study-focus .video-fullscreen,.study-focus #fullscreen{display:none}
 .study-focus>.captions{grid-column:1;grid-row:3;min-height:0;max-height:none;height:auto;margin:0;padding:8px 20px;gap:12px;border-radius:0;background:#141922;text-align:center;grid-template-rows:repeat(2,minmax(0,auto))}
@@ -104,11 +80,11 @@
   .study-focus .caption-row,.study-focus .english,.study-focus .korean{font-size:min(var(--fullscreen-caption-size,22px),20px);line-height:1.5}
 }
 
-/* App shell A (2026-11-24): the lecture header, a dark band with video, time strip and both caption lines, and the
+/* App shell A (2026-11-24): the lecture header, a dark band with video, playback controls and both caption lines, and the
    372px panel beside them at full height. Fullscreen keeps its own layout above (380px panel). */
 .study-focus>:is(.study-header,.status-bar,#status,.caption-notice,.lecture-details){display:none}
 @media(min-width:1101px){
-  .stage:not(.study-focus){display:grid;grid-template-columns:minmax(0,1fr) var(--panel-width);grid-template-rows:repeat(9,auto) minmax(0,1fr);column-gap:0;min-height:100dvh}
+  .stage:not(.study-focus){display:grid;grid-template-columns:minmax(0,1fr) var(--panel-width);grid-template-rows:repeat(8,auto) minmax(0,1fr);column-gap:0;min-height:100dvh}
   .stage:not(.study-focus)>:not(.transcript-panel){grid-column:1}
   .stage:not(.study-focus)>.transcript-panel{grid-column:2;grid-row:1/-1;position:sticky;top:0;height:100dvh;align-self:start;contain:size;margin:0;padding:0 var(--space-4);border-top:0;border-left:1px solid var(--line);background:#fff}
   .stage:not(.study-focus) .learning-panel-head{padding:0;min-height:48px}
@@ -117,7 +93,6 @@
   .stage:not(.study-focus)>:is(.toolbar,.status-bar,#status,.caption-notice,.lecture-details){margin-left:var(--space-5);margin-right:var(--space-5)}
 }
 .stage:not(.study-focus)>.media-slot{border-radius:0}
-.stage:not(.study-focus)>.time-strip{padding:var(--space-1) var(--space-5);background:var(--stage);color:#bfcada}
 .stage:not(.study-focus)>.captions{margin:0;min-height:0;max-height:none;height:auto;padding:var(--space-2) var(--space-6) var(--space-4);gap:var(--space-1);border-radius:0;background:var(--stage);text-align:center;grid-template-rows:auto auto}
 .stage:not(.study-focus) .caption-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .stage:not(.study-focus) .caption-row{max-height:calc(4.5 * 19px);overflow:auto;scrollbar-width:thin;scrollbar-gutter:auto}
@@ -163,9 +138,6 @@
 .playback-stall a{color:#9cc3ff}
 .playback-stall button{background:#232e40;color:#fff;border-color:#ffffff40}
 .playback-stall button:hover:not(:disabled){background:#34445d}
-/* At 1536×864 a 16:9 video at full column width pushes the toolbar below the fold; the video yields the difference
-   (pillarboxed) so header, video, time strip, both caption lines, toolbar and status row fit the first viewport. */
-@media(min-width:1101px){.stage:not(.study-focus)>.media-slot{width:100%;max-height:min(calc(100dvh - 312px),var(--media-fit,100dvh))}}
 /* The video's own UA ring is 1px dark on the dark stage; the media slot clips outside, so the ring sits inside the video. */
 .media-slot video:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 
@@ -184,10 +156,6 @@
 .stage.study-focus:has(>.caption-context:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto auto}
 .study-focus>.caption-context{grid-column:1;grid-row:4;background:#141922}
 .study-focus:has(>.caption-context:not([hidden]))>.transcript-panel{grid-row:1/5}
-@media(min-width:1101px){
-  .stage:not(.study-focus):has(>.caption-context:not([hidden])){grid-template-rows:repeat(10,auto) minmax(0,1fr)}
-  .stage:not(.study-focus):has(>.caption-context:not([hidden]))>.media-slot{max-height:min(calc(100dvh - 380px),var(--media-fit,100dvh))}
-}
 
 /* A contained 16:9 surface, without cropping the iframe or placing anything over it. */
 .media-slot{container-type:size;display:grid;place-items:center}
@@ -196,17 +164,30 @@
 .media-slot iframe{border-radius:0}
 .stage[data-media=youtube]>.media-slot{min-height:200px}
 .media-slot .youtube-wrap{min-width:200px;min-height:200px}
-.playback-bar{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 16px;background:#0f141d;color:#dce3ee}
-.playback-bar button{min-height:36px;padding:0 8px;background:#232e40;color:#fff;border-color:#ffffff26;white-space:nowrap}
-.playback-bar button:hover:not(:disabled){background:#34445d}
+.playback-bar{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 16px;background:var(--stage);color:#dce3ee}
+.playback-bar>button{min-height:36px;padding:0 8px;background:transparent;color:#fff;border-color:transparent;white-space:nowrap}
+.playback-bar>button:hover:not(:disabled){background:#26344b}
 .playback-bar :is(button,input):focus-visible{outline:2px solid #9cc3ff;outline-offset:2px}
 .playback-bar input{min-width:0;accent-color:#9cc3ff}
 #playToggle{min-width:76px}
-#playSeek{flex:1}
+.playback-timeline{--thumb-size:12px;position:relative;flex:1;min-width:36px;margin-inline:4px}
+#timelineSeek{appearance:none;display:block;width:100%;height:32px;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer}
+#timelineSeek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,#9cc3ff var(--played,0%),#ffffff35 0) center/calc(100% - var(--thumb-size)) 100% no-repeat}
+#timelineSeek::-webkit-slider-thumb{appearance:none;width:var(--thumb-size);height:var(--thumb-size);margin-top:-4px;border:0;border-radius:50%;background:#dce3ee}
+#timelineSeek::-moz-range-track{height:4px;border-radius:2px;background:#ffffff35}
+#timelineSeek::-moz-range-progress{height:4px;border-radius:2px;background:#9cc3ff}
+#timelineSeek::-moz-range-thumb{width:var(--thumb-size);height:var(--thumb-size);border:0;border-radius:50%;background:#dce3ee}
+#timelineSeek:disabled{cursor:default;opacity:.45}
+#timelineMarkers{position:absolute;inset:0 calc(var(--thumb-size) / 2);pointer-events:none}
+/* The dots sit on the rail; the upper half of each hit area leaves the lower half available to seek. */
+.playback-bar .timeline-marker{position:absolute;top:-1px;width:16px;height:21px;min-height:0;transform:translateX(-50%);padding:0;border:0;border-radius:5px;background:transparent;pointer-events:auto}
+.timeline-marker::before{content:'';position:absolute;bottom:0;left:4px;width:8px;height:8px;box-sizing:border-box;border:2px solid #9cc3ff;border-radius:50%;background:var(--stage)}
+.timeline-marker.filled::before{background:#9cc3ff}
+.timeline-marker:hover::before,.timeline-marker:focus-visible::before{border-color:#fff}
+.timeline-marker:disabled{pointer-events:none}
+#playTime{white-space:nowrap;color:#dce3ee;font-size:14px;font-variant-numeric:tabular-nums}
 #playVolume{width:clamp(42px,7vw,92px)}
-.stage.study-focus{grid-template-rows:minmax(0,1fr) auto auto auto auto}
-.stage.study-focus:has(>.caption-context:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto auto auto}
-.study-focus>.playback-controls{grid-column:1;grid-row:5;min-width:0}
+.study-focus>.playback-controls{grid-column:1;grid-row:2;min-width:0}
 .study-focus.has-transcript>.transcript-panel,
 .study-focus:has(>.caption-context:not([hidden]))>.transcript-panel{grid-row:1/-1}
 .video-fullscreen[hidden],.playback-bar button[hidden],
@@ -214,19 +195,21 @@
 .stage[data-media=youtube]:not(.study-focus) .settings-popover{position:static;min-width:0}
 .stage[data-media=youtube] .view-controls:has(.settings-popover:not([hidden])),
 .stage[data-media=youtube] .study-settings:has(.settings-popover:not([hidden])){flex-wrap:wrap}
-.stage.study-focus[data-media=youtube]{grid-template-rows:minmax(200px,1fr) auto auto auto auto auto;overflow:auto}
-.study-focus[data-media=youtube]>.toolbar{position:static;grid-column:1;grid-row:6;margin:0;padding:4px 12px;border:0;border-radius:0;box-shadow:none;background:#141922;flex-wrap:wrap}
+.stage.study-focus[data-media=youtube]{grid-template-rows:minmax(200px,1fr) auto auto auto auto;overflow:auto}
+.study-focus[data-media=youtube]>.toolbar{position:static;grid-column:1;grid-row:5;margin:0;padding:4px 12px;border:0;border-radius:0;box-shadow:none;background:#141922;flex-wrap:wrap}
 .study-focus[data-media=youtube] .settings-popover{position:static;min-width:0}
 @media(min-width:1101px){
-  .stage:not(.study-focus){--playback-notice-height:0px;grid-template-rows:repeat(9,auto) minmax(0,1fr)}
-  .stage:not(.study-focus):has(>.caption-context:not([hidden])){grid-template-rows:repeat(10,auto) minmax(0,1fr)}
+  /* Leave room for the controls, captions and toolbar in the first desktop viewport. */
+  .stage:not(.study-focus){--playback-notice-height:0px}
+  .stage:not(.study-focus):has(>.caption-context:not([hidden])){grid-template-rows:repeat(9,auto) minmax(0,1fr)}
   .stage:not(.study-focus):has(#playbackStallActions:not([hidden])){--playback-notice-height:56px}
-  .stage:not(.study-focus)>.media-slot{max-height:calc(min(100dvh - 356px,var(--media-fit,100dvh)) - var(--playback-notice-height))}
-  .stage:not(.study-focus):has(>.caption-context:not([hidden]))>.media-slot{max-height:calc(min(100dvh - 424px,var(--media-fit,100dvh)) - var(--playback-notice-height))}
+  .stage:not(.study-focus)>.media-slot{width:100%;max-height:calc(min(100dvh - 320px,var(--media-fit,100dvh)) - var(--playback-notice-height))}
+  .stage:not(.study-focus):has(>.caption-context:not([hidden]))>.media-slot{max-height:calc(min(100dvh - 388px,var(--media-fit,100dvh)) - var(--playback-notice-height))}
 }
 @media(max-width:700px){
-  .stage.study-focus.has-transcript,.stage.study-focus.has-transcript:has(>.caption-context:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto auto auto 30dvh}
-  .stage.study-focus.has-transcript[data-media=youtube]{grid-template-rows:minmax(200px,1fr) auto auto auto auto auto 30dvh}
+  .stage.study-focus.has-transcript{grid-template-rows:minmax(0,1fr) auto auto 30dvh}
+  .stage.study-focus.has-transcript:has(>.caption-context:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto auto 30dvh}
+  .stage.study-focus.has-transcript[data-media=youtube]{grid-template-rows:minmax(200px,1fr) auto auto auto auto 30dvh}
   .study-focus.has-transcript>.transcript-panel,
   .study-focus:has(>.caption-context:not([hidden]))>.transcript-panel{grid-row:-2/-1}
 }

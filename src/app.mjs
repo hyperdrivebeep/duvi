@@ -4,6 +4,7 @@ import {LibraryUI} from './library-ui.mjs';
 import {setupStudyView} from './study-view.mjs';
 import {setupShell,installLectureKeys,setupWelcome,accountStatusText} from './app-shell.mjs';
 import {LearningUI} from './learning-ui.mjs';
+import {PlaybackTimeline} from './learning-timeline.mjs';
 import {makeAnchor,anchorState} from './learning-model.mjs';
 import {LearningPlaybackState} from './learning-playback-state.mjs';
 import {parseEvents} from './learning-chat-model.mjs';
@@ -114,6 +115,7 @@ async function loadAICache(number=lecture?.number){
 function paintTranslations(){nodes.forEach((node,i)=>node.querySelector('.ko').textContent=translated(i)||'');update();progress();}
 async function load(number){
   savePosition();save();lectureReady=false;positionState.beginLecture();const requestGeneration=++generation;video.pause();lecture=null;current=-1;repeat=false;follow=true;translationError='';$('repeatLabel').textContent='다시';$('repeat').setAttribute('aria-pressed','false');
+  timeline.setMarkers([]);
   renderPlayback();
   $('status').textContent='강의와 자막을 불러오는 중…';$('captionNotice').hidden=true;$('captionContext').hidden=true;$('localASRLabel').hidden=true;captionCheckError='';aiCacheCountState=null;sectionError='';
   announcedEnglish=announcedTranslation=chromePhase='';setText('subtitleStatus','');setText('subtitleInfo','');
@@ -182,9 +184,8 @@ function update(){
   if(!lecture)return;
   learningUI.tick(video.currentTime);
   positionState.observePlayback(lecture.number,video.paused);
-  if(!lecture.cues.length){setText('clock',`${fmt(video.currentTime)} / ${fmt(video.duration||lecture.duration)}`);if(Date.now()-resumeSaved>4000)savePosition();return;}
+  if(!lecture.cues.length){if(Date.now()-resumeSaved>4000)savePosition();return;}
   const t=video.currentTime,next=t<lecture.cues[0].start?0:cueAt(lecture.cues,t),old=current;
-  setText('clock',`${fmt(t)} / ${fmt(video.duration||lecture.cues.at(-1).end)}`);
   if(!video.seeking&&current>=0&&t>=lecture.cues[current].end&&t-lastTime<1&&t>=lastTime){
     if(repeat){video.currentTime=lecture.cues[current].start+0.02;lastTime=video.currentTime;return;}
     if($('autoPause').checked&&!video.paused)video.pause();
@@ -322,24 +323,23 @@ async function stopJob(){try{({job}=await api('/api/translate/stop',{}));await l
 $('stopJob').onclick=$('stopSection').onclick=stopJob;
 $('lecture').onchange=()=>load($('lecture').value).catch(e=>$('status').textContent=e.message);
 $('pause').onclick=()=>video.pause();
-$('video').controls=false;
-const seekBar=$('playSeek'),volumeBar=$('playVolume'),speedControl=$('speed');
+const timeline=new PlaybackTimeline({range:$('timelineSeek'),marks:$('timelineMarkers'),clock:$('playTime'),seek:seekTime,
+  jump:seconds=>{video.pause();seekTime(seconds);}});
+const volumeBar=$('playVolume'),speedControl=$('speed');
 const pipButton=$('playPiP'),nativeVideo=$('video');
 function renderPlayback(){
-  const ready=lectureReady&&!video.lastError,duration=video.duration||lecture?.duration||0;
+  const ready=lectureReady&&!video.lastError,duration=lecture?(video.duration||lecture.duration||0):0;
   const playing=!video.paused||video.playRequested,muted=video.muted,rates=video.availableRates;
   $('playToggle').dataset.state=playing?'pause':'play';
   setText('playToggle',playing?'일시정지':'재생');
   $('playMute').setAttribute('aria-pressed',String(muted));
   for(const id of ['playToggle','playMute','playVolume','speed'])$(id).disabled=!ready;
-  for(const id of ['playSeek','skipBack','skipAhead'])$(id).disabled=!ready||!(duration>0);
+  for(const id of ['skipBack','skipAhead'])$(id).disabled=!ready||!(duration>0);
   const inPiP=document.pictureInPictureElement===nativeVideo;
   pipButton.hidden=!lecture||lecture.player==='youtube'||!document.pictureInPictureEnabled||typeof nativeVideo.requestPictureInPicture!=='function';
   pipButton.disabled=!ready||(!inPiP&&!(nativeVideo.readyState>=1&&nativeVideo.videoWidth>0));
   pipButton.setAttribute('aria-pressed',String(inPiP));
-  seekBar.max=String(duration);
-  if(!seekBar.matches(':active'))seekBar.value=String(video.currentTime||0);
-  seekBar.setAttribute('aria-valuetext',`${fmt(Number(seekBar.value))} / ${fmt(duration)}`);
+  timeline.update({duration,seconds:lecture?video.currentTime||0:0,ready});
   if(!volumeBar.matches(':active'))volumeBar.value=String(muted?0:video.volume);
   for(const option of speedControl.options)option.disabled=!!rates.length&&!rates.includes(Number(option.value));
   if(video.playbackRate!==Number(speedControl.value)&&[...speedControl.options].some(option=>Number(option.value)===video.playbackRate)){
@@ -381,7 +381,6 @@ $('retryPlayback').onclick=async()=>{
 const skip=delta=>seekTime(Math.max(0,Math.min(video.duration||lecture?.duration||0,video.currentTime+delta)));
 $('skipBack').onclick=()=>skip(-10);
 $('skipAhead').onclick=()=>skip(10);
-seekBar.oninput=()=>seekTime(Number(seekBar.value));
 $('playMute').onclick=()=>{video.muted=!video.muted;renderPlayback();};
 volumeBar.oninput=()=>video.volume=Number(volumeBar.value);
 pipButton.onclick=async()=>{
@@ -391,7 +390,7 @@ pipButton.onclick=async()=>{
   }catch{setText('status','이 브라우저에서 화면 속 화면을 전환하지 못했습니다.');}
 };
 for(const name of ['enterpictureinpicture','leavepictureinpicture'])nativeVideo.addEventListener(name,renderPlayback);
-for(const name of ['timeupdate','loadedmetadata','play','pause','ended','ratechange','volumechange','error','playintent'])video.addEventListener(name,renderPlayback);
+for(const name of ['timeupdate','seeked','loadedmetadata','play','pause','ended','ratechange','volumechange','error','playintent'])video.addEventListener(name,renderPlayback);
 video.addEventListener('playblocked',()=>setText('status','브라우저가 재생을 차단했습니다. 영상 안의 YouTube 재생 버튼을 눌러 주세요.'));
 $('speed').onchange=()=>video.playbackRate=Number($('speed').value);$('back').onclick=()=>seek(current>0?current-1:0);$('next').onclick=()=>seek(current>=0?current+1:0);
 $('repeat').onclick=()=>{repeat=!repeat;$('repeatLabel').textContent=repeat?'반복 중':'다시';$('repeat').setAttribute('aria-pressed',String(repeat));if(repeat)seek(Math.max(current,0));};
@@ -441,6 +440,7 @@ letterKeys.onchange=()=>{try{localStorage.setItem('duvi-lecture-letter-keys',JSO
 installLectureKeys(window,{active:()=>shell.current()==='lecture'&&!document.querySelector('dialog[open]'),press:id=>$(id).click(),letterKeys:()=>letterKeys.checked});
 const libraryUI=new LibraryUI({api,load,openDialog,closeDialog,closeLibrary:()=>shell.closeLibrary(),playPositions,format:fmt});
 const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabel('stageChatTab','질문',count),player:{time:()=>video.currentTime,seek:seekTime,pause:()=>video.pause(),isPlaying:()=>!video.paused,duration:()=>video.duration||lecture?.duration||lecture?.cues.at(-1)?.end||0,openSettings:async()=>{await studyView.exit();openDialog('settingsDialog',$('openQuestion'));}},openPanel:name=>studyView.openPanel(name),closeLibrary:()=>shell.closeLibrary(),showView:view=>shell.show(view),getModel:()=>$('model').value,
+  onTimelineMarkers:items=>timeline.setMarkers(items),
   onStateChange:(roadmap,progress)=>libraryUI.setLearning({roadmap,progress,onComplete:resource=>learningUI.complete(resource),onPhase:id=>learningUI.openPhase(id)}),
   onRestorePositions:()=>positionState.restore(lecture?.number,video.paused),
   resumeSync:{
