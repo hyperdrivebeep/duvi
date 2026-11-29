@@ -9,7 +9,7 @@ export const SELF_MARK_NOTE='자기 표시입니다. 이해나 숙달을 뜻하�
 const GROUPS=[['all','전체'],['records','질문·설명'],['quiz','확인 문제'],['repo','커밋·테스트']];
 function linkButton(text,action){return button(text,action,'review-link');}
 
-export function renderReviewScreen(root,api){
+export function renderReviewScreen(root,api,{now=Date.now}={}){
   const view={state:null,roadmap:null,evidence:null,evidenceError:'',loadError:'',filter:'all'};
   const page=el('div','review-page'),bar=el('div','review-bar'),screen=el('section','review-screen');screen.append(page,bar);root.replaceChildren(screen);
   let logSection=null;
@@ -30,7 +30,7 @@ export function renderReviewScreen(root,api){
     return box;
   }
   function counts(){
-    const s=evidenceSummary(view.state,view.evidence),box=el('div','review-counts'),table=el('table');
+    const s=evidenceSummary(view.state,view.evidence,now()),box=el('div','review-counts'),table=el('table');
     box.append(el('p','review-muted','기록이 보여 주는 것'));
     const row=(label,value,action)=>{const tr=el('tr');const cell=el('td');if(action)cell.append(action);tr.append(el('th','',label),el('td',value===NO_EVIDENCE?'review-muted':'',value),cell);table.append(tr);};
     row('질문 기록',s.records?`${s.records.total}개 (열린 질문 ${s.records.open}, 내 설명 ${s.records.explained})`:NO_EVIDENCE,linkButton('기록 보기',()=>api.open({kind:'records'})));
