@@ -156,16 +156,14 @@
 .status-bar .lecture-details{margin:0 0 0 auto;padding:0;border:0}
 .status-bar .lecture-details>summary{min-height:36px;display:flex;align-items:center;cursor:pointer}
 .status-bar .lecture-details[open]{flex-basis:100%;margin:0;padding:0 0 var(--space-2)}
-.playback-stall{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:14px}
+.playback-stall{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:14px;background:#141922;color:#fff}
 .playback-stall p{margin:0}
-.playback-stall:has(#playbackStallActions:not([hidden])){gap:8px 16px;padding:8px 20px}
+.playback-stall:has(#playbackStallActions:not([hidden])),.playback-stall:focus-within{gap:8px 16px;padding:8px 20px}
 #playbackStallActions:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-.study-focus>.playback-stall{grid-column:1;grid-row:4;color:#fff;background:#141922}
-.study-focus .playback-stall a{color:#9cc3ff}
+.playback-stall a{color:#9cc3ff}
 /* At 1536×864 a 16:9 video at full column width pushes the toolbar below the fold; the video yields the difference
    (pillarboxed) so header, video, time strip, both caption lines, toolbar and status row fit the first viewport. */
 @media(min-width:1101px){.stage:not(.study-focus)>.media-slot{width:100%;max-height:min(calc(100dvh - 312px),var(--media-fit,100dvh))}}
-@media(min-width:1101px){.stage:not(.study-focus):has(#playbackStallActions:not([hidden]))>.media-slot{max-height:calc(min(100dvh - 312px,var(--media-fit,100dvh)) - 56px)}}
 /* The video's own UA ring is 1px dark on the dark stage; the media slot clips outside, so the ring sits inside the video. */
 .media-slot video:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 
@@ -206,7 +204,7 @@
 #playVolume{width:clamp(42px,7vw,92px)}
 .stage.study-focus{grid-template-rows:minmax(0,1fr) auto auto auto auto}
 .stage.study-focus:has(>.caption-context:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto auto auto}
-.study-focus>.playback-bar{grid-column:1;grid-row:5}
+.study-focus>.playback-controls{grid-column:1;grid-row:5;min-width:0}
 .study-focus.has-transcript>.transcript-panel,
 .study-focus:has(>.caption-context:not([hidden]))>.transcript-panel{grid-row:1/-1}
 .video-fullscreen[hidden],.playback-bar button[hidden],
@@ -218,10 +216,11 @@
 .study-focus[data-media=youtube]>.toolbar{position:static;grid-column:1;grid-row:6;margin:0;padding:4px 12px;border:0;border-radius:0;box-shadow:none;background:#141922;flex-wrap:wrap}
 .study-focus[data-media=youtube] .settings-popover{position:static;min-width:0}
 @media(min-width:1101px){
-  .stage:not(.study-focus){grid-template-rows:repeat(10,auto) minmax(0,1fr)}
-  .stage:not(.study-focus):has(>.caption-context:not([hidden])){grid-template-rows:repeat(11,auto) minmax(0,1fr)}
-  .stage:not(.study-focus)>.media-slot{max-height:min(calc(100dvh - 356px),var(--media-fit,100dvh))}
-  .stage:not(.study-focus):has(>.caption-context:not([hidden]))>.media-slot{max-height:min(calc(100dvh - 424px),var(--media-fit,100dvh))}
+  .stage:not(.study-focus){--playback-notice-height:0px;grid-template-rows:repeat(9,auto) minmax(0,1fr)}
+  .stage:not(.study-focus):has(>.caption-context:not([hidden])){grid-template-rows:repeat(10,auto) minmax(0,1fr)}
+  .stage:not(.study-focus):has(#playbackStallActions:not([hidden])){--playback-notice-height:56px}
+  .stage:not(.study-focus)>.media-slot{max-height:calc(min(100dvh - 356px,var(--media-fit,100dvh)) - var(--playback-notice-height))}
+  .stage:not(.study-focus):has(>.caption-context:not([hidden]))>.media-slot{max-height:calc(min(100dvh - 424px,var(--media-fit,100dvh)) - var(--playback-notice-height))}
 }
 @media(max-width:700px){
   .stage.study-focus.has-transcript,.stage.study-focus.has-transcript:has(>.caption-context:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto auto auto 30dvh}

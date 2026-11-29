@@ -46,6 +46,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia}={}){
     throw Error('Unexpected request: '+path);
   };
   const document={getElementById:$,querySelectorAll:()=>[],createElement};
+  for(const node of nodes.values())node.focus=()=>{assert.equal(!!node.disabled,false);document.activeElement=node;};
   for(const [name,value] of Object.entries({document,window:new EventTarget(),self:{Translator:chrome},Translator:chrome,fetch,
     Option:class {constructor(text,value){Object.assign(this,createRoot(),{text,value});}},location:{search:`?lecture=${lecture.number}`},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},history:{replaceState(){}},
@@ -75,7 +76,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia}={}){
     return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(`/* ${url.search} ${specifier} */\n${source}`)};
   }});
   try{await import(url.href);}finally{hook.deregister();}
-  return {$,calls,media,writes,storage,load:id=>{$('lecture').value=id;return $('lecture').onchange();},
+  return {$,calls,media,writes,storage,document,load:id=>{$('lecture').value=id;return $('lecture').onchange();},
     mode:value=>{$('provider').value=value;$('provider').onchange();},poll:(next,cache)=>{job=next;translations=cache;return poll();}};
 }
 
@@ -84,6 +85,7 @@ test('stall status announces a hidden window once and only offers a YouTube link
   await until(()=>!a.$('playToggle').disabled);
   a.writes.set('playbackStallText',[]);
   const stall=(provider,visibilityState)=>{
+    a.media.playRequested=true;
     a.media.stall={provider,visibilityState,position:3.5,youtubeId:'AAAAAAAAAAA'};
     a.media.dispatchEvent(new Event('stallchange'));
   };
@@ -92,13 +94,32 @@ test('stall status announces a hidden window once and only offers a YouTube link
   assert.equal(a.$('playbackStallActions').hidden,false);
   assert.equal(a.$('openPlaybackYouTube').hidden,false);
   assert.equal(a.$('openPlaybackYouTube').href,'https://www.youtube.com/watch?v=AAAAAAAAAAA&t=3s');
-  assert.deepEqual(a.writes.get('playbackStallText'),['재생이 시작되지 않습니다. 창이 숨겨져 있습니다. 창을 표시한 뒤 다시 시도하세요.']);
+  assert.equal(a.$('playbackStallText').dataset.state,'hidden-window');
+  assert.equal(a.$('playToggle').dataset.state,'pause');
+  assert.equal(a.writes.get('playbackStallText').length,1);
   stall('native','visible');
   assert.equal(a.$('playbackStallActions').hidden,false);
   assert.equal(a.$('openPlaybackYouTube').hidden,true);
+  assert.equal(a.$('playbackStallText').dataset.state,'stalled');
   a.media.stall=null;a.media.dispatchEvent(new Event('stallchange'));
   assert.equal(a.$('playbackStallActions').hidden,true);
   assert.equal(a.$('playbackStallText').textContent,'');
+});
+
+test('retry hands focus off before hiding the clicked action and restores it to Play',async t=>{
+  const a=await app(t);
+  await until(()=>!a.$('playToggle').disabled);
+  a.media.stall={provider:'native',visibilityState:'visible'};
+  a.media.dispatchEvent(new Event('stallchange'));
+  a.$('retryPlayback').focus();
+  a.media.retryStall=async({beforePlay})=>{
+    assert.equal(a.document.activeElement,a.$('playbackStallText'));
+    a.media.stall=null;a.media.dispatchEvent(new Event('stallchange'));
+    assert.equal(a.$('playbackStallActions').hidden,true);
+    beforePlay();
+  };
+  await a.$('retryPlayback').click();
+  assert.equal(a.document.activeElement,a.$('playToggle'));
 });
 
 test('the playback bar stays disabled before the media is ready and immediately on a lecture change',async t=>{

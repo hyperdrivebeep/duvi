@@ -327,7 +327,8 @@ const seekBar=$('playSeek'),volumeBar=$('playVolume'),speedControl=$('speed');
 const pipButton=$('playPiP'),nativeVideo=$('video');
 function renderPlayback(){
   const ready=lectureReady&&!video.lastError,duration=video.duration||lecture?.duration||0;
-  const playing=!video.paused||video.playbackPending,muted=video.muted,rates=video.availableRates;
+  const playing=!video.paused||video.playRequested,muted=video.muted,rates=video.availableRates;
+  $('playToggle').dataset.state=playing?'pause':'play';
   setText('playToggle',playing?'일시정지':'재생');
   $('playMute').setAttribute('aria-pressed',String(muted));
   for(const id of ['playToggle','playMute','playVolume','speed'])$(id).disabled=!ready;
@@ -347,29 +348,34 @@ function renderPlayback(){
   }
 }
 $('playToggle').onclick=async()=>{
-  if(!video.paused||video.playbackPending){video.pause();renderPlayback();return;}
+  if(!video.paused||video.playRequested){video.pause();renderPlayback();return;}
   try{positionState.allowWrite(lecture?.number);await video.play();}
   catch(error){setText('status',error.message);}
 };
 video.addEventListener('stallchange',()=>{
   const stall=video.stall,link=$('openPlaybackYouTube'),href=stall&&youtubeStallURL(stall);
+  const state=stall?(stall.visibilityState==='hidden'?'hidden-window':'stalled'):'';
+  $('playbackStallText').dataset.state=state;
   $('playbackStallActions').hidden=!stall;
   link.hidden=!href;
   if(href)link.href=href;else link.removeAttribute('href');
-  setText('playbackStallText',stall?(stall.visibilityState==='hidden'
+  setText('playbackStallText',stall?(state==='hidden-window'
     ?'재생이 시작되지 않습니다. 창이 숨겨져 있습니다. 창을 표시한 뒤 다시 시도하세요.'
     :'재생이 시작되지 않습니다. 연결을 확인하거나 다시 시도하세요.'):'');
   renderPlayback();
 });
 $('retryPlayback').onclick=async()=>{
   const version=generation,number=lecture?.number;
+  const status=$('playbackStallText');
+  const restoreFocus=()=>{if(document.activeElement===status)$('playToggle').focus({preventScroll:true});};
+  status.focus({preventScroll:true});
   lectureReady=false;renderPlayback();
   try{
     await video.retryStall({isCurrent:()=>version===generation,beforePlay:()=>{
-      lectureReady=true;positionState.allowWrite(number);renderPlayback();
+      lectureReady=true;positionState.allowWrite(number);renderPlayback();restoreFocus();
     }});
   }catch(error){
-    if(version===generation){lectureReady=true;setText('status',video.lastError||error.message);renderPlayback();}
+    if(version===generation){lectureReady=true;setText('status',video.lastError||error.message);renderPlayback();restoreFocus();}
   }
 };
 const skip=delta=>seekTime(Math.max(0,Math.min(video.duration||lecture?.duration||0,video.currentTime+delta)));

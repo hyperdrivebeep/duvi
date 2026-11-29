@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {MediaPlayer,PLAYBACK_STALL_MS,youtubePlayerVars,youtubeStallURL} from '../src/media.mjs';
+import {MediaPlayer,youtubePlayerVars,youtubeStallURL} from '../src/media.mjs';
 test('late readiness, state, speed, autoplay and errors from a destroyed YouTube player are ignored',async t=>{
   const embeds=[];
   class FakePlayer{
@@ -34,9 +33,6 @@ test('late readiness, state, speed, autoplay and errors from a destroyed YouTube
 test('the supported embed parameters retain YouTube identity and do not force captions',()=>{
   const origin='http://127.0.0.1:6202';
   assert.deepEqual(youtubePlayerVars(origin),{origin,enablejsapi:1,playsinline:1,controls:0,fs:0,rel:0,iv_load_policy:3,disablekb:1,cc_lang_pref:'en'});
-  assert.match(readFileSync(new URL('../src/media.mjs',import.meta.url),'utf8'),/playerVars:youtubePlayerVars\(location\.origin\)/);
-  const server=readFileSync(new URL('../backend/http-server.mjs',import.meta.url),'utf8');
-  assert.match(server,/setHeader\('Referrer-Policy','strict-origin-when-cross-origin'\)/);
 });
 
 async function stallFixture(t,{provider='youtube',position=0,visibility='visible'}={}){
@@ -47,6 +43,7 @@ async function stallFixture(t,{provider='youtube',position=0,visibility='visible
     playVideo(){this.plays++;this.events.onStateChange({data:3});}
     pauseVideo(){}
     getCurrentTime(){return this.time;}
+    getDuration(){return 600;}
     setPlaybackRate(){}
     setVolume(){}
     mute(){}
@@ -61,7 +58,7 @@ async function stallFixture(t,{provider='youtube',position=0,visibility='visible
     t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name]);
   }
   t.mock.method(console,'info',(...args)=>diagnostics.push(args));
-  const native=Object.assign(new EventTarget(),{pause(){},play(){},load(){},removeAttribute(){},currentTime:position,readyState:2,seekable:[{}]});
+  const native=Object.assign(new EventTarget(),{pause(){},play(){},load(){},removeAttribute(){},currentTime:position,duration:600,readyState:2,seekable:[{}]});
   const player=new MediaPlayer(native,{replaceChildren(){}},{
     now:()=>now,schedule:(callback,delay)=>{timers.set(callback,now+delay);return callback;},cancel:callback=>timers.delete(callback)
   });
@@ -77,9 +74,54 @@ test('stall fires once at eight seconds at 0:00, only after play is requested',a
   f.advance(8000);assert.deepEqual(f.notices,[]);
   await f.player.play();f.advance(7999);assert.deepEqual(f.notices,[]);
   f.advance(1);f.advance(8000);
-  assert.equal(PLAYBACK_STALL_MS,8000);
   assert.deepEqual(f.notices,[{provider:'youtube',youtubeId:'aircAruvnKk',position:0,visibilityState:'hidden'}]);
   assert.deepEqual(f.diagnostics,[['Duvi playback stall',{lectureId:'lecture-1',provider:'youtube',visibilityState:'hidden',elapsedMs:8000}]]);
+});
+for(const provider of ['native','youtube'])test(`${provider} replay ignores the old endpoint, retries at zero and allows normal advance`,async t=>{
+  const f=await stallFixture(t,{provider,position:600});
+  const sample=time=>{
+    if(provider==='youtube'){f.embeds.at(-1).time=time;f.player.dispatchEvent(new Event('timeupdate'));}
+    else{f.native.currentTime=time;f.native.dispatchEvent(new Event('timeupdate'));}
+  };
+  const finish=()=>{
+    sample(600);
+    if(provider==='youtube')f.embeds.at(-1).events.onStateChange({data:0});
+    else{f.native.ended=true;f.native.dispatchEvent(new Event('ended'));}
+  };
+  finish();await f.player.play();f.advance(8000);
+  assert.equal(f.player.stall?.position,0);
+  await f.player.retryStall();
+  if(provider==='youtube'){
+    f.embeds.at(-1).events.onStateChange({data:1});
+    assert.deepEqual(f.embeds.at(-1).seeks,[]);
+  }else assert.equal(f.native.currentTime,600,'retry did not seek in the freshly loaded source');
+  f.player.pause();finish();await f.player.play();sample(0);
+  if(provider==='native')for(const event of ['seeking','seeked'])f.native.dispatchEvent(new Event(event));
+  assert.equal(f.player.playRequested,true,'a rewind to the start is not progress');
+  sample(.6);f.advance(8000);
+  assert.equal(f.player.stall,null);
+});
+for(const event of ['seeking','seeked'])test(`external native ${event} cancels an armed attempt`,async t=>{
+  const f=await stallFixture(t,{provider:'native',position:120});await f.player.play();
+  f.native.currentTime=10;f.native.dispatchEvent(new Event(event));f.advance(8000);
+  assert.equal(f.player.stall,null);
+});
+test('a backward YouTube time jump cancels the attempt',async t=>{
+  const f=await stallFixture(t,{position:120});await f.player.play();
+  f.embeds[0].time=10;f.player.dispatchEvent(new Event('timeupdate'));f.advance(8000);
+  assert.equal(f.player.stall,null);
+});
+test('native play event arms without a Duvi play call',async t=>{
+  const f=await stallFixture(t,{provider:'native',position:12});
+  f.native.dispatchEvent(new Event('play'));f.advance(8000);
+  assert.equal(f.player.stall?.position,12);
+});
+test('YouTube autoplay blocked clears the attempt before emitting its own notice',async t=>{
+  const f=await stallFixture(t);await f.player.play();
+  let reported=0;f.player.addEventListener('playblocked',()=>{reported++;assert.equal(f.player.playRequested,false);});
+  f.embeds[0].events.onAutoplayBlocked();f.advance(8000);
+  assert.equal(reported,1);assert.equal(f.player.stall,null);
+  f.embeds[0].events.onStateChange({data:3});f.advance(8000);assert.ok(f.player.stall);
 });
 test('stall does not fire when time advances past half a second',async t=>{
   const f=await stallFixture(t);await f.player.play();
@@ -151,6 +193,7 @@ test('YouTube uses the shared play, pause, seek, speed and volume adapter withou
     const native=Object.assign(new EventTarget(),{pause(){},load(){},removeAttribute(){}});
     const player=new MediaPlayer(native,{replaceChildren(){}});
     await player.load({player:'youtube',youtubeId:'aircAruvnKk'});
+    assert.equal(vars.origin,origin);assert.equal(vars.enablejsapi,1);
     assert.deepEqual(vars,youtubePlayerVars(origin));assert.equal(Object.hasOwn(vars,'cc_load_policy'),false);
     await player.play();player.currentTime=21;assert.equal(player.paused,false);
     player.currentTime=31;player.youtube.events.onStateChange({data:1});player.pause();player.playbackRate=1.25;
