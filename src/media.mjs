@@ -21,7 +21,7 @@ export function youtubeStallURL({provider,youtubeId,position}){
   return url.href;
 }
 export class MediaPlayer extends EventTarget{
-  constructor(native,container,{now=()=>performance.now(),schedule=setTimeout,cancel=clearTimeout}={}){
+  constructor(native,container,{now=()=>performance.now(),schedule=(callback,delay)=>setTimeout(callback,delay),cancel=timer=>clearTimeout(timer)}={}){
     super();this.native=native;this.container=container;this.type='native';this.version=0;this.seekUntil=0;
     this.stallClock={now,schedule,cancel};this.playAttempt=null;this.stall=null;this.nativeListeners=new AbortController();
     const options={signal:this.nativeListeners.signal};
