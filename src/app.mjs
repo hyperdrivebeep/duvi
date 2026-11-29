@@ -25,9 +25,9 @@ import './quiz-view.css';
 import './review-view.css';
 // After the app's own CSS so the map's button reset wins over the global button rule of the same specificity.
 import './concept-map.css';
-import {createIcons, Search, Plus, Settings, X, PanelLeft, SkipBack, SkipForward, RotateCcw, Maximize, Minimize, Languages, ChevronRight, ChevronDown, Play} from 'lucide';
+import {createIcons, Search, Plus, Settings, X, PanelLeft, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Minimize, Languages, ChevronRight, ChevronDown, Play, Pause, Volume2, VolumeX, PictureInPicture2} from 'lucide';
 const $=id=>document.getElementById(id),video=new MediaPlayer($('video'),$('youtubeWrap'));
-createIcons({icons:{Search,Plus,Settings,X,PanelLeft,SkipBack,SkipForward,RotateCcw,Maximize,Minimize,Languages,ChevronRight,ChevronDown,Play},attrs:{'aria-hidden':'true'}});
+createIcons({icons:{Search,Plus,Settings,X,PanelLeft,SkipBack,SkipForward,RotateCcw,RotateCw,Maximize,Minimize,Languages,ChevronRight,ChevronDown,Play,Pause,Volume2,VolumeX,PictureInPicture2},attrs:{'aria-hidden':'true'}});
 let follow=true,resumeSaved=0,lectureReady=false,captionLoadingKey='',cacheRequest=0;
 let aiCacheCountState=null,captionCheckError='',chromeAvailability='checking',translatorPromise,autoTranslate=false,sectionError='';
 let announcedEnglish='',announcedTranslation='',chromePhase='',providerRevision=0;
@@ -330,9 +330,13 @@ const pipButton=$('playPiP'),nativeVideo=$('video');
 function renderPlayback(){
   const ready=lectureReady&&!video.lastError,duration=lecture?(video.duration||lecture.duration||0):0;
   const playing=!video.paused||video.playRequested,muted=video.muted,rates=video.availableRates;
-  $('playToggle').dataset.state=playing?'pause':'play';
-  setText('playToggle',playing?'일시정지':'재생');
-  $('playMute').setAttribute('aria-pressed',String(muted));
+  const play=$('playToggle'),mute=$('playMute'),playLabel=playing?'일시정지':'재생';
+  if(play.dataset.state!==(playing?'pause':'play')){
+    play.dataset.state=playing?'pause':'play';play.setAttribute('aria-label',playLabel);play.title=`${playLabel} (K)`;
+  }
+  if(mute.getAttribute('aria-pressed')!==String(muted)){
+    mute.setAttribute('aria-pressed',String(muted));mute.title=muted?'음소거 해제':'음소거';
+  }
   for(const id of ['playToggle','playMute','playVolume','speed'])$(id).disabled=!ready;
   for(const id of ['skipBack','skipAhead'])$(id).disabled=!ready||!(duration>0);
   const inPiP=document.pictureInPictureElement===nativeVideo;

@@ -164,26 +164,33 @@
 .media-slot iframe{border-radius:0}
 .stage[data-media=youtube]>.media-slot{min-height:200px}
 .media-slot .youtube-wrap{min-width:200px;min-height:200px}
-.playback-bar{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 16px;background:var(--stage);color:#dce3ee}
-.playback-bar>button{min-height:36px;padding:0 8px;background:transparent;color:#fff;border-color:transparent;white-space:nowrap}
-.playback-bar>button:hover:not(:disabled){background:#26344b}
+.playback-bar{display:flex;align-items:center;gap:8px;min-width:0;padding:0 16px;background:var(--stage);color:#dce3ee}
+.playback-bar>button{position:relative;display:grid;place-items:center;flex:none;width:36px;height:36px;min-height:0;padding:0;background:transparent;color:#fff;border-color:transparent}
+.playback-bar>button:is(:hover,:focus-visible):not(:disabled){background:#26344b}
+.playback-bar>button svg{width:18px;height:18px}
+.playback-bar .playback-skip svg{width:22px;height:22px}
+.playback-skip span{position:absolute;inset:0;display:grid;place-items:center;font-size:8px;font-weight:700;pointer-events:none;transform:translateY(1px)}
+#playToggle:not([data-state=pause]) svg.lucide-pause,#playToggle[data-state=pause] svg.lucide-play,
+#playMute:not([aria-pressed=true]) svg.lucide-volume-x,#playMute[aria-pressed=true] svg.lucide-volume-2{display:none}
 .playback-bar :is(button,input):focus-visible{outline:2px solid #9cc3ff;outline-offset:2px}
 .playback-bar input{min-width:0;accent-color:#9cc3ff}
-#playToggle{min-width:76px}
-.playback-timeline{--thumb-size:12px;position:relative;flex:1;min-width:36px;margin-inline:4px}
-#timelineSeek{appearance:none;display:block;width:100%;height:32px;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer}
-#timelineSeek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,#9cc3ff var(--played,0%),#ffffff35 0) center/calc(100% - var(--thumb-size)) 100% no-repeat}
+.playback-timeline{--thumb-size:12px;--seek-height:28px;--marker-target:24px;position:relative;flex:1;min-width:36px;margin-inline:8px;padding-bottom:var(--marker-target)}
+#timelineSeek{appearance:none;display:block;width:100%;height:var(--seek-height);min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer}
+#timelineSeek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,#9cc3ff var(--played,0%),#626a78 0) center/calc(100% - var(--thumb-size)) 100% no-repeat}
 #timelineSeek::-webkit-slider-thumb{appearance:none;width:var(--thumb-size);height:var(--thumb-size);margin-top:-4px;border:0;border-radius:50%;background:#dce3ee}
-#timelineSeek::-moz-range-track{height:4px;border-radius:2px;background:#ffffff35}
+#timelineSeek::-moz-range-track{height:4px;border-radius:2px;background:#626a78}
 #timelineSeek::-moz-range-progress{height:4px;border-radius:2px;background:#9cc3ff}
 #timelineSeek::-moz-range-thumb{width:var(--thumb-size);height:var(--thumb-size);border:0;border-radius:50%;background:#dce3ee}
 #timelineSeek:disabled{cursor:default;opacity:.45}
-#timelineMarkers{position:absolute;inset:0 calc(var(--thumb-size) / 2);pointer-events:none}
-/* The dots sit on the rail; the upper half of each hit area leaves the lower half available to seek. */
-.playback-bar .timeline-marker{position:absolute;top:-1px;width:16px;height:21px;min-height:0;transform:translateX(-50%);padding:0;border:0;border-radius:5px;background:transparent;pointer-events:auto}
-.timeline-marker::before{content:'';position:absolute;bottom:0;left:4px;width:8px;height:8px;box-sizing:border-box;border:2px solid #9cc3ff;border-radius:50%;background:var(--stage)}
-.timeline-marker.filled::before{background:#9cc3ff}
-.timeline-marker:hover::before,.timeline-marker:focus-visible::before{border-color:#fff}
+#timelineMarkers{position:absolute;inset:var(--seek-height) calc(var(--thumb-size) / 2) 0;pointer-events:none}
+/* Only the lower lane takes clicks. Its decorative dot is centred on the slider rail. */
+.playback-bar .timeline-marker{position:absolute;top:0;width:var(--marker-target);height:var(--marker-target);min-height:0;transform:translateX(-50%);padding:0;border:0;border-radius:5px;background:transparent;pointer-events:auto}
+.timeline-dot{position:absolute;top:calc(var(--seek-height) / -2);left:50%;transform:translate(-50%,-50%);width:8px;height:8px;border:2px solid #9cc3ff;border-radius:50%;background:var(--stage);pointer-events:none}
+.timeline-marker.filled .timeline-dot{background:#9cc3ff}
+.timeline-marker::after{content:attr(data-count);display:grid;place-items:center;font-size:10px;line-height:1;color:#dce3ee;pointer-events:none}
+.timeline-marker:not([data-count])::after{content:'';width:2px;height:8px;margin:auto;border-radius:1px;background:#9cc3ff80}
+.timeline-marker:is(:hover,:focus-visible):not(:disabled){background:#26344b}
+.timeline-marker:is(:hover,:focus-visible) .timeline-dot{border-color:#fff}
 .timeline-marker:disabled{pointer-events:none}
 #playTime{white-space:nowrap;color:#dce3ee;font-size:14px;font-variant-numeric:tabular-nums}
 #playVolume{width:clamp(42px,7vw,92px)}

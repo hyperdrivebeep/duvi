@@ -6,17 +6,17 @@
 <main id="study" class="app-view" tabindex="-1"><select id="lecture" aria-label="강의 선택" hidden></select>
 <div id="stage" class="stage has-transcript" tabindex="-1"><button id="showStudyControls" class="study-controls-handle immersive-only icon-button" aria-label="학습 설정 열기" aria-controls="studyToolbar" aria-expanded="true"><i data-lucide="settings"></i></button><header class="study-header"><button id="openLibrary" class="library-toggle" aria-expanded="false" aria-controls="libraryPanel"><span aria-hidden="true">☰</span>내 강의</button><div class="title-group"><h2 id="lectureTitle">강의를 불러오는 중</h2><span id="lecturePlace" class="muted"></span><span id="courseLabel" class="muted">영상과 자막을 준비합니다.</span></div><div id="lectureHeaderActions" class="study-header-actions"></div></header><div class="media-slot"><button id="videoFullscreen" class="video-fullscreen" title="자막 포함 전체화면 (F)"><i data-lucide="maximize"></i>자막 전체화면</button><video id="video" playsinline preload="metadata" aria-label="강의 영상"></video><div id="youtubeWrap" class="youtube-wrap" hidden></div></div>
 <div class="playback-controls"><div class="playback-bar" role="group" aria-label="영상 재생 제어">
-  <button id="playToggle" type="button" disabled>재생</button>
-  <button id="skipBack" type="button" title="10초 뒤로 (J)" aria-label="10초 뒤로" disabled>−10초</button>
-  <button id="skipAhead" type="button" title="10초 앞으로 (L)" aria-label="10초 앞으로" disabled>+10초</button>
+  <button id="playToggle" type="button" title="재생 (K)" aria-label="재생" disabled><i data-lucide="play"></i><i data-lucide="pause"></i></button>
+  <button id="skipBack" class="playback-skip" type="button" title="10초 뒤로 (J)" aria-label="10초 뒤로" disabled><i data-lucide="rotate-ccw"></i><span aria-hidden="true">10</span></button>
+  <button id="skipAhead" class="playback-skip" type="button" title="10초 앞으로 (L)" aria-label="10초 앞으로" disabled><i data-lucide="rotate-cw"></i><span aria-hidden="true">10</span></button>
   <div class="playback-timeline">
     <input id="timelineSeek" type="range" min="0" max="0" step="any" value="0" aria-label="영상 위치" aria-valuetext="00:00 / 00:00" disabled>
     <div id="timelineMarkers"></div>
   </div>
   <span id="playTime">00:00 / 00:00</span>
-  <button id="playMute" type="button" aria-pressed="false" disabled>음소거</button>
-  <input id="playVolume" type="range" min="0" max="1" step="0.01" value="1" aria-label="음량" disabled>
-  <button id="playPiP" type="button" aria-pressed="false" title="자막 없이 영상만 별도 창에서 보기" disabled hidden>화면 속 화면</button>
+  <button id="playMute" type="button" title="음소거" aria-label="음소거" aria-pressed="false" disabled><i data-lucide="volume-2"></i><i data-lucide="volume-x"></i></button>
+  <input id="playVolume" type="range" min="0" max="1" step="0.01" value="1" title="음량" aria-label="음량" disabled>
+  <button id="playPiP" type="button" aria-label="화면 속 화면" aria-pressed="false" title="화면 속 화면 (자막 없이 영상만 보기)" disabled hidden><i data-lucide="picture-in-picture-2"></i></button>
 </div>
 <div class="playback-stall"><p id="playbackStallText" role="status" tabindex="-1"></p><div id="playbackStallActions" hidden><button id="retryPlayback" type="button">다시 시도</button><a id="openPlaybackYouTube" target="_blank" rel="noopener noreferrer" hidden>YouTube에서 열기</a></div></div>
 </div>

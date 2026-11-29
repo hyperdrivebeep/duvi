@@ -1,8 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Duvi chat DOM regression tests</title>
+<link rel="stylesheet" href="../../src/library.css"><link rel="stylesheet" href="../../src/study-view.css">
 <h1>Chat DOM tests</h1><pre id="results"></pre><main id="fixture"></main>
 <script type="module">
 import {ChatPanel} from '../../src/learning-chat.mjs';
-import {TimeStrip} from '../../src/learning-timeline.mjs';
+import {PlaybackTimeline} from '../../src/learning-timeline.mjs';
 const results=[],root=document.querySelector('#fixture');
 const eq=(a,b)=>{if(a!==b)throw Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -50,9 +51,32 @@ await check('The composer keeps one auto-record line; model, auto pause, 새 대
   root.querySelector('.chat-new').click();eq(state().endsWith('새 대화'),true);
   eq(counts.at(-1),1);transcript.click();
 });
-await check('Equal span counts across lectures still update the last option',()=>{
-  const strip=new TimeStrip(root,{jump(){}});strip.set([],1100);eq(strip.range.options[1].textContent,'10:00–18:20');
-  strip.set([],1120);eq(strip.range.options[1].textContent,'10:00–18:40');
+await check('Timeline duration and clock update when switching lectures',()=>{
+  const {timeline,range,clock}=playback();
+  timeline.update({duration:1100,seconds:35,ready:true});eq(range.max,'1100');eq(clock.textContent,'00:35 / 18:20');
+  timeline.update({duration:1120,seconds:0,ready:true});eq(range.max,'1120');eq(range.getAttribute('aria-valuetext'),'00:00 / 18:40');
+});
+function playback(){
+  root.innerHTML='<div class="playback-bar" style="width:500px"><div class="playback-timeline"><input id="timelineSeek" type="range" min="0" step="any"><div id="timelineMarkers"></div></div><span id="playTime"></span></div>';
+  const range=root.querySelector('input'),marks=root.querySelector('#timelineMarkers'),clock=root.querySelector('#playTime'),jumps=[];
+  const timeline=new PlaybackTimeline({range,marks,clock,seek(){},jump:seconds=>jumps.push(seconds)});
+  return {timeline,range,marks,clock,jumps};
+}
+await check('Marker dot centres on the rail and its 24 px target does not intercept the slider',()=>{
+  const {timeline,range,marks,jumps}=playback();
+  timeline.update({duration:100,seconds:0,ready:true});
+  const questions=[{key:'a',seconds:20,question:{text:'First'}},{key:'b',seconds:21,question:{text:'Second'}},{key:'c',seconds:75}];
+  timeline.setMarkers(questions);
+  eq(marks.children.length,2);
+  const marker=marks.firstElementChild, label=marker.getAttribute('aria-label');
+  eq(label.includes('First')&&label.includes('Second'),true);
+  const target=marker.getBoundingClientRect(),seek=range.getBoundingClientRect(),dot=marker.firstElementChild.getBoundingClientRect();
+  eq(Math.abs(dot.y+dot.height/2-(seek.y+seek.height/2))<=1,true);
+  eq(target.width>=24&&target.height>=24&&target.top>=seek.bottom,true);
+  eq(document.elementFromPoint(dot.x+dot.width/2,dot.y+dot.height/2),range);
+  eq(document.elementFromPoint(target.x+target.width/2,target.y+target.height/2),marker);
+  marker.focus();timeline.setMarkers(questions.map(q=>({...q})));eq(document.activeElement,marker);
+  marker.click();eq(jumps.join(),'20');
 });
 await check('Saving my explanation updates the 보낼 설정 summary and the note check at once, before any keystroke',async()=>{
   localStorage.removeItem('duvi-chat-context');

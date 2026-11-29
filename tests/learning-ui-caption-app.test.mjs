@@ -20,7 +20,8 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     Object.defineProperty(node,'textContent',{get:()=>text.get.call(node),set:value=>{writes.get(id)?.push(value);text.set.call(node,value);}});
     node.hidden=/^(captionContext|captionNotice|transcriptPanel|playbackStallActions|openPlaybackYouTube)$/.test(id);
     node.options=[];
-    node.matches=()=>false;
+    node.matches=selector=>selector===':active'&&!!node.active;
+    if(id==='timelineMarkers')node.clientWidth=600;
     if(id==='openPlaybackYouTube')node.removeAttribute=name=>{delete node[name];};
     const replace=node.replaceChildren.bind(node);
     node.replaceChildren=(...children)=>{replace(...children);if(id==='account'||id==='model'){node.options=children;node.value=children[0]?.value||'';}};
@@ -50,7 +51,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
   for(const [name,value] of Object.entries({document,window:new EventTarget(),self:{Translator:chrome},Translator:chrome,fetch,
     Option:class {constructor(text,value){Object.assign(this,createRoot(),{text,value});}},location:{search:`?lecture=${lecture.number}`},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},history:{replaceState(){}},
-    setInterval:callback=>{poll=callback;}})){
+    ResizeObserver:class {observe(){}},setInterval:callback=>{poll=callback;}})){
     const old=Object.getOwnPropertyDescriptor(globalThis,name);
     Object.defineProperty(globalThis,name,{value,configurable:true,writable:true});
     t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name]);
@@ -68,7 +69,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     './sources-settings.mjs':{renderSourcesSettings:()=>({})},
     './concept-map-data.json':{default:{}},
     './concept-map-model.mjs':{lectureConcepts:()=>[],attemptsByConcept(){},evidenceByConcept(){}},
-    lucide:{createIcons(){},...Object.fromEntries('Search Plus Settings X PanelLeft SkipBack SkipForward RotateCcw Maximize Minimize Languages ChevronRight ChevronDown Play'.split(' ').map(icon=>[icon,null]))}
+    lucide:{createIcons(){},...Object.fromEntries('Search Plus Settings X PanelLeft SkipBack SkipForward RotateCcw RotateCw Maximize Minimize Languages ChevronRight ChevronDown Play Pause Volume2 VolumeX PictureInPicture2'.split(' ').map(icon=>[icon,null]))}
   };
   const url=new URL(`../src/app.mjs?caption-test=${encodeURIComponent(t.name)}`,import.meta.url);
   globalThis.captionAppStubs=stubModules;t.after(()=>delete globalThis.captionAppStubs);
@@ -136,12 +137,14 @@ test('the playback bar stays disabled before the media is ready and immediately 
   assert.equal(a.$('timelineMarkers').children.length,1);
   const switched=a.load(B);assert.deepEqual(state(),states(true));
   assert.equal(a.$('timelineMarkers').children.length,0);
-  a.$('timelineSeek').value='7';a.$('timelineSeek').dispatch('input');
-  assert.equal(a.media.currentTime,0);
   nextLecture.resolve({...ready(B),duration:15});
   await until(()=>a.$('lectureTitle').textContent===B);
   a.media.dispatchEvent(new Event('timeupdate'));
   assert.deepEqual(state(),states(true));
+  // The new lecture object and duration already exist, but its transport is not ready.
+  assert.equal(a.$('timelineMarkers').children.length,0);
+  a.$('timelineSeek').value='7';a.$('timelineSeek').dispatch('input');
+  assert.equal(a.media.currentTime,0);
   mediaReady.resolve();await switched;
   assert.deepEqual(state(),states(false));
 });
@@ -177,6 +180,18 @@ test('timeline input and arrow seek keep playing, while a full-duration question
   assert.equal(clock.textContent,'15:00 / 20:00');assert.equal(slider.getAttribute('aria-valuetext'),clock.textContent);
   assert.equal(slider.style['--played'],'75%');
   assert.equal(a.$('timelineMarkers').children[1],question);
+  question.focus=()=>{a.document.activeElement=question;};question.focus();
+  a.media.lastError='offline';a.media.dispatchEvent(new Event('error'));
+  assert.equal(question.disabled,true);
+  assert.equal(a.$('timelineMarkers').children[1],a.document.activeElement);
+  a.media.currentTime=0;question.click();assert.equal(a.media.currentTime,0);
+  a.media.lastError='';a.media.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(question.disabled,false);
+  slider.active=true;slider.value='32';a.media.currentTime=180;
+  a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(slider.value,'32');assert.equal(clock.textContent,'00:32 / 20:00');
+  slider.active=false;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(slider.value,'180');
 });
 
 test('native PiP is offered only when supported and usable, and its button enters and exits it',async t=>{
