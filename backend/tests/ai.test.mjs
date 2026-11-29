@@ -163,8 +163,9 @@ test('SRT/VTT and YouTube captions import with ordered nonoverlapping cues',asyn
 });
 test('HTTP rejects cross-origin writes, DNS rebinding, private files; exposes no credentials',async()=>{
   const h=await harness();await login(h);const library=new LectureLibrary({root:temp});const service=new TranslationService({auth:h.auth,library,root:temp,cacheDirectory:path.join(temp,'http-cache')});
-  const port=Number(process.env.DUVI_AI_TEST_PORT||6198),base=`http://127.0.0.1:${port}`,server=createServer({auth:h.auth,translations:service,library,root:temp,port});await new Promise(r=>server.listen(port,'127.0.0.1',r));
+  const port=Number(process.env.DUVI_AI_TEST_PORT||6198),base=`http://127.0.0.1:${port}`,server=createServer({auth:h.auth,translations:service,library,root:temp,staticRoot:fileURLToPath(new URL('../../',import.meta.url)),port});await new Promise(r=>server.listen(port,'127.0.0.1',r));
   try{
+    const page=await fetch(base);assert.equal(page.status,200);assert.equal(page.headers.get('Referrer-Policy'),'strict-origin-when-cross-origin');await page.text();
     const response=await fetch(base+'/api/session');assert.ok(response.headers.get('set-cookie').startsWith(`mit_session_${port}=`));const cookie=response.headers.get('set-cookie').split(';')[0];const value=await response.json();assert.ok(value.csrf);assert.equal(JSON.stringify(value).includes('access-test'),false);
     const headers={Cookie:cookie,Origin:base,'X-CSRF-Token':value.csrf,'Content-Type':'application/json'};
     assert.equal((await fetch(base+'/api/auth/ack',{method:'POST',headers:{...headers,Origin:'https://evil.invalid'},body:'{}'})).status,403);

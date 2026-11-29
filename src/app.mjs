@@ -1,5 +1,5 @@
 import {cueAt} from './core.mjs';
-import {MediaPlayer} from './media.mjs';
+import {MediaPlayer,youtubeStallURL} from './media.mjs';
 import {LibraryUI} from './library-ui.mjs';
 import {setupStudyView} from './study-view.mjs';
 import {setupShell,installLectureKeys,setupWelcome,accountStatusText} from './app-shell.mjs';
@@ -327,7 +327,8 @@ const seekBar=$('playSeek'),volumeBar=$('playVolume'),speedControl=$('speed');
 const pipButton=$('playPiP'),nativeVideo=$('video');
 function renderPlayback(){
   const ready=lectureReady&&!video.lastError,duration=video.duration||lecture?.duration||0;
-  const playing=!video.paused,muted=video.muted,rates=video.availableRates;
+  const playing=!video.paused||video.playRequested,muted=video.muted,rates=video.availableRates;
+  $('playToggle').dataset.state=playing?'pause':'play';
   setText('playToggle',playing?'일시정지':'재생');
   $('playMute').setAttribute('aria-pressed',String(muted));
   for(const id of ['playToggle','playMute','playVolume','speed'])$(id).disabled=!ready;
@@ -347,9 +348,35 @@ function renderPlayback(){
   }
 }
 $('playToggle').onclick=async()=>{
-  if(!video.paused){video.pause();return;}
+  if(!video.paused||video.playRequested){video.pause();renderPlayback();return;}
   try{positionState.allowWrite(lecture?.number);await video.play();}
   catch(error){setText('status',error.message);}
+};
+video.addEventListener('stallchange',()=>{
+  const stall=video.stall,link=$('openPlaybackYouTube'),href=stall&&youtubeStallURL(stall);
+  const state=stall?(stall.visibilityState==='hidden'?'hidden-window':'stalled'):'';
+  $('playbackStallText').dataset.state=state;
+  $('playbackStallActions').hidden=!stall;
+  link.hidden=!href;
+  if(href)link.href=href;else link.removeAttribute('href');
+  setText('playbackStallText',stall?(state==='hidden-window'
+    ?'재생이 시작되지 않습니다. 창이 숨겨져 있습니다. 창을 표시한 뒤 다시 시도하세요.'
+    :'재생이 시작되지 않습니다. 연결을 확인하거나 다시 시도하세요.'):'');
+  renderPlayback();
+});
+$('retryPlayback').onclick=async()=>{
+  const version=generation,number=lecture?.number;
+  const status=$('playbackStallText');
+  const restoreFocus=()=>{if(document.activeElement===status)$('playToggle').focus({preventScroll:true});};
+  status.focus({preventScroll:true});
+  lectureReady=false;renderPlayback();
+  try{
+    await video.retryStall({isCurrent:()=>version===generation,beforePlay:()=>{
+      lectureReady=true;positionState.allowWrite(number);renderPlayback();restoreFocus();
+    }});
+  }catch(error){
+    if(version===generation){lectureReady=true;setText('status',video.lastError||error.message);renderPlayback();restoreFocus();}
+  }
 };
 const skip=delta=>seekTime(Math.max(0,Math.min(video.duration||lecture?.duration||0,video.currentTime+delta)));
 $('skipBack').onclick=()=>skip(-10);
@@ -364,7 +391,7 @@ pipButton.onclick=async()=>{
   }catch{setText('status','이 브라우저에서 화면 속 화면을 전환하지 못했습니다.');}
 };
 for(const name of ['enterpictureinpicture','leavepictureinpicture'])nativeVideo.addEventListener(name,renderPlayback);
-for(const name of ['timeupdate','loadedmetadata','play','pause','ended','ratechange','volumechange','error'])video.addEventListener(name,renderPlayback);
+for(const name of ['timeupdate','loadedmetadata','play','pause','ended','ratechange','volumechange','error','playintent'])video.addEventListener(name,renderPlayback);
 video.addEventListener('playblocked',()=>setText('status','브라우저가 재생을 차단했습니다. 영상 안의 YouTube 재생 버튼을 눌러 주세요.'));
 $('speed').onchange=()=>video.playbackRate=Number($('speed').value);$('back').onclick=()=>seek(current>0?current-1:0);$('next').onclick=()=>seek(current>=0?current+1:0);
 $('repeat').onclick=()=>{repeat=!repeat;$('repeatLabel').textContent=repeat?'반복 중':'다시';$('repeat').setAttribute('aria-pressed',String(repeat));if(repeat)seek(Math.max(current,0));};
@@ -380,6 +407,7 @@ const shell=setupShell({onShow:(view,previous)=>{
 video.addEventListener('timeupdate',update);video.addEventListener('seeked',()=>{positionState.allowWrite(lecture?.number);lastTime=video.currentTime;update();void translateAhead();});
 video.addEventListener('error',()=>{$('status').textContent=video.lastError||'영상을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침하세요.';});
 window.addEventListener('beforeunload',()=>{save();savePosition();});
+window.addEventListener('pagehide',event=>{if(!event.persisted)video.destroy();});
 async function refreshLibrary(selected){return libraryUI.refresh(selected);}
 function savePosition(){if(!lecture||!lectureReady||video.lastError||!Number.isFinite(video.currentTime))return;try{positionState.save(lecture.number,video.currentTime);}catch{}resumeSaved=Date.now();}
 function renderLibrary(){libraryUI.render();}

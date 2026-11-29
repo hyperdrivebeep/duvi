@@ -10,7 +10,7 @@
   <div class="caption-row" tabindex="0"><span class="caption-label">영어 자막</span><div id="english" lang="en" class="english">영상을 준비하고 있습니다.</div></div>
   <div class="caption-row" tabindex="0"><span class="caption-label">한국어 번역</span><div id="korean" class="korean">저장된 번역을 불러옵니다.</div></div>
 </section>
-<div class="playback-bar" role="group" aria-label="영상 재생 제어">
+<div class="playback-controls"><div class="playback-bar" role="group" aria-label="영상 재생 제어">
   <button id="playToggle" type="button" disabled>재생</button>
   <button id="skipBack" type="button" title="10초 뒤로 (J)" aria-label="10초 뒤로" disabled>−10초</button>
   <button id="skipAhead" type="button" title="10초 앞으로 (L)" aria-label="10초 앞으로" disabled>+10초</button>
@@ -18,6 +18,8 @@
   <button id="playMute" type="button" aria-pressed="false" disabled>음소거</button>
   <input id="playVolume" type="range" min="0" max="1" step="0.01" value="1" aria-label="음량" disabled>
   <button id="playPiP" type="button" aria-pressed="false" title="자막 없이 영상만 별도 창에서 보기" disabled hidden>화면 속 화면</button>
+</div>
+<div class="playback-stall"><p id="playbackStallText" role="status" tabindex="-1"></p><div id="playbackStallActions" hidden><button id="retryPlayback" type="button">다시 시도</button><a id="openPlaybackYouTube" target="_blank" rel="noopener noreferrer" hidden>YouTube에서 열기</a></div></div>
 </div>
 <div id="captionContext" class="caption-context" hidden>
   <div class="caption-actions">
