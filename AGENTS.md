@@ -79,7 +79,7 @@ quiz's real request bodies to a local stub with a stand-in token, to check that 
 
 On 2026-11-21 the user approved the B+ learning-screen direction ("좋다 duvi는 구현하거라";
 docs/design/2026-11-19-notebook-ui, section B+). Keep the wide video and two caption lines,
-Duvi's time strip under the player with question markers (filled = my explanation, hollow =
+Duvi's single seek bar under the video with question markers (filled = my explanation, hollow =
 open question; a marker seeks and pauses), the 질문하기 panel as one lecture-time-ordered stream
 ("이 강의 · 시간순") with a 지금 line and 전체/열린 질문 filters (대본 is the panel's own tab since
 2026-11-24), citation previews on time chips inside AI answers, the learner's explanation written under
@@ -93,7 +93,7 @@ On 2026-11-24 the user chose alternative A of docs/design/2026-11-24-app-redesig
 design/app-redesign) as the app structure, with alternative C's concept map + progress table as
 the 개념 지도 screen. Keep a narrow rail (Duvi, 강의, 개념 지도, 확인 문제, 돌아보기, 설정) in the same
 place on every screen, current item by neutral fill and weight. 내 강의 is a panel opened from the
-lecture header's ☰ 내 강의 button. The lecture screen keeps the wide video, time strip and both
+lecture header's ☰ 내 강의 button. The lecture screen keeps the wide video, single seek bar and both
 caption lines in the first viewport at 1280×800 and 1536×864, with a 372px side panel (380px in
 fullscreen) whose tabs are 질문 / 개념 / 확인 문제 / 대본, with counts when known (질문 n, 확인 문제 n).
 `#view-quiz`, `#view-review` and `#lectureQuiz` show the check-question and review modules (below);
@@ -115,6 +115,12 @@ until the learner writes their own explanation; the first explanation schedules 
 same way the explanation-save path does (next day). Visual rules: no left accent bars, no nested
 bordered boxes, no repeated coloured pills, accent only for the primary action, current position
 and links, status by glyph and text, text at least 14px.
+
+On 2026-11-29 the user asked for one playback row directly below the video:
+MIT and YouTube share a full-lecture seek slider with question markers, without a
+separate time strip or ten-minute selector. Use labelled compact icon buttons and
+keep question hit targets separate from seeking. Keep the stall notice below the row
+and YouTube captions outside the iframe.
 
 
 ## Check questions and review evidence

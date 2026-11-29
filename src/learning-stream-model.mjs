@@ -1,4 +1,4 @@
-// Pure helpers for the lecture's time-ordered stream (이 강의 · 시간순) and the time strip under the video.
+// Pure helpers for the lecture's time-ordered stream (이 강의 · 시간순) and question markers.
 import {isOpenQuestion,formatTime} from './learning-model.mjs';
 
 const sameLecture=(record,id)=>String(record.lectureId??record.anchor?.lectureId)===id;
@@ -36,19 +36,9 @@ export function filterStream(items,filter){return filter==='open'?items.filter(i
 export function nowIndex(items,seconds){const index=items.findIndex(item=>item.seconds>seconds);return index<0?items.length:index;}
 export function itemTitle(item){return item.question?.text||item.record?.question||item.record?.title||'내 설명';}
 
-export const STRIP_WINDOW=600;
-const lastStart=(duration,size)=>duration>0?Math.floor((duration-1)/size)*size:0;
-/** The ten-minute span of the time strip that contains the given time; the last span stops at the lecture's end. */
-export function stripWindow(seconds,duration,size=STRIP_WINDOW){
-  const start=Math.min(Math.floor(Math.max(0,seconds||0)/size)*size,lastStart(duration,size));
-  return {start,end:duration>0?Math.min(start+size,duration):start+size};
-}
-export function stripWindows(duration,size=STRIP_WINDOW){
-  const rows=[];
-  for(let start=0;start<=lastStart(duration,size);start+=size){const {end}=stripWindow(start,duration,size);rows.push({start,end,label:`${formatTime(start)}–${formatTime(end)}`});}
-  return rows;
-}
-/** Markers on the strip: filled when the learner wrote an explanation, hollow for a question still open. */
-export function stripMarkers(items,{start,end}){
-  return items.filter(item=>item.seconds>=start&&item.seconds<=end).map(item=>({key:item.key,seconds:item.seconds,filled:item.explained,left:(item.seconds-start)/Math.max(1,end-start),label:`${formatTime(item.seconds)} · ${item.explained?'내 설명 있음':'열린 질문'} · ${itemTitle(item)}`}));
+/** Filled when the learner wrote an explanation, hollow otherwise. */
+export function timelineMarkers(items,duration){
+  if(!Number.isFinite(duration)||duration<=0)return [];
+  return items.filter(item=>Number.isFinite(item.seconds)&&item.seconds>=0&&item.seconds<=duration)
+    .map(item=>({key:item.key,seconds:item.seconds,filled:item.explained,left:item.seconds/duration,label:`${formatTime(item.seconds)} · ${item.explained?'내 설명 있음':'열린 질문'} · ${itemTitle(item)}`}));
 }

@@ -1,6 +1,6 @@
 // A minimal DOM for view-module tests: elements, text, attributes, listeners and the properties the views set.
 class FakeElement{
-  constructor(tag){this.tagName=tag.toUpperCase();this.childNodes=[];this.attributes={};this.listeners={};this.className='';this.text='';this.parentNode=null;this.dataset={};this.classList={add:name=>{this.className=[this.className,name].filter(Boolean).join(' ');}};}
+  constructor(tag){this.tagName=tag.toUpperCase();this.childNodes=[];this.attributes={};this.listeners={};this.className='';this.text='';this.parentNode=null;this.dataset={};this.style={setProperty(name,value){this[name]=value;}};this.classList={add:name=>{this.className=[this.className,name].filter(Boolean).join(' ');}};}
   append(...nodes){for(const node of nodes){const child=typeof node==='string'?Object.assign(new FakeElement('#text'),{text:node}):node;child.parentNode=this;this.childNodes.push(child);}}
   replaceChildren(...nodes){this.childNodes=[];this.text='';this.append(...nodes);}
   get children(){return this.childNodes.filter(node=>node.tagName!=='#TEXT');}
@@ -13,7 +13,7 @@ class FakeElement{
   getAttribute(name){return this.attributes[name]??null;}
   addEventListener(type,listener){(this.listeners[type]||=[]).push(listener);}
   removeEventListener(type,listener){this.listeners[type]=(this.listeners[type]||[]).filter(row=>row!==listener);}
-  dispatch(type){const event={type,target:this,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};for(const listener of this.listeners[type]||[])listener(event);return event;}
+  dispatch(type,detail){const event={type,target:this,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...detail};for(const listener of this.listeners[type]||[])listener(event);return event;}
   click(){if(!this.disabled)return this.dispatch('click');}
 }
 export function installDom(){

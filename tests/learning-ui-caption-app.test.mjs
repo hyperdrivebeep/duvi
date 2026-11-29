@@ -13,14 +13,15 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
 async function until(check){for(let i=0;i<20;i++){if(check())return;await settle();}assert.ok(check(),'expected app state was not rendered');}
 
 // Load the actual app entry; replace only unrelated views, the media transport and browser globals.
-async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia}={}){
+async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]}={}){
   const nodes=new Map(),writes=new Map(),storage=new Map(chrome?[['mit6100-provider','chrome']]:[]);
   for(const [,id] of html.matchAll(/\bid="([^"]+)"/g)){
     const node=createRoot(),text=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(node),'textContent');
     Object.defineProperty(node,'textContent',{get:()=>text.get.call(node),set:value=>{writes.get(id)?.push(value);text.set.call(node,value);}});
     node.hidden=/^(captionContext|captionNotice|transcriptPanel|playbackStallActions|openPlaybackYouTube)$/.test(id);
     node.options=[];
-    node.matches=()=>false;
+    node.matches=selector=>selector===':active'&&!!node.active;
+    if(id==='timelineMarkers')node.clientWidth=600;
     if(id==='openPlaybackYouTube')node.removeAttribute=name=>{delete node[name];};
     const replace=node.replaceChildren.bind(node);
     node.replaceChildren=(...children)=>{replace(...children);if(id==='account'||id==='model'){node.options=children;node.value=children[0]?.value||'';}};
@@ -34,7 +35,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia}={}){
     return node;
   };
   const media=new EventTarget();
-  Object.assign(media,{pause(){},currentTime:0,paused:true,availableRates:[],playbackRate:1,load:async lecture=>{media.currentTime=0;await loadMedia?.(lecture);}});
+  Object.assign(media,{pause(){media.paused=true;},currentTime:0,paused:true,availableRates:[],playbackRate:1,load:async lecture=>{media.currentTime=0;await loadMedia?.(lecture);}});
   let poll,job=null,translations={};
   const calls=[],fetch=async(path,init)=>{
     const body=init.body&&JSON.parse(init.body);calls.push({path,body});
@@ -50,7 +51,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia}={}){
   for(const [name,value] of Object.entries({document,window:new EventTarget(),self:{Translator:chrome},Translator:chrome,fetch,
     Option:class {constructor(text,value){Object.assign(this,createRoot(),{text,value});}},location:{search:`?lecture=${lecture.number}`},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},history:{replaceState(){}},
-    setInterval:callback=>{poll=callback;}})){
+    ResizeObserver:class {observe(){}},setInterval:callback=>{poll=callback;}})){
     const old=Object.getOwnPropertyDescriptor(globalThis,name);
     Object.defineProperty(globalThis,name,{value,configurable:true,writable:true});
     t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name]);
@@ -60,12 +61,15 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia}={}){
     './library-ui.mjs':{LibraryUI:class {refresh(id){$('lecture').value=id;}render(){}}},
     './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},selectedTab:()=> 'chat'})},
     './app-shell.mjs':{setupShell:()=>({}),installLectureKeys(){},setupWelcome:()=>({update(){}}),accountStatusText:()=>''},
-    './learning-ui.mjs':{LearningUI:class {chat={setConnectionNotice(){}};tick(){}lectureChanged(){}init(){}}},
+    './learning-ui.mjs':{LearningUI:class {
+      constructor({onTimelineMarkers}){this.onTimelineMarkers=onTimelineMarkers;}
+      chat={setConnectionNotice(){}};tick(){}lectureChanged(){this.onTimelineMarkers($('lecture').value===lecture.number?markers:[]);}init(){}
+    }},
     './quiz-api.mjs':{createLearningViewApi:()=>({quizzes:async()=>({sets:[]})})},
     './sources-settings.mjs':{renderSourcesSettings:()=>({})},
     './concept-map-data.json':{default:{}},
     './concept-map-model.mjs':{lectureConcepts:()=>[],attemptsByConcept(){},evidenceByConcept(){}},
-    lucide:{createIcons(){},...Object.fromEntries('Search Plus Settings X PanelLeft SkipBack SkipForward RotateCcw Maximize Minimize Languages ChevronRight ChevronDown Play'.split(' ').map(icon=>[icon,null]))}
+    lucide:{createIcons(){},...Object.fromEntries('Search Plus Settings X PanelLeft SkipBack SkipForward RotateCcw RotateCw Maximize Minimize Languages ChevronRight ChevronDown Play Pause Volume2 VolumeX PictureInPicture2'.split(' ').map(icon=>[icon,null]))}
   };
   const url=new URL(`../src/app.mjs?caption-test=${encodeURIComponent(t.name)}`,import.meta.url);
   globalThis.captionAppStubs=stubModules;t.after(()=>delete globalThis.captionAppStubs);
@@ -124,19 +128,70 @@ test('retry hands focus off before hiding the clicked action and restores it to 
 
 test('the playback bar stays disabled before the media is ready and immediately on a lecture change',async t=>{
   const mediaReady=deferred(),nextLecture=deferred();
-  const a=await app(t,{lecture:{...ready(A),duration:15},loadMedia:l=>l.number===B?mediaReady.promise:undefined,
+  const a=await app(t,{lecture:{...ready(A),duration:15},markers:[{key:'q',seconds:7}],loadMedia:l=>l.number===B?mediaReady.promise:undefined,
     fetchOverride:path=>path==='/api/lectures/'+B?nextLecture.promise:undefined});
-  const state=()=>['playToggle','playMute','playVolume','speed','playSeek','skipBack','skipAhead'].map(id=>a.$(id).disabled);
+  const state=()=>['playToggle','playMute','playVolume','speed','timelineSeek','skipBack','skipAhead'].map(id=>a.$(id).disabled);
   const states=value=>Array(7).fill(value);
   await until(()=>!a.$('playToggle').disabled);
   assert.deepEqual(state(),states(false));
+  assert.equal(a.$('timelineMarkers').children.length,1);
   const switched=a.load(B);assert.deepEqual(state(),states(true));
+  assert.equal(a.$('timelineMarkers').children.length,0);
   nextLecture.resolve({...ready(B),duration:15});
   await until(()=>a.$('lectureTitle').textContent===B);
   a.media.dispatchEvent(new Event('timeupdate'));
   assert.deepEqual(state(),states(true));
+  // The new lecture object and duration already exist, but its transport is not ready.
+  assert.equal(a.$('timelineMarkers').children.length,0);
+  a.$('timelineSeek').value='7';a.$('timelineSeek').dispatch('input');
+  assert.equal(a.media.currentTime,0);
   mediaReady.resolve();await switched;
   assert.deepEqual(state(),states(false));
+});
+
+test('one full-duration playback timeline sits between the video and captions, with its stall notice below it',()=>{
+  assert.match(html,/<\/video>[^\n]+<\/div>\s*<div class="playback-controls"><div class="playback-bar"/);
+  assert.match(html,/id="timelineSeek" type="range"[^>]+aria-valuetext="00:00 \/ 00:00" disabled/);
+  assert.match(html,/id="timelineSeek"[\s\S]*id="timelineMarkers"[\s\S]*id="playTime"[\s\S]*class="playback-stall"[\s\S]*class="captions"/);
+  assert.doesNotMatch(html,/id="(?:playSeek|timeStrip)"/);
+  assert.doesNotMatch(html,/<video[^>]+\scontrols(?:\s|>)/);
+});
+
+test('timeline input and arrow seek keep playing, while a full-duration question button pauses and seeks',async t=>{
+  const a=await app(t,{lecture:{...ready(A),duration:1200},markers:[{key:'early',seconds:120},{key:'q',seconds:900,explained:true,question:{text:'why?'}}]});
+  await until(()=>a.$('timelineMarkers').children.length===2);
+  const slider=a.$('timelineSeek'),clock=a.$('playTime'),[early,question]=a.$('timelineMarkers').children;
+  assert.equal(slider.max,'1200');
+  assert.equal(early.style.left,'10%');assert.equal(early.className,'timeline-marker');
+  assert.equal(question.style.left,'75%');assert.equal(question.className,'timeline-marker filled');
+  assert.equal(question.type,'button');assert.match(question.getAttribute('aria-label'),/^15:00 · 내 설명 있음 · why\?.*멈춤$/);
+  a.media.paused=false;
+  slider.value='34.5';slider.dispatch('input');
+  assert.equal(a.media.currentTime,34.5);assert.equal(a.media.paused,false);
+  assert.equal(clock.textContent,'00:34 / 20:00');assert.equal(slider.getAttribute('aria-valuetext'),clock.textContent);
+  assert.ok(parseFloat(slider.style['--played'])>0);
+  assert.equal(slider.dispatch('keydown',{key:'ArrowRight'}).defaultPrevented,true);
+  assert.equal(a.media.currentTime,39.5);assert.equal(clock.textContent,'00:39 / 20:00');
+  assert.equal(slider.dispatch('keydown',{key:'ArrowLeft'}).defaultPrevented,true);
+  assert.equal(a.media.currentTime,34.5);assert.equal(a.media.paused,false);
+  question.click();
+  assert.equal(a.media.currentTime,900);assert.equal(a.media.paused,true);
+  a.media.dispatchEvent(new Event('seeked'));
+  assert.equal(clock.textContent,'15:00 / 20:00');assert.equal(slider.getAttribute('aria-valuetext'),clock.textContent);
+  assert.equal(slider.style['--played'],'75%');
+  assert.equal(a.$('timelineMarkers').children[1],question);
+  question.focus=()=>{a.document.activeElement=question;};question.focus();
+  a.media.lastError='offline';a.media.dispatchEvent(new Event('error'));
+  assert.equal(question.disabled,true);
+  assert.equal(a.$('timelineMarkers').children[1],a.document.activeElement);
+  a.media.currentTime=0;question.click();assert.equal(a.media.currentTime,0);
+  a.media.lastError='';a.media.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(question.disabled,false);
+  slider.active=true;slider.value='32';a.media.currentTime=180;
+  a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(slider.value,'32');assert.equal(clock.textContent,'00:32 / 20:00');
+  slider.active=false;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(slider.value,'180');
 });
 
 test('native PiP is offered only when supported and usable, and its button enters and exits it',async t=>{
