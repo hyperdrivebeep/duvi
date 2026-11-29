@@ -94,7 +94,7 @@ test('lecture tab lists segment-end checkpoints with 안 풂/풂 and opens the q
 });
 
 test('review screen separates self-marks from evidence, logs evidence newest first and links each count to its list',async()=>{
-  const root=createRoot(),api=fakeApi(),view=renderReviewScreen(root,api);await view.ready;
+  const root=createRoot(),api=fakeApi(),view=renderReviewScreen(root,api,{now:()=>Date.parse('2026-11-25T00:00:00.000Z')});await view.ready;
   assert.ok(byText(root,'1 / 3'));assert.ok(byText(root,SELF_MARK_NOTE));
   assert.ok(byText(root,'2개 (열린 질문 1, 내 설명 1)'));assert.ok(byText(root,'2회 풂 (실행 근거 1, 원문 인용 확인 0, 내가 확인 0, AI 제안 · 미검증 1)'));
   assert.ok(byText(root,'커밋 2개, 테스트 결과 1개 (통과 1, 실패 1)'));assert.ok(byText(root,'오늘 2개'));
