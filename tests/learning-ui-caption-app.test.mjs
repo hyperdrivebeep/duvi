@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import {createRoot,settle} from './fake-dom.mjs';
+import {youtubeStallURL} from '../src/media.mjs';
 
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const A='yt_AAAAAAAAAAA',B='yt_BBBBBBBBBBB';
@@ -17,9 +18,10 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia}={}){
   for(const [,id] of html.matchAll(/\bid="([^"]+)"/g)){
     const node=createRoot(),text=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(node),'textContent');
     Object.defineProperty(node,'textContent',{get:()=>text.get.call(node),set:value=>{writes.get(id)?.push(value);text.set.call(node,value);}});
-    node.hidden=/^(captionContext|captionNotice|transcriptPanel)$/.test(id);
+    node.hidden=/^(captionContext|captionNotice|transcriptPanel|playbackStallActions|openPlaybackYouTube)$/.test(id);
     node.options=[];
     node.matches=()=>false;
+    if(id==='openPlaybackYouTube')node.removeAttribute=name=>{delete node[name];};
     const replace=node.replaceChildren.bind(node);
     node.replaceChildren=(...children)=>{replace(...children);if(id==='account'||id==='model'){node.options=children;node.value=children[0]?.value||'';}};
     node.click=()=>{if(!node.disabled)return node.onclick?.();};
@@ -53,7 +55,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia}={}){
     t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name]);
   }
   const stubModules={
-    './media.mjs':{MediaPlayer:class {constructor(){return media;}}},
+    './media.mjs':{MediaPlayer:class {constructor(){return media;}},youtubeStallURL},
     './library-ui.mjs':{LibraryUI:class {refresh(id){$('lecture').value=id;}render(){}}},
     './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},selectedTab:()=> 'chat'})},
     './app-shell.mjs':{setupShell:()=>({}),installLectureKeys(){},setupWelcome:()=>({update(){}}),accountStatusText:()=>''},
@@ -76,6 +78,28 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia}={}){
   return {$,calls,media,writes,storage,load:id=>{$('lecture').value=id;return $('lecture').onchange();},
     mode:value=>{$('provider').value=value;$('provider').onchange();},poll:(next,cache)=>{job=next;translations=cache;return poll();}};
 }
+
+test('stall status announces a hidden window once and only offers a YouTube link for embeds',async t=>{
+  const a=await app(t);
+  await until(()=>!a.$('playToggle').disabled);
+  a.writes.set('playbackStallText',[]);
+  const stall=(provider,visibilityState)=>{
+    a.media.stall={provider,visibilityState,position:3.5,youtubeId:'AAAAAAAAAAA'};
+    a.media.dispatchEvent(new Event('stallchange'));
+  };
+  stall('youtube','hidden');
+  a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(a.$('playbackStallActions').hidden,false);
+  assert.equal(a.$('openPlaybackYouTube').hidden,false);
+  assert.equal(a.$('openPlaybackYouTube').href,'https://www.youtube.com/watch?v=AAAAAAAAAAA&t=3s');
+  assert.deepEqual(a.writes.get('playbackStallText'),['재생이 시작되지 않습니다. 창이 숨겨져 있습니다. 창을 표시한 뒤 다시 시도하세요.']);
+  stall('native','visible');
+  assert.equal(a.$('playbackStallActions').hidden,false);
+  assert.equal(a.$('openPlaybackYouTube').hidden,true);
+  a.media.stall=null;a.media.dispatchEvent(new Event('stallchange'));
+  assert.equal(a.$('playbackStallActions').hidden,true);
+  assert.equal(a.$('playbackStallText').textContent,'');
+});
 
 test('the playback bar stays disabled before the media is ready and immediately on a lecture change',async t=>{
   const mediaReady=deferred(),nextLecture=deferred();

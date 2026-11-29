@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MediaPlayer,youtubePlayerVars} from '../src/media.mjs';
+import {readFileSync} from 'node:fs';
+import {MediaPlayer,PLAYBACK_STALL_MS,youtubePlayerVars,youtubeStallURL} from '../src/media.mjs';
 test('late readiness, state, speed, autoplay and errors from a destroyed YouTube player are ignored',async t=>{
   const embeds=[];
   class FakePlayer{
@@ -33,6 +34,105 @@ test('late readiness, state, speed, autoplay and errors from a destroyed YouTube
 test('the supported embed parameters retain YouTube identity and do not force captions',()=>{
   const origin='http://127.0.0.1:6202';
   assert.deepEqual(youtubePlayerVars(origin),{origin,enablejsapi:1,playsinline:1,controls:0,fs:0,rel:0,iv_load_policy:3,disablekb:1,cc_lang_pref:'en'});
+  assert.match(readFileSync(new URL('../src/media.mjs',import.meta.url),'utf8'),/playerVars:youtubePlayerVars\(location\.origin\)/);
+  const server=readFileSync(new URL('../backend/http-server.mjs',import.meta.url),'utf8');
+  assert.match(server,/setHeader\('Referrer-Policy','strict-origin-when-cross-origin'\)/);
+});
+
+async function stallFixture(t,{provider='youtube',position=0,visibility='visible'}={}){
+  let now=0;
+  const timers=new Map(),embeds=[],notices=[],diagnostics=[];
+  class FakePlayer{
+    constructor(_,options){this.events=options.events;this.time=position;this.plays=0;this.seeks=[];embeds.push(this);queueMicrotask(this.events.onReady);}
+    playVideo(){this.plays++;this.events.onStateChange({data:3});}
+    pauseVideo(){}
+    getCurrentTime(){return this.time;}
+    setPlaybackRate(){}
+    setVolume(){}
+    mute(){}
+    unMute(){}
+    seekTo(value){this.seeks.push(value);}
+    destroy(){this.destroyed=true;}
+  }
+  for(const [name,value] of Object.entries({window:{YT:{Player:FakePlayer}},YT:{Player:FakePlayer},
+    document:{createElement:()=>({}),visibilityState:visibility},setInterval:()=>0,location:{origin:'http://localhost'}})){
+    const old=Object.getOwnPropertyDescriptor(globalThis,name);
+    Object.defineProperty(globalThis,name,{value,configurable:true,writable:true});
+    t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name]);
+  }
+  t.mock.method(console,'info',(...args)=>diagnostics.push(args));
+  const native=Object.assign(new EventTarget(),{pause(){},play(){},load(){},removeAttribute(){},currentTime:position,readyState:2,seekable:[{}]});
+  const player=new MediaPlayer(native,{replaceChildren(){}},{
+    now:()=>now,schedule:(callback,delay)=>{timers.set(callback,now+delay);return callback;},cancel:callback=>timers.delete(callback)
+  });
+  player.addEventListener('stallchange',()=>notices.push(player.stall));
+  await player.load({number:'lecture-1',player:provider,youtubeId:provider==='youtube'?'aircAruvnKk':undefined,videoUrl:'/mit.mp4'});
+  return {player,native,embeds,notices,diagnostics,timers,advance(ms){
+    now+=ms;
+    for(const [callback,at] of timers)if(at<=now){timers.delete(callback);callback();}
+  }};
+}
+test('stall fires once at eight seconds at 0:00, only after play is requested',async t=>{
+  const f=await stallFixture(t,{visibility:'hidden'});
+  f.advance(8000);assert.deepEqual(f.notices,[]);
+  await f.player.play();f.advance(7999);assert.deepEqual(f.notices,[]);
+  f.advance(1);f.advance(8000);
+  assert.equal(PLAYBACK_STALL_MS,8000);
+  assert.deepEqual(f.notices,[{provider:'youtube',youtubeId:'aircAruvnKk',position:0,visibilityState:'hidden'}]);
+  assert.deepEqual(f.diagnostics,[['Duvi playback stall',{lectureId:'lecture-1',provider:'youtube',visibilityState:'hidden',elapsedMs:8000}]]);
+});
+test('stall does not fire when time advances past half a second',async t=>{
+  const f=await stallFixture(t);await f.player.play();
+  f.embeds[0].time=.6;f.player.dispatchEvent(new Event('timeupdate'));
+  assert.equal(f.timers.size,0);f.advance(8000);assert.deepEqual(f.notices,[]);
+});
+test('stall does not fire after the Duvi pause request',async t=>{
+  const f=await stallFixture(t);await f.player.play();f.player.pause();
+  f.advance(8000);assert.deepEqual(f.notices,[]);
+});
+test('iframe play arms a resume-position stall, and real advance clears it',async t=>{
+  const f=await stallFixture(t,{position:125.9});
+  f.embeds[0].events.onStateChange({data:3});f.advance(8000);
+  assert.equal(f.notices[0]?.position,125.9);
+  f.embeds[0].time=126.5;f.player.dispatchEvent(new Event('timeupdate'));
+  assert.deepEqual(f.notices,[f.notices[0],null]);
+});
+test('retry recreates the embed at the requested time, plays and re-arms',async t=>{
+  const f=await stallFixture(t,{position:150});await f.player.play();f.advance(8000);
+  await f.player.retryStall();
+  assert.equal(f.notices[1],null);
+  assert.equal(f.embeds[0].destroyed,true);assert.equal(f.embeds[1].plays,1);
+  f.embeds[1].events.onStateChange({data:1});assert.deepEqual(f.embeds[1].seeks,[150]);
+  f.advance(7999);assert.equal(f.notices.length,2);
+  f.advance(1);assert.equal(f.notices[2]?.position,150);
+});
+test('YouTube stall link points to the original video and requested second',()=>{
+  assert.equal(youtubeStallURL({provider:'youtube',youtubeId:'aircAruvnKk',position:125.9}),'https://www.youtube.com/watch?v=aircAruvnKk&t=125s');
+  assert.equal(youtubeStallURL({provider:'youtube',youtubeId:'aircAruvnKk',position:0}),'https://www.youtube.com/watch?v=aircAruvnKk&t=0s');
+});
+test('MIT stall has no YouTube link even when a YouTube thumbnail ID is present',async t=>{
+  const f=await stallFixture(t,{provider:'native'});await f.player.play();f.advance(8000);
+  assert.equal(youtubeStallURL({...f.notices[0],youtubeId:'aircAruvnKk'}),null);
+});
+test('stall ignores a timer from a stale player generation',async t=>{
+  const f=await stallFixture(t);await f.player.play();
+  // Isolate the generation check from the ordinary cancellation path.
+  f.player.version++;
+  f.advance(8000);assert.deepEqual(f.notices,[]);
+});
+test('lecture switch clears a visible stall and does not arm a new one',async t=>{
+  const f=await stallFixture(t);await f.player.play();f.advance(8000);
+  await f.player.load({number:'lecture-2',player:'youtube',youtubeId:'next'});
+  f.advance(8000);assert.deepEqual(f.notices,[f.notices[0],null]);assert.equal(f.player.stall,null);
+});
+test('user seek, iframe pause, player error and destroy each cancel a stall attempt',async t=>{
+  const f=await stallFixture(t);const [embed]=f.embeds;
+  await f.player.play();f.player.currentTime=30;f.advance(8000);assert.deepEqual(f.notices,[]);
+  await f.player.play();embed.events.onStateChange({data:2});f.advance(8000);assert.deepEqual(f.notices,[]);
+  await f.player.play();f.advance(8000);assert.ok(f.player.stall);
+  embed.events.onError({data:153});assert.equal(f.player.stall,null);
+  await f.player.load({number:'next',player:'youtube',youtubeId:'next'});
+  await f.player.play();f.player.destroy();f.advance(8000);assert.equal(f.notices.length,2);
 });
 test('YouTube uses the shared play, pause, seek, speed and volume adapter without loading captions',async()=>{
   const saved={window:globalThis.window,document:globalThis.document,YT:globalThis.YT,setInterval:globalThis.setInterval,location:globalThis.location};
@@ -92,7 +192,7 @@ test('cold YouTube resume keeps the poster until playback, then seeks to the req
     const player=new MediaPlayer(native,{replaceChildren(){}});
     // load() also reads location.origin, only to configure the official iframe.
     const oldLocation=globalThis.location;globalThis.location={origin:'http://127.0.0.1:6103'};
-    try{await player.load({player:'youtube',youtubeId:'aircAruvnKk'});player.currentTime=75;assert.deepEqual(fake.seeks,[]);assert.equal(player.currentTime,75);assert.equal(player.paused,true);await player.play();assert.deepEqual(fake.seeks,[75]);assert.equal(player.paused,false);}finally{globalThis.location=oldLocation;}
+    try{await player.load({player:'youtube',youtubeId:'aircAruvnKk'});player.currentTime=75;assert.deepEqual(fake.seeks,[]);assert.equal(player.currentTime,75);assert.equal(player.paused,true);await player.play();assert.deepEqual(fake.seeks,[75]);assert.equal(player.paused,false);}finally{player.destroy();globalThis.location=oldLocation;}
   }finally{globalThis.window=oldWindow;globalThis.document=oldDocument;globalThis.YT=oldYT;globalThis.setInterval=oldTimer;}
 });
 test('a seek while a started YouTube video is paused is reported until it plays, and a later play is not paused again',async()=>{

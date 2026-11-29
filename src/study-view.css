@@ -156,6 +156,12 @@
 .status-bar .lecture-details{margin:0 0 0 auto;padding:0;border:0}
 .status-bar .lecture-details>summary{min-height:36px;display:flex;align-items:center;cursor:pointer}
 .status-bar .lecture-details[open]{flex-basis:100%;margin:0;padding:0 0 var(--space-2)}
+.playback-stall{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:14px}
+.playback-stall p{margin:0}
+.playback-stall:has(#playbackStallActions:not([hidden])){gap:8px 16px;padding:8px 20px}
+#playbackStallActions:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.study-focus>.playback-stall{grid-column:1;grid-row:4;color:#fff;background:#141922}
+.study-focus .playback-stall a{color:#9cc3ff}
 /* At 1536×864 a 16:9 video at full column width pushes the toolbar below the fold; the video yields the difference
    (pillarboxed) so header, video, time strip, both caption lines, toolbar and status row fit the first viewport. */
 @media(min-width:1101px){.stage:not(.study-focus)>.media-slot{width:100%;max-height:min(calc(100dvh - 312px),var(--media-fit,100dvh))}}
