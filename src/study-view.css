@@ -161,6 +161,8 @@
 .playback-stall:has(#playbackStallActions:not([hidden])),.playback-stall:focus-within{gap:8px 16px;padding:8px 20px}
 #playbackStallActions:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .playback-stall a{color:#9cc3ff}
+.playback-stall button{background:#232e40;color:#fff;border-color:#ffffff40}
+.playback-stall button:hover:not(:disabled){background:#34445d}
 /* At 1536×864 a 16:9 video at full column width pushes the toolbar below the fold; the video yields the difference
    (pillarboxed) so header, video, time strip, both caption lines, toolbar and status row fit the first viewport. */
 @media(min-width:1101px){.stage:not(.study-focus)>.media-slot{width:100%;max-height:min(calc(100dvh - 312px),var(--media-fit,100dvh))}}
