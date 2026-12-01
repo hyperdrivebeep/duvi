@@ -94,7 +94,7 @@ export class MediaPlayer extends EventTarget{
     await this.play();
   }
   hideEmbedCaptions(){
-    // loadModule/unloadModule/setOption are exposed by the IFrame player but not documented, so check before calling.
+    // unloadModule and the captions 'track' option are exposed by the IFrame player but not documented, so check before calling.
     const embed=this.youtube;
     if(typeof embed?.getOptions!=='function'||!embed.getOptions().includes('captions'))return;
     if(typeof embed.setOption==='function')embed.setOption('captions','track',{});

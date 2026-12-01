@@ -59,6 +59,7 @@ test('the embed captions module is turned off each time it loads, only for the c
   old.events.onReady();current.events.onReady();await first;await second;
   old.events.onApiChange();
   assert.deepEqual(old.calls,[]);
+  assert.deepEqual(current.calls,[],'a late event from the replaced player does nothing');
   const off=[['setOption','captions','track',{}],['unloadModule','captions']];
   current.events.onApiChange();
   assert.deepEqual(current.calls,off);
