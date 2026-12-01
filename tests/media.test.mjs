@@ -35,6 +35,39 @@ test('the supported embed parameters retain YouTube identity and do not force ca
   assert.deepEqual(youtubePlayerVars(origin),{origin,enablejsapi:1,playsinline:1,controls:0,fs:0,rel:0,iv_load_policy:3,disablekb:1,cc_lang_pref:'en'});
 });
 
+test('the embed captions module is turned off each time it loads, only for the current player',async t=>{
+  const embeds=[];
+  class FakePlayer{
+    constructor(_,options){this.events=options.events;this.modules=['captions'];this.calls=[];embeds.push(this);}
+    getOptions(){return [...this.modules];}
+    setOption(...args){this.calls.push(['setOption',...args]);}
+    unloadModule(name){this.calls.push(['unloadModule',name]);this.modules=this.modules.filter(m=>m!==name);}
+    pauseVideo(){}
+    destroy(){}
+  }
+  for(const [name,value] of Object.entries({window:{YT:{Player:FakePlayer}},YT:{Player:FakePlayer},
+    document:{createElement:()=>({})},setInterval:()=>0,location:{origin:'http://localhost'}})){
+    const old=Object.getOwnPropertyDescriptor(globalThis,name);
+    Object.defineProperty(globalThis,name,{value,configurable:true,writable:true});
+    t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name]);
+  }
+  const native=Object.assign(new EventTarget(),{pause(){},load(){},removeAttribute(){}});
+  const player=new MediaPlayer(native,{replaceChildren(){}});
+  const first=player.load({player:'youtube',youtubeId:'first'});await Promise.resolve();
+  const second=player.load({player:'youtube',youtubeId:'second'});await Promise.resolve();
+  const [old,current]=embeds;
+  old.events.onReady();current.events.onReady();await first;await second;
+  old.events.onApiChange();
+  assert.deepEqual(old.calls,[]);
+  const off=[['setOption','captions','track',{}],['unloadModule','captions']];
+  current.events.onApiChange();
+  assert.deepEqual(current.calls,off);
+  current.events.onApiChange();
+  assert.deepEqual(current.calls,off,'nothing to do once the module is gone');
+  current.modules.push('captions');current.events.onApiChange();
+  assert.deepEqual(current.calls,[...off,...off],'a reloaded module is turned off again');
+});
+
 async function stallFixture(t,{provider='youtube',position=0,visibility='visible'}={}){
   let now=0;
   const timers=new Map(),embeds=[],notices=[],diagnostics=[];

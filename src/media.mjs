@@ -93,6 +93,13 @@ export class MediaPlayer extends EventTarget{
     beforePlay?.();
     await this.play();
   }
+  hideEmbedCaptions(){
+    // loadModule/unloadModule/setOption are exposed by the IFrame player but not documented, so check before calling.
+    const embed=this.youtube;
+    if(typeof embed?.getOptions!=='function'||!embed.getOptions().includes('captions'))return;
+    if(typeof embed.setOption==='function')embed.setOption('captions','track',{});
+    if(typeof embed.unloadModule==='function')embed.unloadModule('captions');
+  }
   destroy(){
     ++this.version;this.pause();this.ready=false;this.lecture=null;
     clearInterval(this.poll);this.nativeListeners.abort();
@@ -132,6 +139,8 @@ export class MediaPlayer extends EventTarget{
           this.dispatchEvent(new Event('timeupdate'));
         },
         onPlaybackRateChange:()=>{if(version===this.version)this.dispatchEvent(new Event('ratechange'));},
+        // The embed reloads its captions module after play, seeks and track changes; Duvi shows captions below the video.
+        onApiChange:()=>{if(version===this.version)this.hideEmbedCaptions();},
         // The documented IFrame API does not distinguish preroll ads from content states.
         onAutoplayBlocked:()=>{if(version===this.version){
           this.youtubeState=-1;this.youtubePlaying=false;this.clearPlayAttempt();this.dispatchEvent(new Event('playblocked'));
