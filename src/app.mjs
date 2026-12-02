@@ -356,12 +356,15 @@ function renderPlayback(){
   if(mute.getAttribute('aria-pressed')!==String(muted)){
     mute.setAttribute('aria-pressed',String(muted));mute.title=muted?'음소거 해제':'음소거';
   }
-  for(const id of ['playToggle','playMute','playVolume','speed'])$(id).disabled=!ready;
-  for(const id of ['skipBack','skipAhead'])$(id).disabled=!ready||!(duration>0);
+  for(const id of ['playToggle','playMute','playVolume','speed'])if($(id).disabled!==!ready)$(id).disabled=!ready;
+  for(const id of ['skipBack','skipAhead']){const off=!ready||!(duration>0);if($(id).disabled!==off)$(id).disabled=off;}
   const inPiP=document.pictureInPictureElement===nativeVideo;
-  pipButton.hidden=!lecture||lecture.player==='youtube'||!document.pictureInPictureEnabled||typeof nativeVideo.requestPictureInPicture!=='function';
-  pipButton.disabled=!ready||(!inPiP&&!(nativeVideo.readyState>=1&&nativeVideo.videoWidth>0));
-  pipButton.setAttribute('aria-pressed',String(inPiP));
+  // This runs on every 200ms YouTube tick: write only changes, so the page does not mutate while nothing changed.
+  const pipHidden=!lecture||lecture.player==='youtube'||!document.pictureInPictureEnabled||typeof nativeVideo.requestPictureInPicture!=='function';
+  const pipDisabled=!ready||(!inPiP&&!(nativeVideo.readyState>=1&&nativeVideo.videoWidth>0));
+  if(pipButton.hidden!==pipHidden)pipButton.hidden=pipHidden;
+  if(pipButton.disabled!==pipDisabled)pipButton.disabled=pipDisabled;
+  if(pipButton.getAttribute('aria-pressed')!==String(inPiP))pipButton.setAttribute('aria-pressed',String(inPiP));
   timeline.update({duration,seconds:lecture?video.currentTime||0:0,ready});
   if(!volumeBar.matches(':active'))volumeBar.value=String(muted?0:video.volume);
   for(const option of speedControl.options)option.disabled=!!rates.length&&!rates.includes(Number(option.value));

@@ -122,6 +122,13 @@ separate time strip or ten-minute selector. Use labelled compact icon buttons an
 keep question hit targets separate from seeking. Keep the stall notice below the row
 and YouTube captions outside the iframe.
 
+On 2026-12-02 the user approved: the inline 현재 구간 번역/번역 중지 keep keyboard focus (status text
+holds it while a section starts); fullscreen docked captions scroll within three lines instead of
+shrinking the video; the MIT overlay option formerly "영상 위 · 상단" is "영상 위쪽 여백", placed below
+the fullscreen toolbar with at least 8px clearance. Browser QA: launch the throwaway Chrome with
+`--disable-blink-features=AutomationControlled`; with `navigator.webdriver` set, the YouTube embed
+stops near 1:00 (error 5) and cannot start or seek past it, which is not a Duvi defect.
+
 On 2026-12-01 the user asked that the embed's own captions never duplicate Duvi's
 captions or cover the lecture after play, seek, lecture change or fullscreen. The
 player turns them off whenever the embed (re)loads its captions module. YouTube's

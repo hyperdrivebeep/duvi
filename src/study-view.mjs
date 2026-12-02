@@ -153,6 +153,8 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   $('captionPlacement').value=['dock','bottom','top'].includes(placement)?placement:'dock';
   const applyPlacement=()=>{stage.dataset.captionPlacement=stage.dataset.media==='youtube'?'dock':$('captionPlacement').value;resetCaptions();};
   $('captionPlacement').onchange=()=>{persist('duvi-caption-placement',$('captionPlacement').value);applyPlacement();};
+  // "영상 위쪽 여백" captions start below the fullscreen toolbar, which can wrap to a second row.
+  new ResizeObserver(()=>stage.style.setProperty('--toolbar-bottom',`${toolbar.offsetTop+toolbar.offsetHeight}px`)).observe(toolbar);
   function setMedia(youtube){
     stage.dataset.media=youtube?'youtube':'native';
     $('videoFullscreen').hidden=youtube;

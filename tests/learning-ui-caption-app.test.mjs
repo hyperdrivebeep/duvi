@@ -316,7 +316,7 @@ test('switching away from Chrome clears its prior error when returning to the sa
 });
 
 test('the polite region announces translation transitions without updating as cache counts change',async t=>{
-  assert.match(html,/<span id="subtitleInfo"><\/span>\s*<span id="subtitleStatus"[^>]+role="status" aria-live="polite"/);
+  assert.match(html,/<span id="subtitleInfo"[^>]*><\/span>\s*<span id="subtitleStatus"[^>]+role="status" aria-live="polite"/);
   const a=await app(t),updates=[];
   assert.equal(a.$('subtitleStatus').textContent,'영어 자막 준비됨');
   a.writes.set('subtitleStatus',updates);
