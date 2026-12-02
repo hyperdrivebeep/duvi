@@ -122,6 +122,12 @@ separate time strip or ten-minute selector. Use labelled compact icon buttons an
 keep question hit targets separate from seeking. Keep the stall notice below the row
 and YouTube captions outside the iframe.
 
+On 2026-12-01 the user asked that the embed's own captions never duplicate Duvi's
+captions or cover the lecture after play, seek, lecture change or fullscreen. The
+player turns them off whenever the embed (re)loads its captions module. YouTube's
+title, share and logo overlays cannot be disabled by parameters; do not cover or
+crop the iframe to hide them.
+
 
 ## Check questions and review evidence
 
