@@ -16,14 +16,33 @@ export function captionStatus({lecture, preparing, checkError, count, chrome, av
     showInFullscreen:!!translationFailed||count===undefined||!!chrome&&['unavailable','unknown'].includes(availability)};
 }
 
-export function renderCaptionControls({state,text,label,context,info,button,settings,stop,canStop}){
+export function renderCaptionControls({state,text,label,context,info,button,settings,stop,canStop,startingSection}){
+  // Browsers can drop focus as soon as the active control is hidden or disabled.
+  const active=settings.opener.ownerDocument?.activeElement;
+  const translateFocused=active===settings.button,stopFocused=active===settings.stop;
   context.hidden=settings.group.hidden=!state;
   stop.hidden=settings.stop.hidden=!state||!canStop;
-  if(!state)return;
+  info.title=state?.showInFullscreen?text:'';
+  if(!state){
+    settings.pendingStopFocus=false;
+    if(!settings.panel.hidden&&(translateFocused||stopFocused))settings.opener.focus({preventScroll:true});
+    return;
+  }
   context.dataset.error=String(state.showInFullscreen);
   for(const node of [info,settings.info])if(node.textContent!==text)node.textContent=text;
   for(const control of [button,settings.button]){
     control.disabled=!state.canTranslate;
     if(control.getAttribute('aria-label')!==label)control.setAttribute('aria-label',label);
+  }
+  if(settings.panel.hidden){settings.pendingStopFocus=false;return;}
+  if(translateFocused&&!state.canTranslate){
+    settings.pendingStopFocus=startingSection&&!canStop;
+    (canStop?settings.stop:settings.opener).focus({preventScroll:true});
+  }else if(stopFocused&&!canStop){
+    (state.canTranslate?settings.button:settings.opener).focus({preventScroll:true});
+  }else if(settings.pendingStopFocus){
+    // Only finish an asynchronous handoff if focus is still where we left it.
+    if(canStop&&active===settings.opener)settings.stop.focus({preventScroll:true});
+    if(canStop||!startingSection||active!==settings.opener)settings.pendingStopFocus=false;
   }
 }

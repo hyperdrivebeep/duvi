@@ -46,7 +46,7 @@ test('fullscreen status is reserved for failures, not preparation or missing log
 
 test('inline and settings caption controls share status, range, and availability',()=>{
   const control=()=>({attrs:{},getAttribute(key){return this.attrs[key];},setAttribute(key,value){this.attrs[key]=value;}});
-  const context={dataset:{}},info={},button=control(),stop={},settings={group:{},info:{},button:control(),stop:{}};
+  const context={dataset:{}},info={},button=control(),stop={},settings={group:{},info:{},button:control(),stop:{},panel:{},opener:{}};
   const paint=(state,text,label,canStop=false)=>renderCaptionControls({state,text,label,context,info,button,settings,stop,canStop});
   const label='현재 구간 번역 (00:14–00:19)';
   paint(state(),'영어 자막 준비됨',label);
@@ -82,4 +82,29 @@ test('Chrome local translation is enabled only when its Translator can be used',
     assert.equal(state({chrome:true,availability}).canTranslate,false);
     assert.match(state({chrome:true,availability}).korean,/Chrome 번역/);
   }
+});
+test('settings focus follows an asynchronous section start and stop without stealing focus',()=>{
+  const ownerDocument={activeElement:null};
+  const control=()=>({ownerDocument,disabled:false,hidden:false,focus(){ownerDocument.activeElement=this;},
+    getAttribute(){},setAttribute(){}});
+  const settings={group:{},panel:{hidden:false},info:{},button:control(),stop:control(),opener:control()};
+  const context={dataset:{}},info={},button=control(),stop=control();
+  const paint=(canTranslate,canStop,startingSection=false)=>renderCaptionControls({
+    state:{canTranslate,showInFullscreen:true},text:'전체 오류 문구',label:'번역',context,info,button,settings,stop,canStop,startingSection
+  });
+  settings.button.focus();
+  paint(false,false,true);
+  assert.equal(ownerDocument.activeElement,settings.opener);
+  paint(false,true,true);
+  assert.equal(ownerDocument.activeElement,settings.stop);
+  paint(true,false);
+  assert.equal(ownerDocument.activeElement,settings.button);
+  assert.equal(info.title,'전체 오류 문구');
+  paint(false,false,true);
+  const elsewhere=control();elsewhere.focus();
+  paint(false,true);
+  assert.equal(ownerDocument.activeElement,elsewhere);
+  settings.stop.focus();
+  paint(false,false);
+  assert.equal(ownerDocument.activeElement,settings.opener);
 });

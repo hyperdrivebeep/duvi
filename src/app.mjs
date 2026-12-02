@@ -84,7 +84,7 @@ function renderCaptionStatus(count){
   const label=cue?`현재 구간 번역 (${fmt(cue.start)}–${fmt(Math.ceil(cue.end))})`:'현재 구간 번역 (표시 중인 영어 자막 없음)';
   renderCaptionControls({state,text:[state?.english,state?.korean,visibleActivity].filter(Boolean).join(' · '),
     label,context:$('captionContext'),info:$('subtitleInfo'),button,settings:captionSettings,
-    stop:$('stopSection'),canStop:!chromeMode()&&ownSection&&job.status==='running'});
+    stop:$('stopSection'),canStop:!chromeMode()&&ownSection&&job.status==='running',startingSection:accountBusy&&!chromeMode()});
   if(!state)return;
   // Never feed changing counts or job progress messages into the live region.
   const english=state.english!==announcedEnglish&&['영어 자막 준비됨','영어 자막 실패'].includes(state.english)?state.english:'';
@@ -336,7 +336,7 @@ const captionSettings=(()=>{
   actions.append(button,stop);
   group.append(heading,details,actions);
   options.append(...panel.children);panel.append(options,group);
-  return {group,info,button,stop};
+  return {group,info,button,stop,panel,opener:$('studySettings')};
 })();
 async function stopJob(){try{({job}=await api('/api/translate/stop',{}));await loadAICache();renderAI();}catch(e){$('aiStatus').textContent=e.message;}}
 $('stopJob').onclick=stopJob;
