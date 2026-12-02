@@ -128,6 +128,10 @@ player turns them off whenever the embed (re)loads its captions module. YouTube'
 title, share and logo overlays cannot be disabled by parameters; do not cover or
 crop the iframe to hide them.
 
+On 2026-12-02 the user approved adjacent English/Korean captions with the
+no-jump reserve below their compact status row. In YouTube fullscreen the row
+is visually hidden except for failures; keep its live region available and the
+status and current-section translation in ⚙, without covering the iframe.
 
 ## Check questions and review evidence
 
