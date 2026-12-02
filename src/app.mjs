@@ -30,7 +30,7 @@ const $=id=>document.getElementById(id),video=new MediaPlayer($('video'),$('yout
 createIcons({icons:{Search,Plus,Settings,X,PanelLeft,SkipBack,SkipForward,RotateCcw,RotateCw,Maximize,Minimize,Languages,ChevronRight,ChevronDown,Play,Pause,Volume2,VolumeX,PictureInPicture2},attrs:{'aria-hidden':'true'}});
 let follow=true,resumeSaved=0,lectureReady=false,captionLoadingKey='',cacheRequest=0;
 let aiCacheCountState=null,captionCheckError='',chromeAvailability='checking',translatorPromise,autoTranslate=false,sectionError='';
-let announcedEnglish='',announcedTranslation='',chromePhase='',providerRevision=0;
+let announcedEnglish='',announcedTranslation='',announcedError='',chromePhase='',providerRevision=0;
 function readStored(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
 const playPositions=readStored('study-positions',{});
 const positionState=new LearningPlaybackState(playPositions,localStorage);
@@ -83,14 +83,16 @@ function renderCaptionStatus(count){
   const cue=lecture?.cues[current],button=$('translateSection');
   const label=cue?`현재 구간 번역 (${fmt(cue.start)}–${fmt(Math.ceil(cue.end))})`:'현재 구간 번역 (표시 중인 영어 자막 없음)';
   renderCaptionControls({state,text:[state?.english,state?.korean,visibleActivity].filter(Boolean).join(' · '),
-    label,context:$('captionContext'),info:$('subtitleInfo'),button,settings:captionSettings});
+    label,context:$('captionContext'),info:$('subtitleInfo'),button,settings:captionSettings,
+    stop:$('stopSection'),canStop:!chromeMode()&&ownSection&&job.status==='running'});
   if(!state)return;
   // Never feed changing counts or job progress messages into the live region.
   const english=state.english!==announcedEnglish&&['영어 자막 준비됨','영어 자막 실패'].includes(state.english)?state.english:'';
-  const messages=[english,phase!==announcedTranslation&&transition].filter(Boolean);
+  const errorDetail=phase==='error'?activity||'':'';
+  const messages=[english,(phase!==announcedTranslation||errorDetail!==announcedError)&&
+    [transition,errorDetail].filter(Boolean).join(' · ')].filter(Boolean);
   if(messages.length||phase!==announcedTranslation||state.english!==announcedEnglish)setText('subtitleStatus',messages.join(' · '));
-  announcedEnglish=state.english;announcedTranslation=phase;
-  $('stopSection').hidden=chromeMode()||!ownSection||job.status!=='running';
+  announcedEnglish=state.english;announcedTranslation=phase;announcedError=errorDetail;
 }
 async function loadAICache(number=lecture?.number){
   if(!number)return;const version=generation,request=++cacheRequest;
@@ -117,7 +119,7 @@ async function load(number){
   renderPlayback();
   $('status').textContent='강의와 자막을 불러오는 중…';$('captionNotice').hidden=true;$('localASRLabel').hidden=true;captionCheckError='';aiCacheCountState=null;sectionError='';
   renderCaptionStatus();
-  announcedEnglish=announcedTranslation=chromePhase='';setText('subtitleStatus','');setText('subtitleInfo','');
+  announcedEnglish=announcedTranslation=announcedError=chromePhase='';setText('subtitleStatus','');setText('subtitleInfo','');
   const incoming=await api(`/api/lectures/${encodeURIComponent(number)}`);if(requestGeneration!==generation)return;lecture=incoming;
   try{chromeTranslations=JSON.parse(localStorage.getItem(`mit6100-ko-${number}`)||'{}');}catch{chromeTranslations={};}aiTranslations={};
   $('source').href=lecture.pageUrl;$('source').textContent=lecture.player==='youtube'?'강의 원본 ↗':'MIT 강의 자료 ↗';$('youtube').href=`https://www.youtube.com/watch?v=${lecture.youtubeId}`;
@@ -320,18 +322,24 @@ async function translateSection(){
 }
 const captionSettings=(()=>{
   const group=document.createElement('div'),heading=document.createElement('h3'),info=document.createElement('p');
-  const button=$('translateSection').cloneNode(true);
-  button.id='settingsTranslateSection';
+  const panel=$('studySettingsPanel'),options=document.createElement('div');
+  const details=document.createElement('div'),actions=document.createElement('div');
+  const button=$('translateSection').cloneNode(true),stop=$('stopSection').cloneNode(true);
+  button.id='settingsTranslateSection';stop.id='settingsStopSection';
   button.onclick=$('translateSection').onclick=translateSection;
+  stop.onclick=$('stopSection').onclick=stopJob;
   heading.id='settingsCaptionHeading';heading.textContent='자막·번역';
+  options.className='settings-options';details.className='settings-caption-details';actions.className='settings-caption-actions';
   group.className='settings-caption';group.hidden=true;
   group.setAttribute('role','group');group.setAttribute('aria-labelledby',heading.id);
-  group.append(heading,info,button,$('captionContext').querySelector('.caption-source-note').cloneNode(true));
-  $('studySettingsPanel').append(group);
-  return {group,info,button};
+  details.append(info,$('captionContext').querySelector('.caption-source-note').cloneNode(true));
+  actions.append(button,stop);
+  group.append(heading,details,actions);
+  options.append(...panel.children);panel.append(options,group);
+  return {group,info,button,stop};
 })();
 async function stopJob(){try{({job}=await api('/api/translate/stop',{}));await loadAICache();renderAI();}catch(e){$('aiStatus').textContent=e.message;}}
-$('stopJob').onclick=$('stopSection').onclick=stopJob;
+$('stopJob').onclick=stopJob;
 $('lecture').onchange=()=>load($('lecture').value).catch(e=>$('status').textContent=e.message);
 $('pause').onclick=()=>video.pause();
 const timeline=new PlaybackTimeline({range:$('timelineSeek'),marks:$('timelineMarkers'),clock:$('playTime'),seek:seekTime,

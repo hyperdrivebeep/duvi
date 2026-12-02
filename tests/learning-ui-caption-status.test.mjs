@@ -46,8 +46,8 @@ test('fullscreen status is reserved for failures, not preparation or missing log
 
 test('inline and settings caption controls share status, range, and availability',()=>{
   const control=()=>({attrs:{},getAttribute(key){return this.attrs[key];},setAttribute(key,value){this.attrs[key]=value;}});
-  const context={dataset:{}},info={},button=control(),settings={group:{},info:{},button:control()};
-  const paint=(state,text,label)=>renderCaptionControls({state,text,label,context,info,button,settings});
+  const context={dataset:{}},info={},button=control(),stop={},settings={group:{},info:{},button:control(),stop:{}};
+  const paint=(state,text,label,canStop=false)=>renderCaptionControls({state,text,label,context,info,button,settings,stop,canStop});
   const label='현재 구간 번역 (00:14–00:19)';
   paint(state(),'영어 자막 준비됨',label);
   assert.equal(context.dataset.error,'false');
@@ -56,12 +56,18 @@ test('inline and settings caption controls share status, range, and availability
   assert.equal(settings.button.getAttribute('aria-label'),label);
   assert.equal(button.getAttribute('aria-label'),label);
   assert.equal(settings.button.disabled,false);
+  assert.equal(settings.stop.hidden,true);
+  paint(state({running:true}),'번역 중',label,true);
+  assert.equal(stop.hidden,false);
+  assert.equal(settings.stop.hidden,false);
   paint(state({translationFailed:true,running:true}),'번역 오류',label);
   assert.equal(context.dataset.error,'true');
   assert.equal(info.textContent,'번역 오류');
   assert.equal(settings.info.textContent,'번역 오류');
   assert.equal(settings.button.disabled,true);
   assert.equal(button.disabled,true);
+  assert.equal(stop.hidden,true);
+  assert.equal(settings.stop.hidden,true);
   paint(null);
   assert.equal(context.hidden,true);
   assert.equal(settings.group.hidden,true);

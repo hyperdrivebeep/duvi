@@ -39,14 +39,18 @@ test('dock holds the tallest caption heights as spare space after both captions 
   heights.splice(0,2,85.5,33);holdCaptions();
   assert.equal(dockProperties.get('--caption-spare'),'33px');
 });
-test('long desktop caption status yields the full amount of viewport overflow',t=>{
+test('desktop yields to caption overflow up to 160px, then caps inner caption rows',t=>{
   const {$,observers}=studyFixture(t,[85.5,99]);
   const mediaCaps=[];
   $('stage').style.setProperty=(key,value)=>mediaCaps.push([key,value]);
   observers[0]();
+  document.documentElement.scrollHeight=880;
+  observers[0]();
+  assert.equal($('captionDock').dataset.tight,undefined);
   document.documentElement.scrollHeight=1007;
   observers[0]();
-  assert.deepEqual(mediaCaps,[['--media-fit','193px']]);
+  assert.equal($('captionDock').dataset.tight,'true');
+  assert.deepEqual(mediaCaps,[['--media-fit','320px'],['--media-fit','240px']]);
 });
 test('YouTube forces the actual stage to dock subtitles without overwriting the native placement',t=>{
   const {$,view}=studyFixture(t);

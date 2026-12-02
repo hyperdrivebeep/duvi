@@ -16,8 +16,9 @@ export function captionStatus({lecture, preparing, checkError, count, chrome, av
     showInFullscreen:!!translationFailed||count===undefined||!!chrome&&['unavailable','unknown'].includes(availability)};
 }
 
-export function renderCaptionControls({state,text,label,context,info,button,settings}){
+export function renderCaptionControls({state,text,label,context,info,button,settings,stop,canStop}){
   context.hidden=settings.group.hidden=!state;
+  stop.hidden=settings.stop.hidden=!state||!canStop;
   if(!state)return;
   context.dataset.error=String(state.showInFullscreen);
   for(const node of [info,settings.info])if(node.textContent!==text)node.textContent=text;

@@ -36,6 +36,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
   };
   $('captionContext').querySelector=()=>({cloneNode:createElement});
   $('translateSection').cloneNode=createElement;
+  $('stopSection').cloneNode=createElement;
   const media=new EventTarget();
   Object.assign(media,{pause(){media.paused=true;},currentTime:0,paused:true,availableRates:[],playbackRate:1,load:async lecture=>{media.currentTime=0;await loadMedia?.(lecture);}});
   let poll,job=null,translations={};
@@ -251,13 +252,33 @@ test('section click issues exactly one AI request for the visible cue and alignm
   a.media.currentTime=12;a.media.dispatchEvent(new Event('timeupdate'));
   assert.equal(a.$('english').textContent,'Second');
   assert.match(a.$('translateSection').getAttribute('aria-label'),/00:10–00:15/);
-  const settingsButton=a.$('studySettingsPanel').children[0].children.find(node=>node.id==='settingsTranslateSection');
+  const settingsButton=a.$('studySettingsPanel').children[1].children[2].children.find(node=>node.id==='settingsTranslateSection');
   assert.equal(settingsButton.getAttribute('aria-label'),a.$('translateSection').getAttribute('aria-label'));
   assert.equal(settingsButton.disabled,false);
   const click=settingsButton.onclick();a.$('translateSection').click();
   assert.deepEqual(a.calls.filter(r=>r.path==='/api/translate').map(r=>r.body),
     [{lecture:A,model:'model',scope:'section',start:10,sentenceAligned:false,alignmentRevision:'aligned'}]);
   wait.resolve({job:{id:'section',number:A,scope:'section',status:'running'}});await click;
+});
+
+test('fullscreen settings stop shares the section action and is scoped to the current YouTube lecture',async t=>{
+  const a=await app(t,{fetchOverride:path=>path==='/api/translate/stop'?{job:{number:A,scope:'section',status:'stopped'}}:undefined});
+  const stop=a.$('studySettingsPanel').children[1].children[2].children.find(node=>node.id==='settingsStopSection');
+  const inline=a.$('stopSection');
+  const job={id:'section',number:A,scope:'section',status:'running'};
+  assert.equal(stop.hidden,true);
+  await a.poll({...job,scope:'lecture'},{});
+  assert.equal(stop.hidden,true);
+  await a.poll({...job,number:B},{});
+  assert.equal(stop.hidden,true);
+  await a.poll(job,{});
+  assert.equal(stop.hidden,false);
+  assert.equal(inline.hidden,false);
+  assert.equal(stop.onclick,inline.onclick);
+  await stop.onclick();
+  assert.equal(a.calls.filter(r=>r.path==='/api/translate/stop').length,1);
+  assert.equal(stop.hidden,true);
+  assert.equal(inline.hidden,true);
 });
 
 test('Chrome section queued before model creation cannot translate a cue from the next lecture',async t=>{
@@ -305,6 +326,8 @@ test('the polite region announces translation transitions without updating as ca
   assert.match(a.$('subtitleInfo').textContent,/한국어 1 \/ 2문장 저장됨/);
   assert.deepEqual(updates,['한국어 번역 시작']);
   await a.poll({...job,done:2,status:'completed'},{0:{ko:'하나'},1:{ko:'둘'}});
-  await a.poll({...job,id:'other',done:1,status:'error',message:'자세한 오류'},{0:{ko:'하나'}});
-  assert.deepEqual(updates,['한국어 번역 시작','한국어 번역 완료','한국어 번역 오류']);
+  const message='자세한 오류 '.repeat(50).trim(),failed={...job,id:'other',done:1,status:'error',message};
+  await a.poll(failed,{0:{ko:'하나'}});
+  await a.poll(failed,{0:{ko:'하나'}});
+  assert.deepEqual(updates,['한국어 번역 시작','한국어 번역 완료',`한국어 번역 오류 · ${message}`]);
 });

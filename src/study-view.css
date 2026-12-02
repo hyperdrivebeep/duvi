@@ -103,6 +103,8 @@
 .stage:not(.study-focus) .english{font-size:19px;line-height:1.5;letter-spacing:0;color:#dce3ee}
 .stage:not(.study-focus) .korean{font-size:22px;line-height:1.5;letter-spacing:0;color:#fff}
 .stage:not(.study-focus) .caption-row:has(.korean){max-height:calc(4.5 * 22px)}
+.stage:not(.study-focus) .caption-dock[data-tight] .caption-row{max-height:calc(3 * 19px)}
+.stage:not(.study-focus) .caption-dock[data-tight] .caption-row:has(.korean){max-height:calc(3 * 22px)}
 .stage:not(.study-focus)>.toolbar{padding:var(--space-3) 0}
 .stage:not(.study-focus) .sentence-controls button{min-height:44px;padding:8px 14px}
 
@@ -161,9 +163,15 @@
 .study-focus .caption-context:not([data-error=true]){position:absolute;padding:0}
 .study-focus .caption-context:not([data-error=true]) .caption-actions>:not(.caption-announcement),
 .study-focus .caption-context>.caption-source-note{display:none}
+.study-focus .caption-context[data-error=true] .caption-actions{flex-wrap:nowrap}
+.study-focus #subtitleInfo{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.study-focus .caption-actions button{flex:none}
+.settings-options{display:grid;gap:inherit}
 .settings-caption{display:none}
 .study-focus .settings-caption:not([hidden]){display:grid;justify-items:start;gap:4px;font-size:14px;line-height:1.5}
 .settings-caption :is(h3,p){margin:0;font-size:14px;overflow-wrap:anywhere}
+.settings-caption-actions{display:flex;flex-wrap:wrap;gap:4px}
+.settings-caption-actions button[hidden]{display:none}
 
 /* A contained 16:9 surface, without cropping the iframe or placing anything over it. */
 .media-slot{container-type:size;display:grid;place-items:center}
@@ -210,10 +218,29 @@
 .study-focus[data-media=youtube]>.toolbar{position:static;grid-column:1;grid-row:4;margin:0;padding:4px 12px;border:0;border-radius:0;box-shadow:none;background:#141922;flex-wrap:wrap}
 /* Keep the YouTube popover out of flow and out of the iframe. Prefer the side
    panel, otherwise scroll inside the space between the media and the toolbar. */
-.study-focus[data-media=youtube] .settings-popover{top:auto;bottom:calc(100% + 8px);width:min(360px,90vw);min-width:0;max-height:var(--settings-room,0px);overflow:auto;overscroll-behavior:contain}
+.study-focus[data-media=youtube] .settings-popover{top:auto;bottom:calc(100% + 4px);width:min(360px,90vw);min-width:0;max-height:var(--settings-room,0px);overflow:auto;overscroll-behavior:contain}
 @media(min-width:701px){
   .study-focus[data-media=youtube].has-transcript .study-settings{position:static}
-  .study-focus[data-media=youtube].has-transcript .settings-popover{inset:8px 8px auto auto;width:min(360px,calc(380px - 16px));max-height:calc(100dvh - 16px)}
+  .study-focus[data-media=youtube].has-transcript .settings-popover{inset:auto auto 52px calc(100% - 380px + 8px);width:360px;max-height:calc(100dvh - 112px)}
+  .study-focus[data-media=youtube]:not(.has-transcript) .settings-popover{
+    width:min(1040px,calc(100vw - 160px));height:var(--settings-room,0px);padding:6px 10px;
+    grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:minmax(0,1fr);
+  }
+  /* Above the toolbar, use width for settings rather than pushing the translation action out of view. */
+  .study-focus[data-media=youtube]:not(.has-transcript) .settings-options{
+    grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:4px 8px;overflow:auto;
+  }
+  .study-focus[data-media=youtube]:not(.has-transcript) .settings-options .settings-row,
+  .study-focus[data-media=youtube]:not(.has-transcript) .settings-options .learning-complete{min-height:32px}
+  .study-focus[data-media=youtube]:not(.has-transcript) .settings-options select{min-width:0;min-height:32px}
+  .study-focus[data-media=youtube]:not(.has-transcript) .settings-caption{
+    grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
+    align-items:center;justify-items:stretch;min-height:0;
+  }
+  .study-focus[data-media=youtube]:not(.has-transcript) .settings-caption-details{
+    grid-column:1/-1;grid-row:2;align-self:stretch;overflow:auto;overscroll-behavior:contain;
+  }
+  .study-focus[data-media=youtube]:not(.has-transcript) .settings-caption-actions{grid-column:2;grid-row:1}
 }
 @media(min-width:1101px){
   .stage:not(.study-focus)[data-media=youtube] .study-settings{position:static}

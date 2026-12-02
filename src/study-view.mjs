@@ -20,24 +20,40 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   const captionRows=[...stage.querySelectorAll('.captions .caption-row')];
   // Docked captions (fullscreen dock and the normal desktop view) keep the tallest height seen in the current layout, so
   // the video does not jump between sentences. In the normal view a sentence taller than the reserved caption space
-  // would scroll the page; the video yields that height instead, down to its CSS minimum.
+  // would scroll the page; the video yields up to 160px, then each caption scrolls within two lines.
   const desktop=matchMedia('(min-width:1101px)'),slot=stage.querySelector('.media-slot');
   const tallest=captionRows.map(()=>0);
+  let fullHeight;
   function holdCaptions(){
     if(entered?stage.dataset.captionPlacement!=='dock':!desktop.matches)return;
-    let spare=0;
-    captionRows.forEach((row,index)=>{
-      const height=row.getBoundingClientRect().height;
-      tallest[index]=Math.max(tallest[index],height);
-      spare+=tallest[index]-height;
-    });
-    // Reserve space after the entire caption pair and status, not inside either line.
-    dock.style.setProperty('--caption-spare',`${spare}px`);
+    function reserveSpace(){
+      let spare=0;
+      captionRows.forEach((row,index)=>{
+        const height=row.getBoundingClientRect().height;
+        tallest[index]=Math.max(tallest[index],height);
+        spare+=tallest[index]-height;
+      });
+      dock.style.setProperty('--caption-spare',`${spare}px`);
+    }
+    reserveSpace();
     if(entered)return;
-    const over=document.documentElement.scrollHeight-innerHeight,height=slot.getBoundingClientRect().height;
-    if(over>0)stage.style.setProperty('--media-fit',`${Math.max(0,height-over)}px`);
+    const height=slot.getBoundingClientRect().height;
+    if(!height)return;
+    fullHeight??=height;
+    const floor=fullHeight-160;
+    let over=document.documentElement.scrollHeight-innerHeight;
+    if(height-over<floor&&!dock.dataset.tight){
+      dock.dataset.tight='true';
+      tallest.fill(0);
+      reserveSpace();
+      over=document.documentElement.scrollHeight-innerHeight;
+    }
+    if(over>0)stage.style.setProperty('--media-fit',`${Math.max(floor,height-over)}px`);
   }
-  function resetCaptions(){tallest.fill(0);dock.style.removeProperty('--caption-spare');stage.style.removeProperty('--media-fit');requestAnimationFrame(holdCaptions);}
+  function resetCaptions(){
+    fullHeight=undefined;tallest.fill(0);delete dock.dataset.tight;
+    dock.style.removeProperty('--caption-spare');stage.style.removeProperty('--media-fit');requestAnimationFrame(holdCaptions);
+  }
   const captionSizes=new ResizeObserver(holdCaptions);
   captionSizes.observe(captions);
   for(const row of captionRows)captionSizes.observe(row);
@@ -110,10 +126,12 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   function fitSettings(){
     if(settings.hidden||!entered||stage.dataset.media!=='youtube')return;
     // Without a desktop side panel, keep the scrollable popover below the iframe.
-    const room=toolbar.getBoundingClientRect().top-slot.getBoundingClientRect().bottom;
-    settings.style.setProperty('--settings-room',`${Math.max(0,room-8)}px`);
+    const media=slot.querySelector('.youtube-wrap');
+    const room=toolbar.getBoundingClientRect().top-(media||slot).getBoundingClientRect().bottom;
+    settings.style.setProperty('--settings-room',`${Math.max(0,room)}px`);
   }
-  new ResizeObserver(fitSettings).observe(slot);
+  const settingsSpace=new ResizeObserver(fitSettings);
+  settingsSpace.observe(slot);settingsSpace.observe(toolbar);
   function setSettings(open,{focus=false}={}){
     settings.hidden=!open;settingsButton.setAttribute('aria-expanded',String(open));
     if(open)fitSettings();
