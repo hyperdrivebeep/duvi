@@ -83,6 +83,26 @@ test('Chrome local translation is enabled only when its Translator can be used',
     assert.match(state({chrome:true,availability}).korean,/Chrome 번역/);
   }
 });
+test('the inline translate and stop buttons keep keyboard focus on the status line',()=>{
+  const ownerDocument={activeElement:null};
+  const control=()=>({ownerDocument,disabled:false,hidden:false,focus(){ownerDocument.activeElement=this;},
+    getAttribute(){},setAttribute(){}});
+  const settings={group:{},panel:{hidden:true},info:{},button:control(),stop:control(),opener:control()};
+  const context={dataset:{}},info=control(),button=control(),stop=control();
+  const paint=(canTranslate,canStop,startingSection=false)=>renderCaptionControls({
+    state:{canTranslate,showInFullscreen:false},text:'영어 자막 준비됨',label:'번역',context,info,button,settings,stop,canStop,startingSection
+  });
+  button.focus();
+  paint(false,false,true);
+  assert.equal(ownerDocument.activeElement,info,'the status line holds focus while the section starts');
+  paint(false,true,true);
+  assert.equal(ownerDocument.activeElement,stop);
+  paint(true,false);
+  assert.equal(ownerDocument.activeElement,button);
+  stop.focus();
+  paint(false,false);
+  assert.equal(ownerDocument.activeElement,info);
+});
 test('settings focus follows an asynchronous section start and stop without stealing focus',()=>{
   const ownerDocument={activeElement:null};
   const control=()=>({ownerDocument,disabled:false,hidden:false,focus(){ownerDocument.activeElement=this;},

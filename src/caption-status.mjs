@@ -16,15 +16,29 @@ export function captionStatus({lecture, preparing, checkError, count, chrome, av
     showInFullscreen:!!translationFailed||count===undefined||!!chrome&&['unavailable','unknown'].includes(availability)};
 }
 
+// Browsers drop focus as soon as the focused control is hidden or disabled. Hand it to the sibling control, or to
+// `fallback` while a section start is still waiting for the job, and finish that handoff only if focus stayed there.
+function keepFocus(pair,{active,canTranslate,canStop,startingSection}){
+  const {button,stop,fallback}=pair;
+  if(active===button&&!canTranslate){
+    pair.pendingStopFocus=startingSection&&!canStop;
+    (canStop?stop:fallback).focus({preventScroll:true});
+  }else if(active===stop&&!canStop){
+    (canTranslate?button:fallback).focus({preventScroll:true});
+  }else if(pair.pendingStopFocus){
+    if(canStop&&active===fallback)stop.focus({preventScroll:true});
+    if(canStop||!startingSection||active!==fallback)pair.pendingStopFocus=false;
+  }
+}
+
 export function renderCaptionControls({state,text,label,context,info,button,settings,stop,canStop,startingSection}){
-  // Browsers can drop focus as soon as the active control is hidden or disabled.
   const active=settings.opener.ownerDocument?.activeElement;
   const translateFocused=active===settings.button,stopFocused=active===settings.stop;
   context.hidden=settings.group.hidden=!state;
   stop.hidden=settings.stop.hidden=!state||!canStop;
   info.title=state?.showInFullscreen?text:'';
   if(!state){
-    settings.pendingStopFocus=false;
+    settings.pendingStopFocus=context.pendingStopFocus=false;
     if(!settings.panel.hidden&&(translateFocused||stopFocused))settings.opener.focus({preventScroll:true});
     return;
   }
@@ -34,15 +48,9 @@ export function renderCaptionControls({state,text,label,context,info,button,sett
     control.disabled=!state.canTranslate;
     if(control.getAttribute('aria-label')!==label)control.setAttribute('aria-label',label);
   }
+  const facts={active,canTranslate:state.canTranslate,canStop,startingSection};
+  // The inline pair keeps focus on the status text, which is focusable only from script (tabindex=-1).
+  keepFocus(Object.assign(context,{button,stop,fallback:info}),facts);
   if(settings.panel.hidden){settings.pendingStopFocus=false;return;}
-  if(translateFocused&&!state.canTranslate){
-    settings.pendingStopFocus=startingSection&&!canStop;
-    (canStop?settings.stop:settings.opener).focus({preventScroll:true});
-  }else if(stopFocused&&!canStop){
-    (state.canTranslate?settings.button:settings.opener).focus({preventScroll:true});
-  }else if(settings.pendingStopFocus){
-    // Only finish an asynchronous handoff if focus is still where we left it.
-    if(canStop&&active===settings.opener)settings.stop.focus({preventScroll:true});
-    if(canStop||!startingSection||active!==settings.opener)settings.pendingStopFocus=false;
-  }
+  keepFocus(Object.assign(settings,{fallback:settings.opener}),facts);
 }
