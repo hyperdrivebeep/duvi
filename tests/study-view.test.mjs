@@ -3,25 +3,51 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {revealsControls,holdsControls,hideControls,setupStudyView} from '../src/study-view.mjs';
 
-function studyFixture(t){
+function studyFixture(t,heights=[]){
   const nodes=new Map();
+  const observers=[];
   const $=id=>{
-    if(!nodes.has(id))nodes.set(id,{dataset:{},style:{setProperty(){},removeProperty(){}},
+    if(!nodes.has(id))nodes.set(id,{dataset:{},style:{getPropertyValue(){return '';},setProperty(){},removeProperty(){}},
       classList:{remove(){}},setAttribute(){},querySelector(){},querySelectorAll:()=>[],
       addEventListener(){},selectedOptions:[]});
     return nodes.get(id);
   };
+  const rows=heights.map((_,index)=>({getBoundingClientRect:()=>({height:heights[index]})}));
+  const dock=$('captionDock'),dockProperties=new Map();
+  dock.style.setProperty=(key,value)=>dockProperties.set(key,value);
+  $('stage').querySelectorAll=()=>rows;
+  $('stage').querySelector=selector=>({'.caption-dock':dock,'.captions':$('captions'),
+    '.media-slot':{getBoundingClientRect:()=>({height:400})}}[selector]);
   $('studySettingsPanel').parentElement=$('studySettingsParent');
   const prefs=new Map([['duvi-caption-placement','"top"']]);
-  for(const [key,value] of Object.entries({document:{getElementById:$,querySelectorAll:()=>[],addEventListener(){}},
-    MutationObserver:class {observe(){}},matchMedia:()=>({matches:true}),addEventListener(){},requestAnimationFrame(){},
+  for(const [key,value] of Object.entries({document:{getElementById:$,documentElement:{scrollHeight:800},querySelectorAll:()=>[],addEventListener(){}},innerHeight:800,
+    ResizeObserver:class {constructor(callback){observers.push(callback);}observe(){}},matchMedia:()=>({matches:true}),addEventListener(){},requestAnimationFrame(){},
     localStorage:{getItem:key=>prefs.get(key)??null,setItem:(key,value)=>prefs.set(key,value)}})){
     const original=Object.getOwnPropertyDescriptor(globalThis,key);
     Object.defineProperty(globalThis,key,{value,configurable:true,writable:true});
     t.after(()=>original?Object.defineProperty(globalThis,key,original):delete globalThis[key]);
   }
-  return {$,view:setupStudyView({})};
+  return {$,view:setupStudyView({}),dockProperties,observers};
 }
+test('dock holds the tallest caption heights as spare space after both captions and status',t=>{
+  const heights=[57,66],{dockProperties,observers}=studyFixture(t,heights);
+  const [holdCaptions]=observers;
+  holdCaptions();
+  assert.equal(dockProperties.get('--caption-spare'),'0px');
+  heights.splice(0,2,28.5,33);holdCaptions();
+  assert.equal(dockProperties.get('--caption-spare'),'61.5px');
+  heights.splice(0,2,85.5,33);holdCaptions();
+  assert.equal(dockProperties.get('--caption-spare'),'33px');
+});
+test('long desktop caption status yields the full amount of viewport overflow',t=>{
+  const {$,observers}=studyFixture(t,[85.5,99]);
+  const mediaCaps=[];
+  $('stage').style.setProperty=(key,value)=>mediaCaps.push([key,value]);
+  observers[0]();
+  document.documentElement.scrollHeight=1007;
+  observers[0]();
+  assert.deepEqual(mediaCaps,[['--media-fit','193px']]);
+});
 test('YouTube forces the actual stage to dock subtitles without overwriting the native placement',t=>{
   const {$,view}=studyFixture(t);
   view.setMedia(false);assert.equal($('stage').dataset.captionPlacement,'top');

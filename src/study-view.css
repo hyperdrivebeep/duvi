@@ -4,7 +4,7 @@
 .transcript-actions{display:flex;align-items:center;gap:4px}
 .cue .ko{word-break:keep-all;overflow-wrap:anywhere}
 .stage.has-transcript{display:grid;grid-template-columns:minmax(0,1fr) var(--panel-width);column-gap:0}
-.stage.has-transcript>:is(.media-slot,.playback-controls,.captions,.toolbar){grid-column:1}
+.stage.has-transcript>:is(.media-slot,.playback-controls,.caption-dock,.toolbar){grid-column:1}
 .stage.has-transcript>.transcript-panel{grid-column:2;grid-row:1/5;margin:0;padding-left:16px;border-top:0;border-left:1px solid var(--line);min-width:0;min-height:0;display:flex;flex-direction:column}
 .stage.has-transcript .transcript{flex:1;min-height:0}
 .stage.has-transcript>.toolbar{flex-wrap:wrap}
@@ -14,20 +14,23 @@
 /* B+ widens the fullscreen panel to 380px so a question, its answer and my explanation read as one group. */
 .stage.study-focus.has-transcript{grid-template-columns:minmax(0,1fr) 380px}
 .study-focus>.media-slot{grid-column:1;grid-row:1;width:100%;height:100%;min-height:0;min-width:0;aspect-ratio:auto;border-radius:0}
+.study-focus>.media-slot{align-items:end}
 .study-focus .video-fullscreen,.study-focus #fullscreen{display:none}
-.study-focus>.captions{grid-column:1;grid-row:3;min-height:0;max-height:none;height:auto;margin:0;padding:8px 20px;gap:12px;border-radius:0;background:#141922;text-align:center;grid-template-rows:repeat(2,minmax(0,auto))}
+.caption-dock{position:relative;background:var(--stage);padding-bottom:var(--caption-spare,0px)}
+.study-focus>.caption-dock{grid-column:1;grid-row:3;background:#141922}
+.study-focus .captions{min-height:0;max-height:none;height:auto;margin:0;padding:8px 20px;gap:2px;border-radius:0;background:transparent;text-align:center;grid-template-rows:repeat(2,minmax(0,auto))}
 .study-focus .caption-label{display:none}
 /* Three lines fit about 99% of aligned lecture sentences even beside the question panel; two lines clipped most of them. */
 .study-focus .caption-row{scrollbar-gutter:auto;font-size:var(--fullscreen-caption-size,22px);line-height:1.5;max-height:4.5em;scroll-padding-block:0}
 .study-focus .caption-row+.caption-row{border:0;margin:0;padding:0}
-/* Docked captions reserve two lines (study-view.mjs then holds the tallest height seen) and grow instead of hiding a long sentence's last line. */
-.study-focus[data-caption-placement=dock] .caption-row{min-height:3em;max-height:none}
-.study-focus[data-caption-placement=dock]>.captions{max-height:65dvh;overflow:auto}
+.study-focus[data-caption-placement=dock] .caption-row{min-height:1.5em;max-height:none}
+.study-focus[data-caption-placement=dock] .captions{max-height:65dvh;overflow:auto}
 .study-focus .english,.study-focus .korean{font-size:var(--fullscreen-caption-size,22px);line-height:1.5;letter-spacing:0;overflow-wrap:anywhere}
 .study-focus .english{color:#dce3ee}
 .study-focus .korean{color:#fff}
-.study-focus[data-caption-placement=bottom]>.captions,.study-focus[data-caption-placement=top]>.captions{grid-row:1;z-index:2;align-self:end;justify-self:center;width:fit-content;max-width:94%;max-height:none;margin-bottom:64px;padding:5px 12px;background:#090b10bf;border-radius:4px;text-shadow:0 1px 3px #000}
-.study-focus[data-caption-placement=top]>.captions{align-self:start;margin:70px 0 0}
+.study-focus[data-caption-placement=bottom]>.caption-dock,.study-focus[data-caption-placement=top]>.caption-dock{grid-row:1;z-index:2;align-self:end;justify-self:center;width:fit-content;max-width:94%;margin-bottom:64px;background:#090b10bf;border-radius:4px;text-shadow:0 1px 3px #000}
+.study-focus[data-caption-placement=top]>.caption-dock{align-self:start;margin:70px 0 0}
+.study-focus:not([data-caption-placement=dock]) .captions{padding:5px 12px}
 .study-focus>.toolbar{position:absolute;z-index:5;top:12px;left:12px;right:70px;display:flex;flex-wrap:wrap;gap:8px;padding:8px;margin:0;max-height:calc(100dvh - 24px);overflow:auto;background:#141922f5;border:1px solid #ffffff26;border-radius:12px;box-shadow:0 4px 24px #0005}
 .study-focus.controls-hidden>.toolbar{visibility:hidden;pointer-events:none}
 /* A YouTube iframe swallows pointer moves, so a transparent band at the top edge brings the hidden controls back. */
@@ -65,7 +68,7 @@
   .stage.study-focus.has-transcript{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto 30dvh}
   .study-focus.has-transcript>.transcript-panel{grid-column:1;grid-row:3;border-left:0;border-top:1px solid #ffffff26}
   .study-focus.has-transcript.controls-hidden::after{right:0}
-  .study-focus>.captions{padding:6px 12px}
+  .study-focus .captions{padding:6px 12px}
   .study-focus>.toolbar{left:6px;top:6px;right:58px;padding:6px}
   .study-focus .study-controls-handle{top:6px;right:6px}
   .study-focus.has-transcript>.toolbar{right:58px}
@@ -76,7 +79,7 @@
   .study-focus .view-controls{justify-content:flex-start;margin:0;gap:6px}
 }
 @media(max-height:500px){
-  .study-focus>.captions{max-height:none;padding:4px 12px;gap:10px}
+  .study-focus .captions{max-height:none;padding:4px 12px}
   .study-focus .caption-row,.study-focus .english,.study-focus .korean{font-size:min(var(--fullscreen-caption-size,22px),20px);line-height:1.5}
 }
 
@@ -93,7 +96,7 @@
   .stage:not(.study-focus)>:is(.toolbar,.status-bar,#status,.caption-notice,.lecture-details){margin-left:var(--space-5);margin-right:var(--space-5)}
 }
 .stage:not(.study-focus)>.media-slot{border-radius:0}
-.stage:not(.study-focus)>.captions{margin:0;min-height:0;max-height:none;height:auto;padding:var(--space-2) var(--space-6) var(--space-4);gap:var(--space-1);border-radius:0;background:var(--stage);text-align:center;grid-template-rows:auto auto}
+.stage:not(.study-focus) .captions{margin:0;min-height:0;max-height:none;height:auto;padding:var(--space-2) var(--space-6) 4px;gap:2px;border-radius:0;background:transparent;text-align:center;grid-template-rows:auto auto}
 .stage:not(.study-focus) .caption-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .stage:not(.study-focus) .caption-row{max-height:calc(4.5 * 19px);overflow:auto;scrollbar-width:thin;scrollbar-gutter:auto}
 .stage:not(.study-focus) .caption-row+.caption-row{border:0;margin:0;padding:0}
@@ -142,20 +145,25 @@
 .media-slot video:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 
 /* Keep the status and CC guidance outside the video, including overlay layouts. */
-.caption-context{background:var(--stage);color:#dce3ee;padding:0 20px 8px;text-align:center;font-size:14px;line-height:1.5}
-.caption-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:12px}
+.caption-context{color:#dce3ee;padding:0 20px 4px;text-align:center;font-size:14px;line-height:1.5}
+.caption-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 8px}
+.caption-actions span{overflow-wrap:anywhere}
 .caption-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.caption-actions button{min-height:44px;padding:0 10px;background:#232e40;color:#fff;border-color:#ffffff40}
+.caption-actions button,.study-focus .settings-caption button{min-height:28px;padding:0 10px;font-size:14px;white-space:nowrap;background:#232e40;color:#fff;border-color:#ffffff40}
 .caption-actions button:hover:not(:disabled){background:#34445d}
 .caption-actions button[hidden]{display:none}
 .caption-source-note{margin:0;color:#bfcada}
 #localASRLabel{margin:0;color:#bfcada;font-size:14px}
-.study-focus>.captions:has(#localASRLabel:not([hidden])){grid-template-rows:auto repeat(2,minmax(0,auto))}
+.study-focus .captions:has(#localASRLabel:not([hidden])){grid-template-rows:auto repeat(2,minmax(0,auto))}
 #captionNotice [hidden]{display:none}
 #asrProgress{width:100%}
-.stage.study-focus:has(>.caption-context:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto auto}
-.study-focus>.caption-context{grid-column:1;grid-row:4;background:#141922}
-.study-focus:has(>.caption-context:not([hidden]))>.transcript-panel{grid-row:1/5}
+.study-focus[data-media=youtube] .captions{padding-bottom:4px}
+.study-focus .caption-context:not([data-error=true]){position:absolute;padding:0}
+.study-focus .caption-context:not([data-error=true]) .caption-actions>:not(.caption-announcement),
+.study-focus .caption-context>.caption-source-note{display:none}
+.settings-caption{display:none}
+.study-focus .settings-caption:not([hidden]){display:grid;justify-items:start;gap:4px;font-size:14px;line-height:1.5}
+.settings-caption :is(h3,p){margin:0;font-size:14px;overflow-wrap:anywhere}
 
 /* A contained 16:9 surface, without cropping the iframe or placing anything over it. */
 .media-slot{container-type:size;display:grid;place-items:center}
@@ -195,28 +203,36 @@
 #playTime{white-space:nowrap;color:#dce3ee;font-size:14px;font-variant-numeric:tabular-nums}
 #playVolume{width:clamp(42px,7vw,92px)}
 .study-focus>.playback-controls{grid-column:1;grid-row:2;min-width:0}
-.study-focus.has-transcript>.transcript-panel,
-.study-focus:has(>.caption-context:not([hidden]))>.transcript-panel{grid-row:1/-1}
+.study-focus.has-transcript>.transcript-panel{grid-row:1/-1}
 .video-fullscreen[hidden],.playback-bar button[hidden],
 .stage[data-media=youtube] .fullscreen-caption-size:has(#captionPlacement){display:none}
-.stage[data-media=youtube]:not(.study-focus) .settings-popover{position:static;min-width:0}
-.stage[data-media=youtube] .view-controls:has(.settings-popover:not([hidden])),
-.stage[data-media=youtube] .study-settings:has(.settings-popover:not([hidden])){flex-wrap:wrap}
-.stage.study-focus[data-media=youtube]{grid-template-rows:minmax(200px,1fr) auto auto auto auto;overflow:auto}
-.study-focus[data-media=youtube]>.toolbar{position:static;grid-column:1;grid-row:5;margin:0;padding:4px 12px;border:0;border-radius:0;box-shadow:none;background:#141922;flex-wrap:wrap}
-.study-focus[data-media=youtube] .settings-popover{position:static;min-width:0}
+.stage.study-focus[data-media=youtube]{grid-template-rows:minmax(200px,1fr) auto auto auto;overflow:auto}
+.study-focus[data-media=youtube]>.toolbar{position:static;grid-column:1;grid-row:4;margin:0;padding:4px 12px;border:0;border-radius:0;box-shadow:none;background:#141922;flex-wrap:wrap}
+/* Keep the YouTube popover out of flow and out of the iframe. Prefer the side
+   panel, otherwise scroll inside the space between the media and the toolbar. */
+.study-focus[data-media=youtube] .settings-popover{top:auto;bottom:calc(100% + 8px);width:min(360px,90vw);min-width:0;max-height:var(--settings-room,0px);overflow:auto;overscroll-behavior:contain}
+@media(min-width:701px){
+  .study-focus[data-media=youtube].has-transcript .study-settings{position:static}
+  .study-focus[data-media=youtube].has-transcript .settings-popover{inset:8px 8px auto auto;width:min(360px,calc(380px - 16px));max-height:calc(100dvh - 16px)}
+}
+@media(min-width:1101px){
+  .stage:not(.study-focus)[data-media=youtube] .study-settings{position:static}
+  .stage:not(.study-focus)[data-media=youtube] .settings-popover{inset:auto 8px 8px auto;width:calc(var(--panel-width) - 16px);max-height:calc(100dvh - 16px);overflow:auto}
+}
+@media(max-width:1100px){
+  .stage:not(.study-focus)[data-media=youtube] .settings-popover{position:static;min-width:0}
+  .stage:not(.study-focus)[data-media=youtube] :is(.view-controls,.study-settings):has(.settings-popover:not([hidden])){flex-wrap:wrap}
+}
 @media(min-width:1101px){
   /* Leave room for the controls, captions and toolbar in the first desktop viewport. */
   .stage:not(.study-focus){--playback-notice-height:0px}
-  .stage:not(.study-focus):has(>.caption-context:not([hidden])){grid-template-rows:repeat(9,auto) minmax(0,1fr)}
   .stage:not(.study-focus):has(#playbackStallActions:not([hidden])){--playback-notice-height:56px}
-  .stage:not(.study-focus)>.media-slot{width:100%;max-height:calc(min(100dvh - 320px,var(--media-fit,100dvh)) - var(--playback-notice-height))}
-  .stage:not(.study-focus):has(>.caption-context:not([hidden]))>.media-slot{max-height:calc(min(100dvh - 388px,var(--media-fit,100dvh)) - var(--playback-notice-height))}
+  .stage:not(.study-focus)>.media-slot{width:100%;max-height:min(calc(100dvh - var(--media-reserve,320px) - var(--playback-notice-height)),var(--media-fit,100dvh))}
+  /* Compact status: 28px action + 21px note + 4px bottom, minus 12px saved caption padding. */
+  .stage:not(.study-focus):has(.caption-context:not([hidden])){--media-reserve:361px}
 }
 @media(max-width:700px){
   .stage.study-focus.has-transcript{grid-template-rows:minmax(0,1fr) auto auto 30dvh}
-  .stage.study-focus.has-transcript:has(>.caption-context:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto auto 30dvh}
-  .stage.study-focus.has-transcript[data-media=youtube]{grid-template-rows:minmax(200px,1fr) auto auto auto auto 30dvh}
-  .study-focus.has-transcript>.transcript-panel,
-  .study-focus:has(>.caption-context:not([hidden]))>.transcript-panel{grid-row:-2/-1}
+  .stage.study-focus.has-transcript[data-media=youtube]{grid-template-rows:minmax(200px,1fr) auto auto auto 30dvh}
+  .study-focus.has-transcript>.transcript-panel{grid-row:-2/-1}
 }

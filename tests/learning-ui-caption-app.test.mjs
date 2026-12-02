@@ -34,6 +34,8 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     node.querySelector=selector=>node.children.find(child=>'.'+child.className===selector);
     return node;
   };
+  $('captionContext').querySelector=()=>({cloneNode:createElement});
+  $('translateSection').cloneNode=createElement;
   const media=new EventTarget();
   Object.assign(media,{pause(){media.paused=true;},currentTime:0,paused:true,availableRates:[],playbackRate:1,load:async lecture=>{media.currentTime=0;await loadMedia?.(lecture);}});
   let poll,job=null,translations={};
@@ -249,7 +251,10 @@ test('section click issues exactly one AI request for the visible cue and alignm
   a.media.currentTime=12;a.media.dispatchEvent(new Event('timeupdate'));
   assert.equal(a.$('english').textContent,'Second');
   assert.match(a.$('translateSection').getAttribute('aria-label'),/00:10–00:15/);
-  const click=a.$('translateSection').click();a.$('translateSection').click();
+  const settingsButton=a.$('studySettingsPanel').children[0].children.find(node=>node.id==='settingsTranslateSection');
+  assert.equal(settingsButton.getAttribute('aria-label'),a.$('translateSection').getAttribute('aria-label'));
+  assert.equal(settingsButton.disabled,false);
+  const click=settingsButton.onclick();a.$('translateSection').click();
   assert.deepEqual(a.calls.filter(r=>r.path==='/api/translate').map(r=>r.body),
     [{lecture:A,model:'model',scope:'section',start:10,sentenceAligned:false,alignmentRevision:'aligned'}]);
   wait.resolve({job:{id:'section',number:A,scope:'section',status:'running'}});await click;
