@@ -24,7 +24,15 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   const desktop=matchMedia('(min-width:1101px)'),slot=stage.querySelector('.media-slot');
   const tallest=captionRows.map(()=>0);
   let fullHeight;
+  let topSpace=0;
   function holdCaptions(){
+    if(entered&&stage.dataset.captionPlacement==='top'){
+      // "영상 위쪽 여백" never covers the video: the slot keeps the tallest caption band seen clear above it, and the
+      // bottom-aligned video shrinks only when the letterbox above it is shorter than that band.
+      topSpace=Math.max(topSpace,dock.offsetTop+dock.offsetHeight);
+      stage.style.setProperty('--top-caption-space',`${topSpace}px`);
+      return;
+    }
     if(entered?stage.dataset.captionPlacement!=='dock':!desktop.matches)return;
     function reserveSpace(){
       let spare=0;
@@ -51,8 +59,9 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
     if(over>0)stage.style.setProperty('--media-fit',`${Math.max(floor,height-over)}px`);
   }
   function resetCaptions(){
-    fullHeight=undefined;tallest.fill(0);delete dock.dataset.tight;
-    dock.style.removeProperty('--caption-spare');stage.style.removeProperty('--media-fit');requestAnimationFrame(holdCaptions);
+    fullHeight=undefined;tallest.fill(0);topSpace=0;delete dock.dataset.tight;
+    dock.style.removeProperty('--caption-spare');stage.style.removeProperty('--media-fit');stage.style.removeProperty('--top-caption-space');
+    requestAnimationFrame(holdCaptions);
   }
   const captionSizes=new ResizeObserver(holdCaptions);
   captionSizes.observe(captions);
@@ -154,7 +163,7 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   const applyPlacement=()=>{stage.dataset.captionPlacement=stage.dataset.media==='youtube'?'dock':$('captionPlacement').value;resetCaptions();};
   $('captionPlacement').onchange=()=>{persist('duvi-caption-placement',$('captionPlacement').value);applyPlacement();};
   // "영상 위쪽 여백" captions start below the fullscreen toolbar, which can wrap to a second row.
-  new ResizeObserver(()=>stage.style.setProperty('--toolbar-bottom',`${toolbar.offsetTop+toolbar.offsetHeight}px`)).observe(toolbar);
+  new ResizeObserver(()=>{stage.style.setProperty('--toolbar-bottom',`${toolbar.offsetTop+toolbar.offsetHeight}px`);resetCaptions();}).observe(toolbar);
   function setMedia(youtube){
     stage.dataset.media=youtube?'youtube':'native';
     $('videoFullscreen').hidden=youtube;

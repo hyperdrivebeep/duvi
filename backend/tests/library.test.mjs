@@ -152,6 +152,17 @@ test('simultaneous caption requests share extraction and folder writes do not lo
   await Promise.all([library.prepareCaptions({lectureId:'yt_'+ids[0]}),library.prepareCaptions({lectureId:'yt_'+ids[0]}),library.folders.rename(result.folder.id,'동시에 저장')]);
   assert.equal(calls,1);assert.equal((await library.get('yt_'+ids[0])).cues.length,1);
 });
+test('automatic captions prefer the original English track over a YouTube translation',async t=>{
+  const fetched=[];
+  const {library}=await fixture(t,{metadata:async()=>({subtitles:{},automatic_captions:{
+    en:[{ext:'json3',url:'https://www.youtube.com/api/timedtext?v=test&lang=fr&tlang=en'}],
+    'en-orig':[{ext:'json3',url:'https://www.youtube.com/api/timedtext?v=test&lang=en'}]}}),
+    fetcher:async url=>{fetched.push(String(url));return Response.json({events:[{tStartMs:0,dDurationMs:2000,segs:[{utf8:'Original.'}]}]});}});
+  await library.importPlaylist({url});
+  const {lecture}=await library.prepareCaptions({lectureId:'yt_'+ids[0]});
+  assert.deepEqual(fetched,['https://www.youtube.com/api/timedtext?v=test&lang=en']);
+  assert.equal(lecture.captionSource,'youtube-auto-captions');
+});
 test('translation refuses a playlist lecture without captions',async t=>{
   const {root,library}=await fixture(t);await library.importPlaylist({url});
   const auth={state:{activeId:'test'},models:async()=>[{id:'test'}]};

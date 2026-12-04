@@ -411,6 +411,18 @@ test('focus neighbour sets match every directed edge; outside labels and indirec
   assert.deepEqual(after, []);
 });
 
+test('switching to the full graph or the table announces the shown view', () => withDom(() => {
+  const root = new FakeNode('div');
+  renderConceptMap(root, {data, state: {progress: {}}});
+  const status = () => root.find(hasClass('cmap-status')).textContent;
+  const button = label => root.find(n => n.tagName === 'BUTTON' && n.textContent === label);
+  button('표').fire('click');
+  assert.equal(status(), `표 · 개념 ${data.concepts.length}개`);
+  button('그래프').fire('click');
+  assert.match(status(), /10개 분야.*18개/);
+  root.find(n => n.tagName === 'BUTTON' && n.textContent.includes('전체 그래프')).fire('click');
+  assert.equal(status(), `전체 그래프 · 개념 ${data.concepts.length}개`);
+}));
 test('overview and direct connection keyboard path preserves origin and announces relative direction', () => withDom(() => {
   const root = new FakeNode('div');
   const map = renderConceptMap(root, {data, state: {progress: {}}});
