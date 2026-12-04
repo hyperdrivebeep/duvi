@@ -1,0 +1,46 @@
+{
+ "longestLen": 259,
+ "p90Len": 133,
+ "1536-short": {
+  "video": "1156x650",
+  "scrolls": [
+   false,
+   false
+  ]
+ },
+ "1536-p90": {
+  "video": "1150x647",
+  "scrolls": [
+   false,
+   false
+  ]
+ },
+ "1536-longest+ko2": {
+  "video": "1033x581",
+  "scrolls": [
+   false,
+   false
+  ]
+ },
+ "1280-short": {
+  "video": "900x506",
+  "scrolls": [
+   false,
+   false
+  ]
+ },
+ "1280-p90": {
+  "video": "900x506",
+  "scrolls": [
+   false,
+   false
+  ]
+ },
+ "1280-longest+ko2": {
+  "video": "900x506",
+  "scrolls": [
+   true,
+   false
+  ]
+ }
+}

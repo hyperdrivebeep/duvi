@@ -163,6 +163,22 @@ test('automatic captions prefer the original English track over a YouTube transl
   assert.deepEqual(fetched,['https://www.youtube.com/api/timedtext?v=test&lang=en']);
   assert.equal(lecture.captionSource,'youtube-auto-captions');
 });
+test('manual captions still win, and a translated-only video keeps its translated track',async t=>{
+  for(const [metadata,expected,source] of [
+    [{subtitles:{en:[{ext:'json3',url:'https://www.youtube.com/api/timedtext?v=test&lang=en&kind=manual'}]},
+      automatic_captions:{'en-orig':[{ext:'json3',url:'https://www.youtube.com/api/timedtext?v=test&lang=en'}]}},
+      'https://www.youtube.com/api/timedtext?v=test&lang=en&kind=manual','youtube-captions'],
+    [{subtitles:{},automatic_captions:{en:[{ext:'json3',url:'https://www.youtube.com/api/timedtext?v=test&lang=fr&tlang=en'}]}},
+      'https://www.youtube.com/api/timedtext?v=test&lang=fr&tlang=en','youtube-auto-captions']]){
+    const fetched=[];
+    const {library}=await fixture(t,{metadata:async()=>metadata,
+      fetcher:async url=>{fetched.push(String(url));return Response.json({events:[{tStartMs:0,dDurationMs:2000,segs:[{utf8:'Caption.'}]}]});}});
+    await library.importPlaylist({url});
+    const {lecture}=await library.prepareCaptions({lectureId:'yt_'+ids[0]});
+    assert.deepEqual(fetched,[expected]);
+    assert.equal(lecture.captionSource,source);
+  }
+});
 test('translation refuses a playlist lecture without captions',async t=>{
   const {root,library}=await fixture(t);await library.importPlaylist({url});
   const auth={state:{activeId:'test'},models:async()=>[{id:'test'}]};
