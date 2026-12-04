@@ -54,8 +54,7 @@ The user decided that Duvi work happens in a session opened in this repository, 
 glorious-purpose working copy. Keep Duvi status in docs/STATUS.md (update it when work lands),
 redacted measurements in docs/qa-evidence/, and durable product decisions here. Agents doing
 Duvi work, including spawned workers and reviewers, must not write to the glorious-purpose
-working copy (no wiki lines, no `.omo/` evidence); local-only reports and raw captures go to
-../duvi-work/, outside Git.
+working copy (no wiki lines, no `.omo/` evidence); local-only reports and raw captures stay in a local folder outside this repository.
 
 ## Verification
 
