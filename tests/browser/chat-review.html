@@ -108,6 +108,10 @@ await check('Likely sync mis-pairs show a notice without moving or rewriting mes
   eq(JSON.stringify(messages),original);
   // A sync update can correct metadata while keeping the same id and text.
   messages[6]={...messages[6],seconds:4};chat.sync();eq(root.querySelectorAll('.chat-pairing-notice').length,2);
+  // After the sync fix a question left without an answer is a stopped reply, not a mis-pair.
+  const at='2026-12-01T00:00:00.000Z';
+  state.chats=[{id:'t',lectureId:'1',messages:[{...q('stopped',8),at},{...q('asked again',8),at},{...a('answer',8),at}]}];chat.sync();
+  eq(root.querySelectorAll('.chat-pairing-notice').length,0);
 });
 await check('Resume position warnings remain visible from sync preview through confirmed import',async()=>{
   const warning='기기 시각보다 5분 넘게 앞선 이어보기 위치 2강을 건너뛰었습니다.';

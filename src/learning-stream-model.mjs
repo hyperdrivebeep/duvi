@@ -2,6 +2,10 @@
 import {isOpenQuestion,formatTime} from './learning-model.mjs';
 
 const sameLecture=(record,id)=>String(record.lectureId??record.anchor?.lectureId)===id;
+// Merging could pair answers with the wrong question only before the 2026-11-21 sync fix. Later, a question without
+// an answer is just a reply stopped before its first word, so the notice is limited to older (or undated) questions.
+const PAIRING_FIXED=Date.parse('2026-11-22T00:00:00Z');
+const beforePairingFix=question=>!(Date.parse(question.at)>=PAIRING_FIXED);
 /**
  * One lecture's questions in lecture-time order: each chat question with the answers that followed it,
  * plus records written outside the chat. A question sent since 2026-11-24 carries its own record; an older
@@ -14,14 +18,14 @@ export function lectureStream({chats=[],records=[]},lectureId){
     let group=null;
     for(const message of thread.messages){
       if(message.role==='user'){
-        if(group&&!group.answers.length)group.pairingWarning=true;
+        if(group&&!group.answers.length&&beforePairingFix(group.question))group.pairingWarning=true;
         const own=message.recordId&&local.get(message.recordId);
         group={kind:'qa',key:`${thread.id}:${message.id}`,threadId:thread.id,seconds:message.seconds,at:message.at,question:message,answers:[],record:own||null};items.push(group);
         if(own)linked.add(own.id);continue;
       }
       if(!group)continue;
       const question=group.question;
-      if(message.seconds!==question.seconds||(message.model&&question.model&&message.model!==question.model))group.pairingWarning=true;
+      if(beforePairingFix(question)&&(message.seconds!==question.seconds||(message.model&&question.model&&message.model!==question.model)))group.pairingWarning=true;
       group.answers.push(message);
       const record=message.recordId&&local.get(message.recordId);
       if(record){group.record=record;linked.add(record.id);}
