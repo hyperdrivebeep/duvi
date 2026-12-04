@@ -93,7 +93,7 @@ test('interrupted transaction journal recovers on restart and rejects journal pa
   await atomicJSON(service.journal,{entries:[{file:'../outside.json',before:{}}]});await assert.rejects(service.recover(),{code:'invalid_learning'});
 });
 test('active background translation blocks snapshot and import',async t=>{
-  const {service}=await fixture(t,{translations:{job:{status:'running'}}});await assert.rejects(service.export(),{code:'busy'});
+  const {service}=await fixture(t,{translations:{job:{status:'running'}}});await assert.rejects(service.export(),{code:'busy',status:409,message:'강의 또는 번역 작업이 끝난 뒤 백업을 다시 시도하세요.'});
 });
 test('replacement import invalidates old record revisions for both edits and tutor previews',async t=>{
   const {service,store,library}=await fixture(t),incoming=await service.export(),old=incoming.learning.records[0];

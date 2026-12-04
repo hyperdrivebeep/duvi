@@ -2,7 +2,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createVault} from '../backend/vault.mjs';
 import {ChatGPTAuth} from '../backend/chatgpt-auth.mjs';
-import {LectureLibrary,validKey} from '../backend/library.mjs';
+import {LectureLibrary} from '../backend/library.mjs';
+import {validKey} from '../src/lecture-limits.mjs';
 import {TranslationService} from '../backend/chatgpt-translate.mjs';
 
 const [number,model]=process.argv.slice(2);

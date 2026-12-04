@@ -176,8 +176,11 @@ ChatGPT의 **전체 강의 번역**은 시간 단위로 잘린 원문을 완결�
 
 ```powershell
 npm test
+npm run test:chat-dom
 npm run build
 ```
+
+`npm run test:chat-dom`은 별도의 Chrome 검증이며 `npm test`에 포함되지 않습니다. Chrome이 기본 위치에 없으면 `CHROME_BIN`에 실행 파일 경로를 지정하세요(예: PowerShell에서 `$env:CHROME_BIN = "D:\Apps\Chrome\chrome.exe"`).
 
 `npm test`는 먼저 Vite/Sites 빌드를 수행하고 기존 테스트와
 `backend/tests/learning*.test.mjs`, `tests/learning-ui*.test.mjs`를 실행합니다.

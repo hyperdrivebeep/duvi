@@ -14,11 +14,14 @@ export function lectureStream({chats=[],records=[]},lectureId){
     let group=null;
     for(const message of thread.messages){
       if(message.role==='user'){
+        if(group&&!group.answers.length)group.pairingWarning=true;
         const own=message.recordId&&local.get(message.recordId);
         group={kind:'qa',key:`${thread.id}:${message.id}`,threadId:thread.id,seconds:message.seconds,at:message.at,question:message,answers:[],record:own||null};items.push(group);
         if(own)linked.add(own.id);continue;
       }
       if(!group)continue;
+      const question=group.question;
+      if(message.seconds!==question.seconds||(message.model&&question.model&&message.model!==question.model))group.pairingWarning=true;
       group.answers.push(message);
       const record=message.recordId&&local.get(message.recordId);
       if(record){group.record=record;linked.add(record.id);}

@@ -16,17 +16,19 @@ const FILE=/^duvi-sync-([A-Za-z0-9-]{1,64})\.json$/;
 const deviceId=value=>{if(typeof value!=='string'||!/^[A-Za-z0-9-]{1,64}$/.test(value))v.invalid('기기 식별자 형식을 확인하세요.');return value;};
 const time=value=>Date.parse(value)||0;
 function resumePositions(value,now){
-  if(!value||typeof value!=='object'||Array.isArray(value))return {};
-  const rows=[];
+  const rows=[];let future=0;
+  if(!value||typeof value!=='object'||Array.isArray(value))return {positions:{},future};
   for(const [id,row] of Object.entries(value)){
     try{
       v.lectureId(id);v.keys(row,['seconds','updatedAt']);
-      rows.push([id,{seconds:v.number(row.seconds),updatedAt:v.integer(row.updatedAt,0,now+5*60000)}]);
+      const seconds=v.number(row.seconds),updatedAt=v.integer(row.updatedAt);
+      if(updatedAt>now+5*60000)future++;
+      else if(rows.length<526)rows.push([id,{seconds,updatedAt}]);
     }catch{continue;}
-    if(rows.length===526)break;
   }
-  return Object.fromEntries(rows);
+  return {positions:Object.fromEntries(rows),future};
 }
+const futurePositionWarning=count=>count?`기기 시각보다 5분 넘게 앞선 이어보기 위치 ${count}강을 건너뛰었습니다.`:'';
 async function read(file,fallback){try{return JSON.parse(await readFile(file,'utf8'));}catch(error){if(error.code==='ENOENT')return fallback;throw error;}}
 async function exists(file){try{await stat(file);return true;}catch(error){if(error.code==='ENOENT')return false;throw error;}}
 
@@ -167,21 +169,21 @@ export class LearningSync{
   }
   export(body={}){
     return this.store.exclusive(async()=>{
-      v.keys(body,['positions']);const positions=resumePositions(body.positions,this.now()),positionCount=Object.keys(positions).length;
+      v.keys(body,['positions']);const {positions,future}=resumePositions(body.positions,this.now()),positionCount=Object.keys(positions).length;
       const settings=await this.settings();if(!settings.folder)throw new AppError('먼저 동기화 폴더를 정하세요.','sync_folder_required',409);
       const learning=await this.store.read(),exportedAt=new Date(this.now()).toISOString(),name=`duvi-sync-${settings.deviceId}.json`;
       const folder=await this.checkFolder(settings.folder);
       const result=await this.captions.publish(folder,settings.deviceId);
-      let written=0,positionWarning='';
+      let written=0;const positionWarnings=[futurePositionWarning(future)];
       try{
         if(positionCount || await directory(folder,['positions'])){
           const dir=await this.checkFolder(await directory(folder,['positions'],true));
           await save(path.join(dir,`${settings.deviceId}.json`),{version:1,deviceId:settings.deviceId,exportedAt,positions});
           written=positionCount;
         }
-      }catch{positionWarning='이어보기 위치 파일을 쓰지 못했습니다.';}
+      }catch{positionWarnings.push('이어보기 위치 파일을 쓰지 못했습니다.');}
       await this.writer(path.join(folder,name),{format:SYNC_FORMAT,schemaVersion:1,deviceId:settings.deviceId,deviceName:settings.deviceName,exportedAt,learning});
-      return {file:name,exportedAt,records:learning.records.length,progress:Object.keys(learning.progress).length,positionCount:written,positionWarning,...result};
+      return {file:name,exportedAt,records:learning.records.length,progress:Object.keys(learning.progress).length,positionCount:written,positionWarning:positionWarnings.filter(Boolean).join(' '),...result};
     });
   }
   preview(body){
@@ -199,13 +201,15 @@ export class LearningSync{
         if(extra){
           v.keys(extra,['version','deviceId','exportedAt','positions']);
           if(extra.version!==1||extra.deviceId!==peer.deviceId||extra.exportedAt!==peer.exportedAt)v.invalid();
-          peer.positions=resumePositions(extra.positions,this.now());
+          const {positions,future}=resumePositions(extra.positions,this.now());
+          peer.positions=positions;
+          if(future)summary.positionWarning=futurePositionWarning(future);
         }
       }catch{summary.positionWarning='이어보기 파일을 건너뜁니다. 클라우드 동기화가 끝나면 다시 확인하세요.';}
       Object.assign(summary,captions.summary,{positionCount:Object.keys(peer.positions).length});
       const now=this.now();for(const [key,entry]of this.tokens)if(entry.expires<=now)this.tokens.delete(key);
       if(this.tokens.size>=8)this.tokens.delete(this.tokens.keys().next().value);
-      const token=randomBytes(32).toString('base64url');this.tokens.set(token,{peer,folder,captions:captions.plan,fingerprint:hash(current),expires:now+600000,localDevice:settings.deviceName});
+      const token=randomBytes(32).toString('base64url');this.tokens.set(token,{peer,folder,positionWarning:summary.positionWarning,captions:captions.plan,fingerprint:hash(current),expires:now+600000,localDevice:settings.deviceName});
       return {token,revision:current.revision,deviceName:peer.deviceName,exportedAt:peer.exportedAt,summary};
     });
   }
@@ -222,6 +226,7 @@ export class LearningSync{
       await this.writer(this.before,structuredClone(current));
       const captions=await this.captions.receive(entry.folder,entry.peer.deviceId,entry.captions);
       Object.assign(summary,captions.summary);
+      if(entry.positionWarning)summary.positionWarning=entry.positionWarning;
       current.records=merged.learning.records;current.progress=merged.learning.progress;current.chats=merged.learning.chats;current.attempts=merged.learning.attempts;
     }).then(state=>{this.tokens.delete(body.token);return {state,summary,positions:entry.peer.positions};});
   }

@@ -1,6 +1,7 @@
 import path from 'node:path';
-import {readFile, lstat, mkdir, writeFile, rename, rm} from 'node:fs/promises';
-import {createHash, randomUUID} from 'node:crypto';
+import {readFile, lstat, mkdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {atomicWrite} from './vault.mjs';
 import {MAX_BYTES} from './learning-validation.mjs';
 
 export const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -31,9 +32,5 @@ export async function load(file) {
 export async function save(file, value) {
   const bytes = JSON.stringify(value);
   if (Buffer.byteLength(bytes) > MAX_BYTES) invalid();
-  const temp = file + '.' + randomUUID() + '.tmp';
-  try {
-    await writeFile(temp, bytes, {flag:'wx', mode:0o600});
-    await rename(temp, file);
-  } finally {await rm(temp, {force:true});}
+  await atomicWrite(file, bytes);
 }

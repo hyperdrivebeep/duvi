@@ -61,7 +61,7 @@ export class LearningSyncUI{
           try{positions=`이어보기 위치 ${this.resumeSync.merge(result.positions)}강을 적용했습니다.`;}
           catch{positions='이어보기 위치를 브라우저에 저장하지 못했습니다.';}
           this.previewBox.replaceChildren();await this.onImported();
-          this.notice.textContent=`${plan.deviceName}의 기록을 합쳤습니다. 새 기록 ${result.summary.added}개 · 바꾼 기록 ${result.summary.updated}개 · 따로 고친 기록 ${result.summary.conflicts.length}개. 한국어 번역 ${result.summary.translationsAdded+result.summary.translationsUpdated}강을 가져왔습니다. ${positions} 강의를 다시 열어 확인하세요. ${result.summary.translationWarnings.join(' ')}`;
+          this.notice.textContent=`${plan.deviceName}의 기록을 합쳤습니다. 새 기록 ${result.summary.added}개 · 바꾼 기록 ${result.summary.updated}개 · 따로 고친 기록 ${result.summary.conflicts.length}개. 한국어 번역 ${result.summary.translationsAdded+result.summary.translationsUpdated}강을 가져왔습니다. ${positions} 강의를 다시 열어 확인하세요. ${[result.summary.positionWarning,...result.summary.translationWarnings].filter(Boolean).join(' ')}`;
         }
         catch(error){this.notice.textContent=error.message+' 미리보기를 다시 확인하세요.';}
       }),'primary');

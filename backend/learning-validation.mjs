@@ -1,5 +1,5 @@
 import {AppError} from './chatgpt-auth.mjs';
-import {validKey} from './library.mjs';
+import {validKey,MAX_LECTURE_SECONDS} from '../src/lecture-limits.mjs';
 
 export const MAX_BYTES=16*1024*1024;
 export const TEXT_FIELDS=['title','question','explanation','observation','assumptions','alternative','prediction','result','revisionNote'];
@@ -24,7 +24,7 @@ export function text(value,max=12000){if(typeof value!=='string'||value.length>m
 export function id(value){if(typeof value!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(value)||['constructor','prototype','__proto__'].includes(value))invalid('식별자 형식을 확인하세요.');return value;}
 export function lectureId(value){if(!['string','number'].includes(typeof value)||!validKey(value))invalid('강의 식별자가 올바르지 않습니다.');return String(value);}
 export function integer(value,min=0,max=Number.MAX_SAFE_INTEGER){if(!Number.isSafeInteger(value)||value<min||value>max)invalid();return value;}
-export function number(value,min=0,max=604800){if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)invalid();return value;}
+export function number(value,min=0,max=MAX_LECTURE_SECONDS){if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)invalid();return value;}
 export function choice(value,allowed){if(!allowed.includes(value))invalid();return value;}
 export function date(value,nullable=false){if(nullable&&(value===null||value===''))return null;if(typeof value!=='string'||!/^\d{4}-\d\d-\d\dT.*(?:Z|[+-]\d\d:\d\d)$/.test(value)||!Number.isFinite(Date.parse(value)))invalid('시간대가 포함된 날짜가 필요합니다.');return new Date(value).toISOString();}
 export function array(value,max=2000){if(!Array.isArray(value)||value.length>max)invalid();return value;}

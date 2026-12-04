@@ -2,7 +2,7 @@ import path from 'node:path';
 import {readdir,opendir} from 'node:fs/promises';
 import {digest, directory, load, save} from './sync-files.mjs';
 import {checkAssetJobs} from './learning-backup.mjs';
-import {validKey} from './library.mjs';
+import {validKey} from '../src/lecture-limits.mjs';
 import {cache as validateCache} from './learning-backup-schema.mjs';
 import {fingerprint, PROMPT_VERSION} from './chatgpt-translate.mjs';
 import {ALIGNMENT_VERSION, timedWords} from './sentence-alignment.mjs';

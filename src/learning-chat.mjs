@@ -5,6 +5,7 @@ import {lectureStream,filterStream,streamCounts,nowIndex,unanswered} from './lea
 
 const STARTERS=['방금 부분을 쉬운 비유로 설명해 줘','지금 코드가 한 줄씩 무슨 일을 하는지 알려 줘','이 개념을 확인할 작은 문제 하나 내 줘'];
 const STATUS={stopped:'멈춤 · 받은 부분까지',interrupted:'중간에 끊김'};
+const UNSENT_NOTICE='전송되지 않음 · 질문을 확인하고 다시 보내세요.';
 const DRAFTS_KEY='duvi-explanation-drafts-v1',QUESTIONS_KEY='duvi-question-drafts-v1';
 const dayText=value=>new Date(value).toLocaleDateString('ko-KR',{month:'long',day:'numeric'});
 /**
@@ -57,7 +58,7 @@ export class ChatPanel{
     this.form.append(this.anchorChip,this.input,this.sendButton,this.stopButton);
     this.input.addEventListener('keydown',event=>{if(composerAction(event)==='send'){event.preventDefault();void this.send();}});
     // An edited question is a new question; only an unchanged one sent again keeps its id (and so its record).
-    this.input.addEventListener('input',()=>{this.fit();this.questionId=null;this.anchor=typingAnchor(this.anchor,this.input.value,this.time());this.renderComposer();this.saveQuestions();});
+    this.input.addEventListener('input',()=>{this.fit();this.questionId=null;this.unsent=false;if(this.notice.textContent===UNSENT_NOTICE)this.notice.textContent='';this.anchor=typingAnchor(this.anchor,this.input.value,this.time());this.renderComposer();this.saveQuestions();});
     this.form.addEventListener('submit',event=>{event.preventDefault();void this.send();});
     const sendContext=el('div','chat-send-context');sendContext.setAttribute('role','group');sendContext.setAttribute('aria-label','보낼 자료');
     const choice=chatContextChoice(localStorage),check=(name,checked)=>{const label=el('label'),input=el('input'),text=el('span');input.type='checkbox';input.checked=checked;input.addEventListener('change',()=>this.saveContextChoice());label.append(input,text);this[name]={input,text};return label;};
@@ -84,7 +85,7 @@ export class ChatPanel{
       const draft=this.questions.get(lectureId);
       this.lectureId=lectureId;this.input.value=draft?.text||'';this.anchor=draft?.anchor??null;
       this.unsent=!!draft?.unsent;this.questionId=draft?.questionId||null;this.fit();this.startNew=false;this.threadId=null;this.editing.clear();this.hideCite();
-      this.notice.textContent=this.unsent?'전송되지 않음 · 질문을 확인하고 다시 보내세요.':'';
+      this.notice.textContent=this.unsent?UNSENT_NOTICE:'';
     }
     if(!this.thread()&&!this.startNew&&!this.streaming)this.threadId=this.threads()[0]?.id||null;
     this.render();
@@ -158,7 +159,7 @@ export class ChatPanel{
   }
   groupSig(item){
     if(item.live)return `live:${item.key}`;
-    return JSON.stringify([item.kind,item.question?.text,item.question?.recordId,item.answers?.map(row=>[row.id,row.text,row.status,row.recordId,row.model]),item.record?.id,item.record?.question,item.explained,item.open,this.models?.length]);
+    return JSON.stringify([item.kind,item.question?.text,item.question?.seconds,item.question?.recordId,item.answers?.map(row=>[row.id,row.text,row.seconds,row.status,row.recordId,row.model]),item.record?.id,item.record?.question,item.explained,item.open,item.pairingWarning,this.models?.length]);
   }
   group(item){
     const node=el('div','chat-group');
@@ -168,6 +169,7 @@ export class ChatPanel{
       card.append(meta,el('p','chat-record-question',record.question||record.title||'내 설명'));node.append(card);return node;
     }
     if(!item.explained&&item.open&&!item.live){const state=el('div','chat-meta');state.append(el('span','chat-state','열린 질문 · 내 설명 아직 없음'));node.append(state);}
+    if(item.pairingWarning)node.append(el('p','notice chat-pairing-notice','이 질문과 답의 짝이 맞지 않을 수 있습니다. 원래 대화를 확인하세요.'));
     node.append(this.message(item.question));
     for(const answer of item.answers)node.append(this.message(answer));
     if(item.live){const live=item.live;node.append(this.message({role:'assistant',text:live.text,seconds:live.seconds,model:live.model},true));}

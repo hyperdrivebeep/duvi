@@ -1,3 +1,5 @@
+import {validKey,MAX_LECTURE_SECONDS} from './lecture-limits.mjs';
+
 export function parsePositions(value){
   let source;try{source=typeof value==='string'?JSON.parse(value):value;}catch{return {};}
   if(!source||typeof source!=='object'||Array.isArray(source))return {};
@@ -12,7 +14,7 @@ export class LearningPlaybackState{
   }
   snapshot(){
     return Object.fromEntries(Object.entries(parsePositions(this.positions)).filter(([id,seconds])=>
-      /^(?:[1-9]|1[0-9]|2[0-6]|yt_[A-Za-z0-9_-]{11})$/.test(id)&&seconds<=604800).map(([id,seconds])=>{
+      validKey(id)&&seconds<=MAX_LECTURE_SECONDS).map(([id,seconds])=>{
       const row=this.stamps[id];
       return [id,{seconds,updatedAt:row?.seconds===seconds&&Number.isSafeInteger(row.updatedAt)?row.updatedAt:0}];
     }).sort((a,b)=>b[1].updatedAt-a[1].updatedAt).slice(0,526));
