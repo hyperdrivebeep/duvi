@@ -48,6 +48,14 @@ Help the learner distinguish observations, selection, variables and assumptions;
 
 Keep backend/learning/, local lecture/translation data, browser drafts and downloaded backups private and out of Git. Code distribution and personal-data backup are separate operations. Restore requires a validated preview and explicit conflict policy; credentials are excluded. Do not publish notes, run learner code, or push to external repositories as an automatic learning action.
 
+## Work location and records (2026-12-05)
+
+The user decided that Duvi work happens in a session opened in this repository, not in the
+glorious-purpose working copy. Keep Duvi status in docs/STATUS.md (update it when work lands),
+redacted measurements in docs/qa-evidence/, and durable product decisions here. Agents doing
+Duvi work, including spawned workers and reviewers, must not write to the glorious-purpose
+working copy (no wiki lines, no `.omo/` evidence); local-only reports and raw captures stay in a local folder outside this repository.
+
 ## Verification
 
 Run `npm test`, `npm run test:chat-dom`, and `npm run build`. The Chrome DOM suite is

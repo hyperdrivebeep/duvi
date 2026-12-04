@@ -18,3 +18,5 @@ qa/
 design-qa.md
 .DS_Store
 Thumbs.db
+# Agent session reports (local only)
+.omo/
