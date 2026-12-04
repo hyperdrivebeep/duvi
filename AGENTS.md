@@ -131,7 +131,8 @@ and YouTube captions outside the iframe.
 On 2026-12-02 the user approved: the inline 현재 구간 번역/번역 중지 keep keyboard focus (status text
 holds it while a section starts); fullscreen docked captions scroll within three lines instead of
 shrinking the video; the MIT overlay option formerly "영상 위 · 상단" is "영상 위쪽 여백", placed below
-the fullscreen toolbar with at least 8px clearance. Browser QA: launch the throwaway Chrome with
+the fullscreen toolbar with at least 8px clearance and, since 2026-12-04, never over the video
+(the bottom-aligned video yields height when the band above it is shorter than the captions). Browser QA: launch the throwaway Chrome with
 `--disable-blink-features=AutomationControlled`; with `navigator.webdriver` set, the YouTube embed
 stops near 1:00 (error 5) and cannot start or seek past it, which is not a Duvi defect.
 

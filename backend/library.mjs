@@ -165,7 +165,12 @@ export class LectureLibrary{
         try{const response=await this.fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(canonical),{signal:AbortSignal.timeout(10000)});if(response.ok)metadata=await response.json();}catch{}
       }else{
         metadata=await this.metadata(id);
-        const choose=groups=>Object.entries(groups||{}).filter(([lang])=>/^en(?:[-_].*)?$/.test(lang)).sort(([a],[b])=>(a==='en'?-1:b==='en'?1:a.localeCompare(b))).flatMap(([,tracks])=>tracks).find(t=>t.ext==='json3');
+        // An `en` automatic track can be YouTube's machine translation (`tlang=en`), which is rate-limited separately
+        // from the original-language track (`en-orig`); prefer any track that is not a translation.
+        const choose=groups=>{
+          const tracks=Object.entries(groups||{}).filter(([lang])=>/^en(?:[-_].*)?$/.test(lang)).sort(([a],[b])=>(a==='en'?-1:b==='en'?1:a.localeCompare(b))).flatMap(([,list])=>list).filter(t=>t.ext==='json3');
+          return tracks.find(t=>!/[?&]tlang=/.test(t.url))||tracks[0];
+        };
         const manual=choose(metadata.subtitles),track=manual||choose(metadata.automatic_captions);
         if(!track)throw new AppError('가져올 수 있는 영어 자막이 없습니다. 영어 SRT/VTT 파일을 넣어주세요.','no_english_captions',422);
         const captionURL=new URL(track.url);

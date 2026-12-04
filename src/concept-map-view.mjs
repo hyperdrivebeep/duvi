@@ -337,7 +337,8 @@ export function renderConceptMap(root, {data, state = {}, evidence, onOpenLectur
   function applySearch() {
     if (view === 'graph' && !full) return renderDiagram();
     const ids = new Set(searchConcepts(data, query)), searching = !!query.trim();
-    current?.filter(ids, searching); setStatus(ids, searching);
+    // Switching to the full graph or the table replaces the overview, so say which view is now shown.
+    current?.filter(ids, searching); setStatus(ids, searching, `${view === 'table' ? '표' : '전체 그래프'} · 개념 ${total}개`);
     return ids;
   }
   function renderFull(focus) {
