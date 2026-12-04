@@ -32,6 +32,7 @@
 .study-focus[data-caption-placement=bottom]>.caption-dock,.study-focus[data-caption-placement=top]>.caption-dock{grid-row:1;z-index:2;align-self:end;justify-self:center;width:fit-content;max-width:94%;margin-bottom:64px;background:#090b10bf;border-radius:4px;text-shadow:0 1px 3px #000}
 /* "영상 위쪽 여백": the space above the bottom-aligned video, kept clear of the fullscreen toolbar. */
 .study-focus[data-caption-placement=top]>.caption-dock{align-self:start;margin:calc(var(--toolbar-bottom,74px) + 8px) 0 0}
+.study-focus[data-caption-placement=top]>.media-slot{box-sizing:border-box;padding-top:var(--top-caption-space,0px)}
 .study-focus:not([data-caption-placement=dock]) .captions{padding:5px 12px}
 .study-focus>.toolbar{position:absolute;z-index:5;top:12px;left:12px;right:70px;display:flex;flex-wrap:wrap;gap:8px;padding:8px;margin:0;max-height:calc(100dvh - 24px);overflow:auto;background:#141922f5;border:1px solid #ffffff26;border-radius:12px;box-shadow:0 4px 24px #0005}
 .study-focus.controls-hidden>.toolbar{visibility:hidden;pointer-events:none}

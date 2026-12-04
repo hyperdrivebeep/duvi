@@ -1,0 +1,66 @@
+{
+ "main-1536-top": {
+  "video": "1156x650",
+  "gapToolbar": 8,
+  "coverVideo": 0,
+  "capH": 78,
+  "overPlaybar": -652,
+  "t": 102.638196
+ },
+ "main-1280-top": {
+  "video": "900x506",
+  "gapToolbar": 8,
+  "coverVideo": 0,
+  "capH": 78,
+  "overPlaybar": -588,
+  "t": 102.65077
+ },
+ "fix-1536-top": {
+  "video": "1100x619",
+  "gapToolbar": 8,
+  "coverVideo": 0,
+  "capH": 78,
+  "overPlaybar": -652,
+  "t": 102.638188
+ },
+ "fix-1536-bottom": {
+  "video": "1156x650",
+  "gapToolbar": 596,
+  "coverVideo": 78,
+  "capH": 78,
+  "overPlaybar": -64,
+  "t": 102.693316
+ },
+ "fix-1536-dock": {
+  "video": "1156x650",
+  "gapToolbar": 673,
+  "coverVideo": 0,
+  "capH": 117,
+  "overPlaybar": 169,
+  "t": 102.652544
+ },
+ "fix-1280-top": {
+  "video": "900x506",
+  "gapToolbar": 8,
+  "coverVideo": 0,
+  "capH": 78,
+  "overPlaybar": -588,
+  "t": 102.650428
+ },
+ "fix-1280-bottom": {
+  "video": "900x506",
+  "gapToolbar": 532,
+  "coverVideo": 78,
+  "capH": 78,
+  "overPlaybar": -64,
+  "t": 102.683346
+ },
+ "fix-1280-dock": {
+  "video": "900x506",
+  "gapToolbar": 576,
+  "coverVideo": 0,
+  "capH": 150,
+  "overPlaybar": 202,
+  "t": 102.64291
+ }
+}
