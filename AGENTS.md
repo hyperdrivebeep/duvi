@@ -48,6 +48,12 @@ Help the learner distinguish observations, selection, variables and assumptions;
 
 Keep backend/learning/, local lecture/translation data, browser drafts and downloaded backups private and out of Git. Code distribution and personal-data backup are separate operations. Restore requires a validated preview and explicit conflict policy; credentials are excluded. Do not publish notes, run learner code, or push to external repositories as an automatic learning action.
 
+## Verification
+
+Run `npm test`, `npm run test:chat-dom`, and `npm run build`. The Chrome DOM suite is
+not included in `npm test`; run it separately. Override the default Chrome executable
+with `CHROME_BIN` if Chrome is installed elsewhere.
+
 ## Task-first frontend evidence
 
 On 2026-11-17 the user requested visible lecture completion, phase progress and

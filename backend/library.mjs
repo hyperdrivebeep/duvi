@@ -3,6 +3,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import path from 'node:path';
 import {parseVtt,sentences} from './core.mjs';
+import {validKey} from '../src/lecture-limits.mjs';
 import {atomicJSON} from './vault.mjs';
 import {AppError} from './chatgpt-auth.mjs';
 import {FolderStore} from './folders.mjs';
@@ -15,7 +16,6 @@ export function youtubePlaylistId(input){
   if(!/^[A-Za-z0-9_-]{10,100}$/.test(id||''))throw new AppError('list=가 포함된 YouTube 재생목록 주소를 입력하세요.');
   return id;
 }
-export function validKey(key){return /^(?:[1-9]|1[0-9]|2[0-6]|yt_[A-Za-z0-9_-]{11})$/.test(String(key));}
 export function youtubeId(input){
   let url;try{url=new URL(input);}catch{throw new AppError('YouTube 영상 주소를 입력하세요.');}
   if(!['https:','http:'].includes(url.protocol)||url.username||url.password||url.port)throw new AppError('올바른 YouTube 주소가 아닙니다.');

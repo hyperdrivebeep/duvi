@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, mkdir, rm, readFile, writeFile} from 'node:fs/promises';
+import fs,{mkdtemp, mkdir, rm, readFile, writeFile, readdir} from 'node:fs/promises';
+import {syncBuiltinESMExports} from 'node:module';
+import {save} from '../sync-files.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import {LearningStore} from '../learning.mjs';
@@ -55,11 +57,16 @@ test('confirmed resume sidecar keeps the strict main v1 record parser readable',
 });
 test('future timestamps cannot win on export or when read from another PC',async t=>{
   const {a,b,folder}=await pair(t),now=1700000000000;a.now=b.now=()=>now;
-  const positions={1:{seconds:300,updatedAt:now},2:{seconds:90,updatedAt:now+86400000}};
-  const exported=await a.export({positions});assert.equal(exported.positionCount,1);
+  const positions={1:{seconds:300,updatedAt:now+300000},2:{seconds:90,updatedAt:now+300001},
+    3:{seconds:60,updatedAt:now+86400000},4:{seconds:Infinity,updatedAt:now+86400000}};
+  const warning='기기 시각보다 5분 넘게 앞선 이어보기 위치 2강을 건너뛰었습니다.';
+  const exported=await a.export({positions});assert.equal(exported.positionCount,1);assert.equal(exported.positionWarning,warning);
   const deviceId=(await a.get()).deviceId,file=path.join(folder,'positions',`${deviceId}.json`);
   const packet=JSON.parse(await readFile(file));packet.positions=positions;await writeFile(file,JSON.stringify(packet));
   const preview=await b.preview({deviceId});assert.equal(preview.summary.positionCount,1);
+  assert.equal(preview.summary.positionWarning,warning);
+  const committed=await b.commit({token:preview.token,revision:preview.revision});
+  assert.equal(committed.summary.positionWarning,warning);assert.deepEqual(committed.positions,{1:positions[1]});
 });
 test('one invalid resume entry cannot block records or valid positions',async t=>{
   const {a,b}=await pair(t),row={seconds:300,updatedAt:1000};
@@ -74,4 +81,28 @@ test('snapshot and server export cap valid lecture positions at 526',async t=>{
   assert.equal(Object.hasOwn(snapshot,99),false);assert.equal(Object.keys(snapshot).length,526);
   const {a}=await pair(t);
   assert.equal((await a.export({positions:Object.fromEntries(Object.keys(many).map(id=>[id,{seconds:20,updatedAt:1}]))})).positionCount,526);
+});
+
+test('browser snapshot and backend accept the same lecture id and seconds boundaries',()=>{
+  const candidates={'0':0,'1':0,'26':604800,'27':1,'2':604800.01,'yt_Ab01234-_xy':604800,'yt_short':1,'03':1};
+  const expected=['1','26','yt_Ab01234-_xy'];
+  assert.deepEqual(Object.keys(browser(candidates).snapshot()),expected);
+  assert.deepEqual(Object.entries(candidates).filter(([id,seconds])=>{
+    try{v.lectureId(id);v.number(seconds);return true;}catch{return false;}
+  }).map(([id])=>id),expected);
+});
+
+test('sync save keeps compact JSON and shares atomic Windows rename retries',async t=>{
+  const folder=await mkdtemp(path.join(os.tmpdir(),'duvi-sync-write-'));t.after(()=>rm(folder,{recursive:true,force:true}));
+  const file=path.join(folder,'peer.json'),value={position:42},original=fs.rename;
+  await writeFile(file,'old');let attempts=0;
+  fs.rename=async(source,destination)=>{
+    if(destination===file&&++attempts===1&&process.platform==='win32')throw Object.assign(new Error('temporarily busy'),{code:'EPERM'});
+    return original(source,destination);
+  };
+  syncBuiltinESMExports();
+  try{await save(file,value);}finally{fs.rename=original;syncBuiltinESMExports();}
+  assert.equal(attempts,process.platform==='win32'?2:1);
+  assert.equal(await readFile(file,'utf8'),JSON.stringify(value));
+  assert.deepEqual(await readdir(folder),['peer.json']);
 });

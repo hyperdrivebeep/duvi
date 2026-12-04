@@ -3,11 +3,12 @@
 <h1>Chat DOM tests</h1><pre id="results"></pre><main id="fixture"></main>
 <script type="module">
 import {ChatPanel} from '../../src/learning-chat.mjs';
+import {LearningSyncUI} from '../../src/learning-sync-ui.mjs';
 import {PlaybackTimeline} from '../../src/learning-timeline.mjs';
 const results=[],root=document.querySelector('#fixture');
 const eq=(a,b)=>{if(a!==b)throw Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
-async function check(name,run){root.replaceChildren();try{await run();results.push({name,passed:true});}catch(e){results.push({name,passed:false,message:e.message});}}
+async function check(name,run){localStorage.clear();root.replaceChildren();try{await run();results.push({name,passed:true});}catch(e){results.push({name,passed:false,message:e.message});}}
 function panel(overrides={}){
   const record={id:'r',lectureId:'1',revision:3,question:'Q',explanation:'old',anchor:{seconds:7},reviews:[]};
   const state={chats:[],records:[record]};
@@ -15,11 +16,11 @@ function panel(overrides={}){
   chat.sync();return {chat,record,state};
 }
 await check('A legacy text draft uses the saved record revision',async()=>{
-  let version;
-  const {chat}=panel({saveExplanation:async(_item,_text,_help,revision)=>{version=revision;}});
-  chat.drafts['record:r']='legacy draft';root.querySelector('.chat-link').click();
+  let version,savedText;
+  const {chat}=panel({saveExplanation:async(_item,text,_help,revision)=>{savedText=text;version=revision;}});
+  localStorage.setItem('duvi-explanation-drafts-v1',JSON.stringify({'record:r':'legacy draft'}));root.querySelector('.chat-link').click();
   eq(root.querySelector('.chat-mine-edit textarea').value,'legacy draft');
-  root.querySelector('.chat-mine-edit [type=submit]').click();await tick();eq(version,3);
+  root.querySelector('.chat-mine-edit [type=submit]').click();await tick();eq(savedText,'legacy draft');eq(version,3);
 });
 await check('A stale draft requires latest → compare → a second save',async()=>{
   const latest={id:'r',revision:4,explanation:'edited elsewhere'};const calls=[];
@@ -33,13 +34,23 @@ await check('A stale draft requires latest → compare → a second save',async(
   action=notice.querySelector('button');eq(action.textContent,'비교했어요 · 이 초안으로 저장 준비');action.click();eq(calls.length,1);
   save.click();await tick();eq(calls.length,2);eq(calls[1].version,4);eq(calls[1].record,latest);eq(calls[1].text,'my draft');
 });
-await check('Starter buttons keep keyboard focus as playback advances',()=>{
+function checkStarterFocus(){
   const {state,chat}=panel();state.records=[];chat.sync();const starter=root.querySelector('.chat-starters button');
-  starter.focus();chat.tick(8);chat.tick(9);eq(document.activeElement,starter);
-});
-await check('The composer keeps one auto-record line; model, auto pause, 새 대화 and 보낼 자료 sit behind ⋯ 보낼 설정 with a summary',()=>{
+  starter.focus();chat.tick(8);chat.tick(9);eq(document.activeElement,starter);root.replaceChildren();
+}
+await check('Composer preserves starter focus, clears the edited unsent draft, and keeps send settings collapsed',()=>{
+  checkStarterFocus();
   localStorage.removeItem('duvi-chat-context');localStorage.setItem('duvi-chat-autopause','off');
+  const questionDrafts='duvi-question-drafts-v1';
+  localStorage.setItem(questionDrafts,JSON.stringify({1:{text:'restored',anchor:7,unsent:true,questionId:'prior-send'}}));
   const counts=[];const {chat}=panel({onCount:count=>counts.push(count)});
+  eq(chat.input.value,'restored');eq(chat.notice.textContent.startsWith('전송되지 않음'),true);
+  eq(JSON.parse(localStorage.getItem(questionDrafts))[1].questionId,'prior-send');
+  chat.input.value='replacement';chat.input.dispatchEvent(new Event('input'));
+  eq(chat.notice.textContent,'');
+  const other=document.createElement('div');
+  const reloaded=new ChatPanel(other,{capture:()=>({lectureId:'1'}),time:()=>7,getState:()=>({records:[],chats:[]})});reloaded.sync();
+  eq(reloaded.input.value,'replacement');eq(reloaded.unsent,false);eq(reloaded.questionId,null);eq(reloaded.notice.textContent,'');
   const settings=root.querySelector('details.chat-settings');eq(!!settings,true);eq(settings.open,false);
   for(const selector of ['select[aria-label="답변 모델"]','.chat-toggle input','.chat-new','.chat-send-context'])eq(settings.contains(root.querySelector(selector)),true);
   eq(root.querySelector('.chat-context').textContent,'보내면 이 시각의 질문으로 자동 기록 · AI 답은 제안');
@@ -51,19 +62,16 @@ await check('The composer keeps one auto-record line; model, auto pause, 새 대
   root.querySelector('.chat-new').click();eq(state().endsWith('새 대화'),true);
   eq(counts.at(-1),1);transcript.click();
 });
-await check('Timeline duration and clock update when switching lectures',()=>{
-  const {timeline,range,clock}=playback();
-  timeline.update({duration:1100,seconds:35,ready:true});eq(range.max,'1100');eq(clock.textContent,'00:35 / 18:20');
-  timeline.update({duration:1120,seconds:0,ready:true});eq(range.max,'1120');eq(range.getAttribute('aria-valuetext'),'00:00 / 18:40');
-});
 function playback(){
   root.innerHTML='<div class="playback-bar" style="width:500px"><div class="playback-timeline"><input id="timelineSeek" type="range" min="0" step="any"><div id="timelineMarkers"></div></div><span id="playTime"></span></div>';
   const range=root.querySelector('input'),marks=root.querySelector('#timelineMarkers'),clock=root.querySelector('#playTime'),jumps=[];
   const timeline=new PlaybackTimeline({range,marks,clock,seek(){},jump:seconds=>jumps.push(seconds)});
   return {timeline,range,marks,clock,jumps};
 }
-await check('Marker dot centres on the rail and its 24 px target does not intercept the slider',()=>{
-  const {timeline,range,marks,jumps}=playback();
+await check('Timeline updates across lectures and 24 px markers do not intercept the slider',()=>{
+  const {timeline,range,marks,jumps,clock}=playback();
+  timeline.update({duration:1100,seconds:35,ready:true});eq(range.max,'1100');eq(clock.textContent,'00:35 / 18:20');
+  timeline.update({duration:1120,seconds:0,ready:true});eq(range.max,'1120');eq(range.getAttribute('aria-valuetext'),'00:00 / 18:40');
   timeline.update({duration:100,seconds:0,ready:true});
   const questions=[{key:'a',seconds:20,question:{text:'First'}},{key:'b',seconds:21,question:{text:'Second'}},{key:'c',seconds:75}];
   timeline.setMarkers(questions);
@@ -88,6 +96,37 @@ await check('Saving my explanation updates the 보낼 설정 summary and the not
   root.querySelector('.chat-link').click();const input=root.querySelector('.chat-mine-edit textarea');
   input.value='내 말로 쓴 설명';input.dispatchEvent(new Event('input'));root.querySelector('.chat-mine-edit [type=submit]').click();await tick();await tick();
   eq(chat.sendNotes.text.textContent,'이 강의 내 노트 1');eq(chat.sendNotes.input.disabled,false);eq(state().includes('노트 포함'),true);
+});
+await check('Likely sync mis-pairs show a notice without moving or rewriting messages',()=>{
+  const {chat,state}=panel();state.records=[];
+  const m=(id,role,seconds,model='m')=>({id,role,seconds,model,text:id});
+  const q=(...args)=>m(args[0],'user',...args.slice(1)),a=(...args)=>m(args[0],'assistant',...args.slice(1));
+  const messages=[q('clean',1),a('matching',1),q('missing model',2),a('legacy',2,''),q('consecutive',3),q('wrong time',4),a('time',5),q('wrong model',6),a('model',6,'n'),q('last unanswered',7)];
+  state.chats=[{id:'t',lectureId:'1',messages}];const original=JSON.stringify(messages);chat.sync();
+  eq([...root.querySelectorAll('.chat-pairing-notice')].map(node=>node.parentElement.querySelector('.chat-user .chat-text').textContent).join(), 'consecutive,wrong time,wrong model');
+  eq([...root.querySelectorAll('.chat-group')].map(group=>[...group.querySelectorAll('.chat-text')].map(node=>node.textContent).join('/')).join(), 'clean/matching,missing model/legacy,consecutive,wrong time/time,wrong model/model,last unanswered');
+  eq(JSON.stringify(messages),original);
+  // A sync update can correct metadata while keeping the same id and text.
+  messages[6]={...messages[6],seconds:4};chat.sync();eq(root.querySelectorAll('.chat-pairing-notice').length,2);
+  // After the sync fix a question left without an answer is a stopped reply, not a mis-pair.
+  const at='2026-12-01T00:00:00.000Z';
+  state.chats=[{id:'t',lectureId:'1',messages:[{...q('stopped',8),at},{...q('asked again',8),at},{...a('answer',8),at}]}];chat.sync();
+  eq(root.querySelectorAll('.chat-pairing-notice').length,0);
+});
+await check('Resume position warnings remain visible from sync preview through confirmed import',async()=>{
+  const warning='기기 시각보다 5분 넘게 앞선 이어보기 위치 2강을 건너뛰었습니다.';
+  const peer={deviceId:'peer',deviceName:'Other PC',records:0};
+  const summary={added:0,updated:0,kept:0,conflicts:[],progressAdded:0,progressUpdated:0,positionCount:1,positionWarning:warning,translationsAdded:0,translationsUpdated:0,translationWarnings:[]};
+  const positions={1:{seconds:27,updatedAt:1000}};let merged;
+  new LearningSyncUI(root,{onImported:async()=>{},resumeSync:{merge(value){merged=value;return 1;}},api:async(route)=>{
+    if(route.endsWith('/preview'))return {summary,deviceName:peer.deviceName,token:'token',revision:1};
+    if(route.endsWith('/import'))return {summary,positions};
+    return {deviceId:'local',deviceName:'This PC',folder:'fixture',peers:[peer]};
+  }});
+  await tick();root.querySelector('.learning-sync-peers button').click();await tick();
+  eq([...root.querySelectorAll('.learning-backup-preview li')].some(line=>line.textContent===warning),true);
+  root.querySelector('.learning-confirm input').click();root.querySelector('.learning-backup-preview .primary').click();await tick();
+  eq(root.querySelector('.learning-sync > .notice').textContent.includes(warning),true);eq(merged,positions);
 });
 document.querySelector('#results').textContent=JSON.stringify(results,null,2);
 document.documentElement.dataset.result=results.every(row=>row.passed)?'pass':'fail';
