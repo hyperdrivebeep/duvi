@@ -328,7 +328,7 @@ const stageNotes = {
     check: '새 사례에서 가정·식별 가능성·추가 측정을 독립 설명한다. 필요한 정보가 없으면 보류하고, 불확실한 예측과 가설을 구별하는 측정을 혼동하지 않는다.',
   },
   'learning-phase-5': {
-    goal: 'MIT 17/18 → 가상환경·uv·PyTorch 설치 → tensor → micrograd → makemore 순서. 문맥·posterior·후보·가중치·기억 중 무엇이 바뀌는지 구분한다.',
+    goal: 'MIT 17/18 → 가상환경(venv) 준비(uv는 선택)·PyTorch 설치 → tensor → micrograd → makemore 순서. 문맥·posterior·후보·가중치·기억 중 무엇이 바뀌는지 구분한다.',
     exercise: '최소 40시간: 선수10·영상6·역전파/bigram12·3-token attention 손계산4·평가/설명8. 고정 연산 그래프를 역순으로 미분하고 수치 미분과 비교한다.',
     check: 'micrograd 전에 값/기울기 객체 메서드 수정, 행렬곱, 연쇄법칙을 도움 없이 수행한다. 미충족이면 1~2주 연장. 작은 bigram 수정이 범위이며 full GPT는 별도 선택 4주다.',
   },

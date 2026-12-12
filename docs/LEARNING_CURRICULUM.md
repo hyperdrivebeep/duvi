@@ -267,7 +267,7 @@
 
 ## 5. 신경망·LLM · 26–29주
 
-**목표:** MIT 17/18 → 가상환경·uv·PyTorch 설치 → tensor → micrograd → makemore 순서. 문맥·posterior·후보·가중치·기억 중 무엇이 바뀌는지 구분한다.
+**목표:** MIT 17/18 → 가상환경(venv) 준비(uv는 선택)·PyTorch 설치 → tensor → micrograd → makemore 순서. 문맥·posterior·후보·가중치·기억 중 무엇이 바뀌는지 구분한다.
 
 **왜 이 단계인가:** Python 객체와 행렬 연산을 준비한 뒤 역전파와 작은 언어 모형을 살펴봅니다. 모델의 가중치 조정·문맥·학습 자료·후처리 중 무엇이 변했는지 나누어 생각합니다.
 
