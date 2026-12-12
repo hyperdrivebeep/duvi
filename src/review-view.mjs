@@ -1,5 +1,5 @@
 import {el,button} from './learning-dom.mjs';
-import {completionSummary,nextResource,isOpenQuestion} from './learning-model.mjs';
+import {completionSummary,addedResources,nextResource,isOpenQuestion} from './learning-model.mjs';
 import {NO_EVIDENCE,evidenceSummary,evidenceLog,shortDate} from './quiz-model.mjs';
 import {sourceChip} from './quiz-view.mjs';
 
@@ -22,10 +22,11 @@ export function renderReviewScreen(root,api,{now=Date.now}={}){
   }
   function showLog(group){view.filter=group;render();logSection?.scrollIntoView?.({block:'start'});}
   function selfMark(){
-    const box=el('div','review-self'),summary=completionSummary(view.roadmap,view.state.progress);
+    const box=el('div','review-self'),summary=completionSummary(view.roadmap,view.state.progress),added=completionSummary(view.roadmap,view.state.progress,addedResources(view.roadmap));
     box.append(el('p','review-muted','내가 완료로 표시한 것'));
     box.append(el('p','review-big',summary.done?`${summary.done} / ${summary.total}`:'아직 완료 표시 없음'));
-    if(!summary.done)box.append(el('p','review-muted',`로드맵 자료 ${summary.total}개`));
+    if(!summary.done)box.append(el('p','review-muted',`기존 로드맵 자료 ${summary.total}개`));
+    if(added.total)box.append(el('p','review-muted',`추가 자료 ${added.done} / ${added.total}`));
     box.append(el('p','review-muted',SELF_MARK_NOTE));
     return box;
   }

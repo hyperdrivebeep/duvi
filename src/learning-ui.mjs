@@ -1,7 +1,7 @@
 import {el,button,busy} from './learning-dom.mjs';
-import {RECORD_FIELDS,orderedResources,apiErrorMessage,lectureResource,curriculumPlace,resourceCompleted,resourceProgressId,progressStatus,completionSummary,questionAutoPause} from './learning-model.mjs';
+import {RECORD_FIELDS,orderedResources,apiErrorMessage,lectureResource,curriculumPlace,completionSource,resourceProgressId,progressStatus,questionAutoPause} from './learning-model.mjs';
 import {LearningEditor} from './learning-editor.mjs';
-import {renderRoadmap,resourceAction,requiredProgressText} from './learning-map-view.mjs';
+import {renderRoadmap,resourceAction,progressText} from './learning-map-view.mjs';
 import {focusV4Card} from './curriculum-v4-view.mjs';
 import {nextStudyStep} from './curriculum-v4-model.mjs';
 import {renderRecords} from './learning-records-view.mjs';
@@ -83,8 +83,8 @@ export class LearningUI{
   async refresh(){const [state,roadmap]=await Promise.all([this.api('/api/learning'),this.api('/api/learning/roadmap')]);if(!this.loaded||state.revision>=this.state.revision)this.state=state;this.roadmap=roadmap;this.loaded=true;this.sync();this.chat.sync();}
   sync(){
     this.renderPanel();this.onTimelineMarkers(this.streamItems());this.chat.renderLog();this.updateRoadmap?.(this.state);this.onStateChange(this.roadmap,this.state.progress);
-    const {progress}=this.state,summary=completionSummary(this.roadmap,progress),step=nextStudyStep(this.roadmap,progress);
-    this.resume.replaceChildren(el('p','muted',`기존 자료 ${summary.done}/${summary.total}개 완료 · ${summary.percent}%${requiredProgressText(this.roadmap,progress)}`));
+    const {progress}=this.state,step=nextStudyStep(this.roadmap,progress);
+    this.resume.replaceChildren(el('p','muted',progressText(this.roadmap,progress)));
     if(step){
       const {item,kind}=step;
       const label=`다음 · ${item.label?`${item.label} · `:''}${item.title}`;
@@ -106,10 +106,10 @@ export class LearningUI{
   }
   /** The lecture header: curriculum place and completion (돌아보기 is review-view.mjs). */
   renderPanel(){
-    const current=this.capture(),resource=current?lectureResource(this.roadmap,current.lectureId,current.title):null,done=resource&&resourceCompleted(this.roadmap,this.state.progress,resource);
+    const current=this.capture(),resource=current?lectureResource(this.roadmap,current.lectureId,current.title):null,source=resource&&completionSource(this.roadmap,this.state.progress,resource),viaPartner=!!source&&source!==resource;
     const place=document.getElementById('lecturePlace');place.textContent=place.title=current?curriculumPlace(this.roadmap,current.lectureId):'';
     if(this.completionLectureId!==current?.lectureId){this.completionNotice.textContent='';this.completionLectureId=current?.lectureId;}
-    for(const node of this.completeButtons||[]){node.disabled=!this.loaded||!current||this.saving;node.textContent=done?'✓ 강의 완료 · 취소':'○ 강의 완료로 표시';node.setAttribute('aria-pressed',String(!!done));}
+    for(const node of this.completeButtons||[]){node.disabled=!this.loaded||!current||this.saving||viaPartner;node.textContent=viaPartner?'✓ 짝 자료로 완료':source?'✓ 강의 완료 · 취소':'○ 강의 완료로 표시';node.setAttribute('aria-pressed',String(!!source));}
   }
   /** Shows a dialog; in fullscreen it moves into the stage so the fullscreen element does not hide it. */
   modal(dialog){this.closeLibrary();const stage=document.getElementById('stage');if(stage.classList.contains('study-focus')){stage.append(dialog);dialog.inert=false;}if(!dialog.open)dialog.showModal();}
@@ -122,12 +122,14 @@ export class LearningUI{
   edit(record,history=false){this.recordOpener=document.activeElement;if(this.dialog.open)this.dialog.close();this.modal(this.recordDialog);this.editor.open(record);if(history){this.editor.history.open=true;this.editor.history.querySelector('summary').focus();}}
   async jump(record){try{const result=await this.onJump(record.anchor);if(result.status==='matched'){if(this.dialog.open)this.dialog.close();this.openPanel('chat');}else this.notice.textContent=result.message;}catch(error){this.notice.textContent=error.message;}}
   async openResource(resource){
+    // Readings and in-app tasks are not lectures: show them in their roadmap stage.
+    if(!resource.lectureId&&!resource.videoId){const phase=this.roadmap?.phases.find(stage=>stage.resources.some(item=>item.id===resource.id));if(phase){await this.openPhase(phase.id);return;}}
     this.resourceError='';this.notice.textContent='강의를 여는 중…';try{await this.onOpen(resource);this.closeLibrary();this.dialog.close();this.notice.textContent='';}catch(error){this.resourceError=error.message;this.notice.textContent=error.message;}this.sync();
   }
   async prepare(event){const target=event?.currentTarget;const action=async()=>{this.notice.textContent='강의 순서와 폴더를 준비하는 중…';try{const result=await this.api('/api/learning/prepare',{});await this.onPrepare();this.notice.textContent='강의 폴더를 준비했습니다. 각 강의에서 자막 상태를 확인하세요.'+(result.failed?.length?` 준비하지 못한 항목 ${result.failed.length}개`: '');}catch(error){this.notice.textContent=error.message;}};if(target)await busy(target,action);else await action();}
   async mutate(route,body){if(!this.loaded)await this.refresh();if(this.saving)throw new Error('이전 저장을 마친 뒤 다시 시도하세요.');this.saving=true;try{this.state=await this.api(route,{revision:this.state.revision,...body});return this.state;}finally{this.saving=false;this.sync();}}
   async saveRecord(record){const previous=new Set(this.state.records.map(r=>r.id)),body={record:recordInput(record)};if(record.id)body.recordRevision=record.revision;const state=await this.mutate('/api/learning/records',body);return record.id?state.records.find(r=>r.id===record.id):state.records.find(r=>!previous.has(r.id));}
   async changeProgress(resourceId,status){try{await this.mutate('/api/learning/progress',{resourceId,status});this.notice.textContent='학습 상태를 저장했습니다.';}catch(error){this.notice.textContent=apiErrorMessage(error);if(error.status===409){const retry=button('최신 상태 확인',async()=>{await this.refresh();this.select('roadmap');this.notice.textContent='최신 상태입니다. 원하는 상태를 다시 선택하세요.';});this.notice.append(retry);}throw error;}}
-  async complete(resource){if(!this.loaded)await this.refresh();const id=resourceProgressId(this.roadmap,resource),done=resourceCompleted(this.roadmap,this.state.progress,resource);for(const node of this.completeButtons)node.disabled=true;try{await this.mutate('/api/learning/progress',{resourceId:id,status:progressStatus(this.state.progress[id]),completed:!done});const message=done?'완료 표시를 취소했습니다.':'완료 표시를 저장했습니다.';this.notice.textContent=message;this.completionNotice.textContent=message;}catch(error){if(error.status===409)await this.refresh().catch(()=>{});const message=apiErrorMessage(error);this.notice.textContent=message;this.completionNotice.textContent=message;throw error;}finally{for(const node of this.completeButtons)node.disabled=false;}}
+  async complete(resource){if(!this.loaded)await this.refresh();const id=resourceProgressId(this.roadmap,resource),done=completionSource(this.roadmap,this.state.progress,resource)===resource;for(const node of this.completeButtons)node.disabled=true;try{await this.mutate('/api/learning/progress',{resourceId:id,status:progressStatus(this.state.progress[id]),completed:!done});const message=done?'완료 표시를 취소했습니다.':'완료 표시를 저장했습니다.';this.notice.textContent=message;this.completionNotice.textContent=message;}catch(error){if(error.status===409)await this.refresh().catch(()=>{});const message=apiErrorMessage(error);this.notice.textContent=message;this.completionNotice.textContent=message;throw error;}finally{this.renderPanel();}}
   async review(body){await this.mutate('/api/learning/review',body);this.select('review');this.notice.textContent='복습과 다음 날짜를 저장했습니다.';}
 }

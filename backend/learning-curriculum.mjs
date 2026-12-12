@@ -60,15 +60,20 @@ export async function prepareRoadmap(library) {
     });
     resolved.set(key, key);
   }
-  const folders = await library.folders.change(state => ROADMAP.phases.map(phase => {
-    const ordered = [...new Set(phase.resources.filter(item => item.lectureId).map(item => resolved.get(item.lectureId)))];
+  const stageLectures = ROADMAP.phases.map(phase => [...new Set(phase.resources.filter(item => item.lectureId).map(item => resolved.get(item.lectureId)))]);
+  const curriculum = new Set(stageLectures.flat());
+  const folders = await library.folders.change(state => ROADMAP.phases.map((phase, index) => {
+    const ordered = stageLectures[index];
     let folder = state.folders.find(item => item.id === phase.id);
     if (!folder) {
+      // A stage added later (v5 stage 0) goes before the first existing folder of a later stage.
       folder = {id: phase.id, name: phase.title, lectureIds: []};
-      state.folders.push(folder);
+      const later = new Set(ROADMAP.phases.slice(index + 1).map(item => item.id));
+      const at = state.folders.findIndex(item => later.has(item.id));
+      state.folders.splice(at < 0 ? state.folders.length : at, 0, folder);
     }
-    // Keep renamed folders, custom properties, and user additions after curriculum items.
-    const curriculum = new Set(ordered);
+    // Keep renamed folders, custom properties, and user additions after curriculum items. A curriculum lecture
+    // belongs to its own stage folder only, so one that moved stage leaves the old folder; no lecture data is deleted.
     folder.lectureIds = [...ordered, ...folder.lectureIds.filter(key => !curriculum.has(String(key)))];
     return {...folder, lectureIds: [...folder.lectureIds]};
   }));

@@ -105,6 +105,14 @@ test('review screen separates self-marks from evidence, logs evidence newest fir
   assert.ok(byText(root,'MIT 2강 이어 보기'));byText(root,'이어 보기','button').click();assert.equal(api.calls.at(-1)[1].resource.id,'mit-2');
 });
 
+test('review self-marks keep the legacy count and show v5 additions on their own line',async()=>{
+  const roadmap={phases:[{resources:[{id:'mit-1',lectureId:'1',title:'MIT 1강'},{id:'v5-a',title:'추가 A',addedIn:5},{id:'v5-b',title:'추가 B',addedIn:5}]}]};
+  const learning={...LEARNING,progress:{'mit-1':{completed:true},'v5-b':{completed:true}}};
+  const root=createRoot(),view=renderReviewScreen(root,fakeApi({roadmap:()=>Promise.resolve(roadmap),learning:()=>Promise.resolve(learning)}));await view.ready;
+  assert.ok(byText(root,'1 / 1'));
+  assert.ok(byText(root,'추가 자료 1 / 2'));
+});
+
 test('missing evidence reads 아직 증거 없음 and an unconfigured repository says so, never a 0 as progress',async()=>{
   const empty={...LEARNING,progress:{},records:[],attempts:[]};
   const root=createRoot(),view=renderReviewScreen(root,fakeApi({learning:()=>Promise.resolve(empty),evidence:()=>Promise.resolve({configured:false,message:'설정된 저장소 없음',repos:[]})}));await view.ready;

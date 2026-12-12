@@ -1,5 +1,6 @@
 import {createIcons,Folder,FolderPlus,ListVideo,ChevronRight,ChevronDown,Ellipsis,FolderInput,Plus} from 'lucide';
-import {lectureResource,resourceCompleted,completionSummary} from './learning-model.mjs';
+import {lectureResource,resourceCompleted} from './learning-model.mjs';
+import {stageProgress} from './curriculum-v4-model.mjs';
 
 const $=id=>document.getElementById(id);
 function element(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
@@ -72,7 +73,7 @@ export class LibraryUI{
       toggle.onclick=()=>{if(this.collapsed.has(folder.id))this.collapsed.delete(folder.id);else this.collapsed.add(folder.id);this.rememberCollapsed();this.render();};
       header.append(toggle);
       if(folder.id){const manage=iconButton('ellipsis',`${folder.name} 폴더 관리`,()=>this.editFolder(folder));manage.dataset.libraryFocus='manage-'+folder.id;header.append(manage);}
-      if(phase){const summary=completionSummary(this.learning.roadmap,this.learning.progress,phase.resources),progress=element('div','folder-learning-progress'),meter=element('progress','learning-meter');meter.max=summary.total||1;meter.value=summary.done;meter.setAttribute('aria-label',`${folder.name} 학습 진행률`);progress.append(element('span','',`${summary.total&&summary.done===summary.total?'✓ ':''}학습 ${summary.done}/${summary.total}개 완료 · ${summary.percent}%`),meter);section.append(progress);}
+      if(phase){const stage=stageProgress(this.learning.roadmap,this.learning.progress,phase),progress=element('div','folder-learning-progress'),meter=element('progress','learning-meter');meter.max=stage.legacy.total||1;meter.value=stage.legacy.done;meter.setAttribute('aria-label',`${folder.name} 학습 진행률`);progress.append(element('span','',`${stage.complete?'✓ ':''}${stage.text}`),meter);section.append(progress);}
       if(!rows.length&&!external.length)children.append(element('p','folder-empty','아직 강의가 없습니다. 아래에서 추가하세요.'));
       if(external.length){const tasks=element('div','folder-learning-tasks');if(!all.length)tasks.append(element('p','muted','영상 대신 읽기·실습으로 진행하는 단계입니다.'));const open=element('button','plain',`읽기·실습 ${external.length}개 보기 →`);open.type='button';open.onclick=()=>this.learning.onPhase(phase.id);tasks.append(open);children.append(tasks);}
       for(const row of rows)children.append(this.lectureRow(row,folder,all.indexOf(row)+1));

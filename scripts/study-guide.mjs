@@ -85,7 +85,7 @@ export function buildStudyGuide({conceptMap, roadmap = ROADMAP, data}) {
     '5. "직접 해 보기"는 그 단계의 손계산·코드 과제다. 영상만 보고 체크하지 말고 과제를 도움 없이 해 본 뒤 체크한다.', '',
     '"신규"는 로드맵 버전 3에서 읽기로만 배우던 개념을 채우려고 더한 해설 영상이다. 영상 제목과 존재·삽입 허용은 YouTube oEmbed로 확인했지만, 영상 전체를 보고 내용을 검수하지는 않았다.', '',
     '## 한눈에 보기', '',
-    `개념 ${entries.length}개(R-019 2~9절), 연결된 로드맵 자료 ${resources.size}개, 그중 신규 해설 영상 ${newVideos.length}개.`,
+    `개념 ${entries.length}개(R-019 2~9절), 로드맵 자료 ${resources.size}개(기존 ${[...resources.values()].filter(resource => !resource.addedIn).length}개 + 버전 5 추가 ${[...resources.values()].filter(resource => resource.addedIn).length}개), 그중 버전 3 신규 해설 영상 ${newVideos.length}개.`,
     '"영상 있음"은 앱에서 재생되는 영상이 하나 이상 연결된 개념, "읽기만"은 외부 읽기·실습 자료로만 연결된 개념이다. 전(v2)은 신규 영상을 빼고 센 값이다.', '',
     '| 분야 | 개념 | 영상 있음 (전 → 후) | 읽기만 (전 → 후) | 과제 문구만 |', '|---|---|---|---|---|');
   const count = (rows, test) => rows.filter(test).length;

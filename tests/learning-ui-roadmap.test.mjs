@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {LearningUI} from '../src/learning-ui.mjs';
+import {ROADMAP} from '../src/learning-roadmap.mjs';
+import {lectureResource} from '../src/learning-model.mjs';
 import {setupStudyView} from '../src/study-view.mjs';
 import {createRoot,installDom} from './fake-dom.mjs';
 
-function setupPage(t){
+function setupPage(t,options={}){
   const restore=installDom();
   t.after(restore);
   const nodes=new Map(), styles=new Map(), sizes=new Map();
@@ -46,7 +48,7 @@ function setupPage(t){
     Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
     t.after(()=>{if(previous)Object.defineProperty(globalThis,key,previous);else delete globalThis[key];});
   }
-  const ui=new LearningUI({capture:()=>null,player:{},closeLibrary(){}});
+  const ui=new LearningUI({capture:()=>null,player:{},closeLibrary(){},...options});
   return {ui,stage,dialog,header,styles,sizes,get,esc(){
     const event=Object.assign(new Event('keydown',{cancelable:true}),{key:'Escape'});
     events.dispatchEvent(event);
@@ -89,6 +91,42 @@ test('closing the roadmap returns focus to the fallback fullscreen stage if its 
   get('closeLearning').onclick();
   assert.equal(document.activeElement,stage);
   assert.equal(dialog.parentElement,document.body);
+});
+
+test('the lecture header shows a partner-completed either-or lecture as done and toggles only the lecture\'s own mark',async t=>{
+  const lectureId='yt_M0fX15_-xrY',sent=[];
+  let progress={'pytorch-autograd':{status:'not_started',completed:true}};
+  const api=async(route,body)=>{
+    if(route==='/api/learning/roadmap')return ROADMAP;
+    if(route==='/api/learning/progress'){sent.push(body);progress={...progress,[body.resourceId]:{status:body.status,completed:body.completed}};}
+    return {revision:sent.length,records:[],progress,chats:[]};
+  };
+  const {ui}=setupPage(t,{api,capture:()=>({lectureId,title:'The Fundamentals of Autograd',seconds:0})});
+  // Only the lecture header is under test; the chat and stream panels need a fuller DOM.
+  ui.sync=()=>ui.renderPanel();
+  Object.assign(ui,{roadmap:ROADMAP,loaded:true,state:{revision:0,records:[],progress,chats:[]}});
+  ui.renderPanel();
+  const [header]=ui.completeButtons;
+  assert.equal(header.textContent,'✓ 짝 자료로 완료');
+  assert.equal(header.disabled,true);
+  const video=lectureResource(ROADMAP,lectureId);
+  await ui.complete(video);
+  assert.deepEqual(sent.at(-1),{revision:0,resourceId:'video-M0fX15_-xrY',status:'not_started',completed:true});
+  assert.equal(header.textContent,'✓ 강의 완료 · 취소');
+  assert.equal(header.disabled,false);
+  await ui.complete(video);
+  assert.equal(sent.at(-1).completed,false);
+  assert.equal(header.textContent,'✓ 짝 자료로 완료');
+  assert.equal(header.disabled,true);
+});
+
+test('opening a reading or an in-app exercise shows its roadmap stage instead of trying to load a lecture',async t=>{
+  const {ui}=setupPage(t,{onOpen:async()=>{throw new Error('이 강의는 아직 준비되지 않았습니다.');}});
+  const opened=[];ui.roadmap=ROADMAP;ui.openPhase=async id=>{opened.push(id);};
+  const find=id=>ROADMAP.phases.flatMap(stage=>stage.resources).find(item=>item.id===id);
+  await ui.openResource(find('v5-ex-p2-handcalc'));await ui.openResource(find('bayes-1'));
+  assert.deepEqual(opened,['learning-phase-2','learning-phase-2']);
+  assert.equal(ui.resourceError||'','');
 });
 
 test('the scroll inset follows the header height when its subtitle wraps',t=>{

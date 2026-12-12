@@ -15,13 +15,32 @@ export const FIRST_TWO_WEEKS = [
 ].map(([title,output])=>({title,output}));
 export function progressStatus(value){return typeof value==='string'?value:value?.status||'not_started';}
 export function orderedResources(roadmap){return (roadmap?.phases||[]).flatMap(phase=>phase.resources||[]);}
-export function nextResource(roadmap,progress={}){
-  const resources=orderedResources(roadmap).filter(r=>!resourceCompleted(roadmap,progress,r)),started=resources.find(r=>['watching','practicing'].includes(progressStatus(progress[resourceProgressId(roadmap,r)])));
-  return started||resources[0]||null;
+/** Stages that set the next task and gate cards; a parallel stage (v5 stage 0, 큰 그림) has its own next line. */
+export function mainPhases(roadmap){return (roadmap?.phases||[]).filter(phase=>!phase.parallel);}
+/** Only core resources count toward stage completion, the next task and card gates; recommended and optional never block. */
+export function isCore(resource){return (resource.level??'core')==='core';}
+/** The 227 resources of roadmap v4; v5 additions (`addedIn`) are counted separately. */
+export function legacyResources(roadmap){return orderedResources(roadmap).filter(r=>!r.addedIn);}
+export function addedResources(roadmap){return orderedResources(roadmap).filter(r=>r.addedIn);}
+function firstOpen(roadmap,progress,resources){
+  const open=resources.filter(r=>!resourceCompleted(roadmap,progress,r)),started=open.find(r=>['watching','practicing'].includes(progressStatus(progress[resourceProgressId(roadmap,r)])));
+  return started||open[0]||null;
 }
+export function nextResource(roadmap,progress={},phases=mainPhases(roadmap)){return firstOpen(roadmap,progress,phases.flatMap(phase=>(phase.resources||[]).filter(isCore)));}
+/** "큰 그림: 다음 영상": the next item of the parallel stages, in their own order and at every level. */
+export function parallelNext(roadmap,progress={}){return firstOpen(roadmap,progress,(roadmap?.phases||[]).filter(phase=>phase.parallel).flatMap(phase=>phase.resources||[]));}
+/** "권장: 다음 자료" of one stage. It never blocks the next task. */
+export function recommendedNext(roadmap,progress,phase){return firstOpen(roadmap,progress,(phase.resources||[]).filter(r=>r.level==='recommended'));}
+export function phaseComplete(roadmap,progress,phase){return (phase.resources||[]).filter(isCore).every(r=>resourceCompleted(roadmap,progress,r));}
 export function resourceProgressId(roadmap,resource){return resource.lectureId?orderedResources(roadmap).find(r=>String(r.lectureId)===String(resource.lectureId))?.id||resource.id:resource.id;}
-export function resourceCompleted(roadmap,progress,resource){return progress?.[resourceProgressId(roadmap,resource)]?.completed===true;}
-export function completionSummary(roadmap,progress,resources=orderedResources(roadmap)){const total=resources.length,done=resources.filter(r=>resourceCompleted(roadmap,progress,r)).length;return {total,done,percent:total?Math.round(done/total*100):0};}
+const markedComplete=(roadmap,progress,resource)=>progress?.[resourceProgressId(roadmap,resource)]?.completed===true;
+/** The resource whose own completion mark completes this one: itself, or its either-or partner (`alternativeOf`). */
+export function completionSource(roadmap,progress,resource){
+  if(markedComplete(roadmap,progress,resource))return resource;
+  return orderedResources(roadmap).find(r=>(r.id===resource.alternativeOf||r.alternativeOf===resource.id)&&markedComplete(roadmap,progress,r))||null;
+}
+export function resourceCompleted(roadmap,progress,resource){return completionSource(roadmap,progress,resource)!==null;}
+export function completionSummary(roadmap,progress,resources=legacyResources(roadmap)){const total=resources.length,done=resources.filter(r=>resourceCompleted(roadmap,progress,r)).length;return {total,done,percent:total?Math.round(done/total*100):0};}
 /** Where a lecture sits in the roadmap, for the lecture header ("1. Python과 자료 생성 · 1/16"); empty outside it. */
 export function curriculumPlace(roadmap,lectureId){
   for(const phase of roadmap?.phases||[]){const index=(phase.resources||[]).findIndex(r=>String(r.lectureId)===String(lectureId));if(index>=0)return `${phase.title} · ${index+1}/${phase.resources.length}`;}

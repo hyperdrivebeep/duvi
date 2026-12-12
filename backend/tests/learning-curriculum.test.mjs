@@ -9,6 +9,7 @@ import {LectureLibrary} from '../library.mjs';
 import {prepareRoadmap, prepareV4Video} from '../learning-curriculum.mjs';
 import {atomicJSON} from '../vault.mjs';
 import {ROADMAP, VIDEO_METADATA} from '../../src/learning-roadmap.mjs';
+import v3 from '../../tests/fixtures/curriculum-v3-progress.json' with {type: 'json'};
 
 const execute = promisify(execFile);
 const project = fileURLToPath(new URL('../../', import.meta.url));
@@ -32,8 +33,8 @@ async function fixture(t) {
   return {root, library: new LectureLibrary({root, fetcher: denyNetwork, metadata: denyNetwork, playlistMetadata: denyNetwork})};
 }
 
-const phaseIds = ['1', '2', '2b', '3', '3b', '4', '5', '5b', '5c', '5d', '6', '7', '8'].map(n => `learning-phase-${n}`);
-const phase5 = phaseIds.indexOf('learning-phase-5');
+const phaseIds = ['0', '1', '2', '2b', '3', '3b', '4', '5', '5b', '5c', '5d', '6', '7', '8'].map(n => `learning-phase-${n}`);
+const phase1 = phaseIds.indexOf('learning-phase-1'), phase5 = phaseIds.indexOf('learning-phase-5');
 
 test('opening a curated v4 video registers it without fetching captions or replacing a prior import', async t => {
   const {root, library} = await fixture(t);
@@ -54,17 +55,20 @@ test('opening a curated v4 video registers it without fetching captions or repla
   assert.equal((await library.folders.list()).folders.length, 1);
 });
 
-test('roadmap keeps the original eight phase ids in order with five inserted phases, numeric MIT entry point and prerequisite bridge', () => {
+test('roadmap puts the parallel big-picture stage before the thirteen stages, keeps the numeric MIT entry point and the micrograd bridge', () => {
   assert.deepEqual(ROADMAP.phases.map(p => p.id), phaseIds);
-  assert.deepEqual(ROADMAP.phases.map(p => p.weeks), ['1–5주', '6–9주', '10–13주', '14–17주', '18–21주', '22–25주', '26–29주', '30–33주', '34–37주', '38–41주', '42–45주', '46–49주', '50–53주']);
-  assert.deepEqual(ROADMAP.phases[0].resources.filter(r => r.lectureId).map(r => r.lectureId), mitKeys.slice(0, 14));
-  assert.deepEqual(ROADMAP.phases[phase5].resources.slice(0, 4).map(r => r.id), ['mit-17', 'mit-18', 'pytorch-tensors', 'video-VMj-3S1tku0']);
+  assert.deepEqual(ROADMAP.phases.filter(p => p.parallel).map(p => p.id), ['learning-phase-0']);
+  assert.deepEqual(ROADMAP.phases.map(p => p.weeks), ['1–12주(1·2단계와 병행, 주 1.5–2시간)', '1–5주', '6–9주', '10–13주', '14–17주', '18–21주', '22–25주', '26–29주', '30–33주', '34–37주', '38–41주', '42–47주', '48–51주', '52–55주']);
+  assert.deepEqual(ROADMAP.phases[phase1].resources.filter(r => r.lectureId).map(r => r.lectureId), mitKeys.slice(0, 14));
+  assert.deepEqual(ROADMAP.phases[phase5].resources.map(r => r.id).filter(id => ['mit-17', 'mit-18', 'pytorch-tensors', 'video-VMj-3S1tku0'].includes(id)), ['mit-17', 'mit-18', 'pytorch-tensors', 'video-VMj-3S1tku0']);
   assert.deepEqual(ROADMAP.firstTwoWeeks.sessions.map(item => item.session), Array.from({length: 10}, (_, i) => i + 1));
   const resources = ROADMAP.phases.flatMap(p => p.resources);
   assert.equal(new Set(resources.map(r => r.id)).size, resources.length);
   for (const resource of resources) {
     assert.ok(['video', 'reading', 'exercise'].includes(resource.kind));
-    assert.equal(new URL(resource.url).protocol, 'https:');
+    // The four v5 hand-calculation exercises are in-app tasks without a URL.
+    if (resource.addedIn && resource.kind === 'exercise') assert.equal(resource.url, undefined);
+    else assert.equal(new URL(resource.url).protocol, 'https:');
     if (resource.kind !== 'video') assert.equal(resource.lectureId, undefined);
     if (resource.lectureId?.startsWith('yt_')) assert.equal(new URL(resource.url).searchParams.get('v'), VIDEO_METADATA[resource.lectureId].youtubeId);
     if (resource.end !== undefined) assert.ok(resource.end > resource.start);
@@ -79,8 +83,8 @@ test('preparation attaches ordered lessons without network and retains all 26 MI
   assert.equal(result.added, videoKeys.length);
   assert.equal(result.reused, 16);
   assert.equal(result.folders.length, phaseIds.length);
-  assert.deepEqual(result.folders[0].lectureIds, mitKeys.slice(0, 14));
-  assert.deepEqual(result.folders[phase5].lectureIds, ['17', '18', 'yt_VMj-3S1tku0', 'yt_PaCmpygFfXo']);
+  assert.deepEqual(result.folders[phase1].lectureIds, mitKeys.slice(0, 14));
+  assert.deepEqual(result.folders[phase5].lectureIds, ['17', '18', 'yt_APOPm01BVrk', 'yt_AMdG7IjgSPM', 'yt_VMj-3S1tku0', 'yt_PaCmpygFfXo']);
   assert.deepEqual((await library.folders.list()).folders[0].lectureIds, mitKeys);
   assert.deepEqual(await Promise.all(mitKeys.map(key => readFile(path.join(root, `data/${key}.json`), 'utf8'))), before);
   assert.equal((await library.list()).length, 26 + videoKeys.length);
@@ -114,8 +118,30 @@ test('user folders, renamed phases and user additions survive with curriculum fi
   const state = await library.folders.list();
   assert.deepEqual(state.folders[0], user);
   assert.equal(state.custom, 'root-property');
-  assert.deepEqual(state.folders[1], {...phase, lectureIds: [...mitKeys.slice(0, 14), '26', '25']});
+  assert.deepEqual(state.folders.map(f => f.id).slice(0, 3), ['personal', 'learning-phase-0', 'learning-phase-1']);
+  assert.deepEqual(state.folders[2], {...phase, lectureIds: [...mitKeys.slice(0, 14), '26', '25']});
   assert.equal(state.folders.filter(f => f.id === phase.id).length, 1);
+});
+
+test('preparing over v4 folders moves re-staged lectures out of their old stage folders without deleting lectures', async t => {
+  const {library} = await fixture(t);
+  // Folders as a v4 preparation left them, plus one user addition per changed stage.
+  const v4Folders = v3.phases.map(phase => ({id: phase.id, name: phase.id, lectureIds: [...phase.resources.filter(r => r.lectureId).map(r => r.lectureId), '26']}));
+  await writeJSON(library.folders.file, {version: 1, folders: v4Folders});
+  await prepareRoadmap(library);
+  const listed = (await library.folders.list()).folders;
+  const stageOrder = listed.map(folder => folder.id).filter(id => id.startsWith('learning-phase-'));
+  assert.deepEqual(stageOrder, ROADMAP.phases.map(phase => phase.id), 'the new stage-0 folder sits before stage 1');
+  const folders = new Map(listed.map(folder => [folder.id, folder.lectureIds]));
+  const stageLectures = id => ROADMAP.phases.find(phase => phase.id === id).resources.filter(r => r.lectureId).map(r => r.lectureId);
+  const moved = ['yt_fNk_zzaMoSs', 'yt_k7RM-ot2NWY', 'yt_kYB8IZa5AuE', 'yt_LyGKycYT2v0', 'yt_WUvTyaaNkzM', 'yt_YG15m2VwSjA'];
+  assert.deepEqual(v4Folders.find(folder => folder.id === 'learning-phase-2').lectureIds.filter(key => moved.includes(key)), moved);
+  assert.deepEqual(folders.get('learning-phase-2'), [...stageLectures('learning-phase-2'), '26']);
+  assert.deepEqual(folders.get('learning-phase-0'), stageLectures('learning-phase-0'));
+  for (const key of moved) assert.ok(folders.get('learning-phase-0').includes(key), key);
+  for (const phase of ROADMAP.phases.filter(p => p.id !== 'learning-phase-0')) assert.deepEqual(folders.get(phase.id), [...stageLectures(phase.id), '26'], phase.id);
+  for (const [id, keys] of folders) if (id.startsWith('learning-phase-')) assert.equal(new Set(keys).size, keys.length, id);
+  assert.equal((await library.list()).length, 26 + videoKeys.length);
 });
 
 test('existing captions, translations, credentials and learning progress are untouched', async t => {
