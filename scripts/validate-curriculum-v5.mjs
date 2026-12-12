@@ -4,6 +4,7 @@
 // section 4 and requires it to equal src/curriculum-v5-data.json; without the document it fails instead of
 // skipping. npm test runs the same checks against the committed data only.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
@@ -40,6 +41,11 @@ const ALTERNATIVES = {
   'video-PXOzkkB5eH0': 'pytorch-data', 'video-9L9jEOwRrCg': 'pytorch-save', 'video-1SZocGaCAr8': 'pytorch-reproducibility',
 };
 const NEW_LEVELS = {core: 4, recommended: 55, optional: 49};
+// SHA-256 of section 4 at glorious-purpose 363f5b11 (stage id, then id/level/either-or/block per resource, in order),
+// so npm test pins order and levels without the canonical document. Recompute it when the pin moves.
+const SECTION4_SHA256 = '5b1e2bced5e9b9a1b1d07fd9c73e0a110afb154e207c1e7031add20b29dc33af';
+export const section4Summary = phases => createHash('sha256').update(JSON.stringify(phases.map(phase =>
+  [phase.id, phase.resources.map(item => [item.id, item.level, item.alternativeOf ?? null, item.block ?? null])]))).digest('hex');
 export const PHASE0_WATCHING = {'video-aircAruvnKk': {status: 'watching'}};
 
 const short = id => id.replace('learning-phase-', '');
@@ -91,6 +97,7 @@ export function checkCompatibility(roadmap, data = v5) {
   assert.deepEqual(roadmap.phases.map(({id, title, weeks, resources}) => ({
     id, title, weeks, resources: resources.map(({id, level, alternativeOf, block}) => ({id, level, ...(alternativeOf && {alternativeOf}), ...(block && {block})})),
   })), data.phases);
+  assert.equal(section4Summary(roadmap.phases), SECTION4_SHA256, 'stage order or levels differ from the pinned section 4');
   // ... and the change summary of section 3, measured against the v4 layout.
   assert.deepEqual(roadmap.phases.map(phase => phase.resources.length), STAGE_SIZES);
   assert.deepEqual(roadmap.phases.filter(phase => phase.parallel).map(phase => phase.id), ['learning-phase-0']);

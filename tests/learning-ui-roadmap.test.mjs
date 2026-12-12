@@ -117,6 +117,16 @@ test('the lecture header shows a partner-completed either-or lecture as done and
   await ui.complete(video);
   assert.equal(sent.at(-1).completed,false);
   assert.equal(header.textContent,'✓ 짝 자료로 완료');
+  assert.equal(header.disabled,true);
+});
+
+test('opening a reading or an in-app exercise shows its roadmap stage instead of trying to load a lecture',async t=>{
+  const {ui}=setupPage(t,{onOpen:async()=>{throw new Error('이 강의는 아직 준비되지 않았습니다.');}});
+  const opened=[];ui.roadmap=ROADMAP;ui.openPhase=async id=>{opened.push(id);};
+  const find=id=>ROADMAP.phases.flatMap(stage=>stage.resources).find(item=>item.id===id);
+  await ui.openResource(find('v5-ex-p2-handcalc'));await ui.openResource(find('bayes-1'));
+  assert.deepEqual(opened,['learning-phase-2','learning-phase-2']);
+  assert.equal(ui.resourceError||'','');
 });
 
 test('the scroll inset follows the header height when its subtitle wraps',t=>{

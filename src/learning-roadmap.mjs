@@ -284,9 +284,16 @@ const legacyResources = [
   ...['054', '055', '056'].flatMap(number => ['PLAN', 'RESULT'].map(type =>
     accessRestricted(reading(`exp-${number}-${type.toLowerCase()}`, `EXP-${number} ${type}`, `${wiki}/30_EXPERIMENTS/EXP-${number}/${type}.md`, `공개 URL은 404. 로컬 glorious-purpose-reference/PROJECT_WIKI/30_EXPERIMENTS/EXP-${number}/${type}.md 또는 저장소 접근 권한이 필요하다. 계획/결과와 교육용 재구성/재현을 구분한다.`)))),
 ];
+// The canonical exercise text names videos by resource id; learners see the video title instead.
+const withVideoTitles = text => text.replace(/\bvideo-[\w-]{11}\b/g, id => {
+  const video = legacyResources.find(resource => resource.id === id);
+  if (!video) throw new Error(`curriculum-v5-data.json names unknown video ${id}`);
+  return `「${video.title}」`;
+});
 // New in version 5 and counted apart from the 227. The four hand-calculation exercises are in-app tasks without a URL.
 const addedResources = Object.entries(curriculumV5.resources).map(([id, {kind, youtubeId, channel, ...item}]) => ({
   id, ...item, kind, addedIn: 5,
+  ...(kind === 'exercise' && {description: withVideoTitles(item.description)}),
   ...(kind === 'video' && {lectureId: `yt_${youtubeId}`, url: `https://www.youtube.com/watch?v=${youtubeId}`}),
 }));
 const catalog = new Map([...legacyResources, ...addedResources].map(resource => [resource.id, resource]));

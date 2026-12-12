@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROADMAP} from '../src/learning-roadmap.mjs';
-import {studyCards, stageCheck, missingPrerequisites, requiredPhaseCards} from '../src/curriculum-v4-model.mjs';
+import {studyCards, stageCheck, missingPrerequisites, requiredPhaseCards, nextStudyStep} from '../src/curriculum-v4-model.mjs';
 import {checkCompatibility, validateCurriculum, PHASE0_WATCHING} from '../scripts/validate-curriculum-v5.mjs';
 import {resourceProgressId, resourceCompleted, nextResource} from '../src/learning-model.mjs';
 import {renderRoadmap} from '../src/learning-map-view.mjs';
@@ -49,6 +49,79 @@ test('only core resources gate the next task and stage completion; recommended o
   progress['v5-3b1b-log'] = {status: 'watching', completed: true};
   update({progress});
   assert.equal(line.hidden, true);
+});
+
+const coreThrough = (id, progress = {}) => {
+  for (const stage of ROADMAP.phases.filter(item => !item.parallel)) {
+    for (const item of stage.resources.filter(entry => entry.level === 'core')) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
+    if (stage.id === `learning-phase-${id}`) break;
+  }
+  return progress;
+};
+
+test('a core in-app exercise gates its stage and, as the next task, has a usable action instead of a link', t => {
+  t.after(installDom());
+  const progress = coreThrough('1');
+  for (const item of phase('2').resources.filter(entry => entry.level === 'core' && entry.id !== 'v5-ex-p2-handcalc')) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
+  const root = createRoot(), opened = [];
+  renderRoadmap(root, {roadmap: ROADMAP, state: {progress}, onOpen: item => opened.push(item.id)});
+  const hero = root.children[0];
+  assert.equal(byTag(hero, 'h3')[0].textContent, resource('v5-ex-p2-handcalc').title);
+  assert.doesNotMatch(hero.textContent, /주소 확인 필요/);
+  const action = byTag(hero, 'button').find(node => node.textContent === '앱 안 과제 · 이 단계에서 보기');
+  action.click();
+  assert.deepEqual(opened, ['v5-ex-p2-handcalc']);
+  assert.doesNotMatch(hero.textContent, /video-[\w-]{11}/, 'learners see video titles, not resource ids');
+  const section = all(root, node => node.dataset.phaseId === 'learning-phase-2')[0];
+  assert.doesNotMatch(section.children[0].textContent, /✓/);
+  const row = all(section, node => node.className === 'learning-resource').find(node => byTag(node, 'h4')[0].textContent === resource('v5-ex-p2-handcalc').title);
+  assert.match(row.textContent, /앱 안 과제 · 직접 해 본 뒤 완료로 표시/);
+  assert.equal(byTag(row, 'a').length, 0);
+});
+
+test('the first-day MIT 1 guidance follows the main path, so a finished big-picture video does not hide it', t => {
+  t.after(installDom());
+  const root = createRoot();
+  renderRoadmap(root, {roadmap: ROADMAP, state: {progress: {'video-aircAruvnKk': {completed: true}}}});
+  assert.equal(byTag(root.children[0], 'h3')[0].textContent, resource('mit-1').title);
+  assert.match(root.children[0].textContent, /print\(2 \+ 3\)/);
+});
+
+test('a stage whose core is done counts as complete even with optional items open, so its exit check comes first', () => {
+  const step = nextStudyStep(ROADMAP, coreThrough('5'));
+  assert.deepEqual([step.kind, step.item.id], ['check', 'v4-check-learning-phase-5']);
+});
+
+test('the recommended line never suggests an optional item and stage 6 shows its A–E blocks and level labels', t => {
+  t.after(installDom());
+  const root = createRoot();
+  renderRoadmap(root, {roadmap: ROADMAP, state: {progress: {'v5-mit6s191-rnn': {completed: true}}}});
+  const section = id => all(root, node => node.dataset.phaseId === `learning-phase-${id}`)[0];
+  const line = all(section('5c'), node => node.className === 'learning-recommended-next')[0];
+  assert.equal(line.textContent, `권장: 다음 자료 · ${resource('v5-vi-elbo').title}`);
+  assert.deepEqual(all(section('6'), node => node.className === 'learning-block').map(node => node.textContent),
+    ['A. 강화학습 기초(Silver)', 'B. 심층 강화학습', 'C. 월드모델', 'D. 목표 없는 탐색', 'E. 사후학습 강화학습 논쟁과 관점 글']);
+  const label = id => all(root, node => node.className === 'muted learning-level' && node.parentNode && byTag(node.parentNode, 'h4')[0].textContent === resource(id).title)[0]?.textContent;
+  assert.equal(label('v5-silver-l6'), '권장 · 막지 않음 · v5 추가 자료');
+  assert.equal(label('video-M0fX15_-xrY'), `선택 · 택일(짝: 「${resource('pytorch-autograd').title}」) · 둘 중 하나를 끝내면 둘 다 완료`);
+  assert.equal(label('stanford-orientation'), '선택');
+});
+
+test('cancelling an either-or item\'s own mark leaves its row disabled while the partner still completes it', async t => {
+  t.after(installDom());
+  const root = createRoot();
+  let progress = {'pytorch-autograd': {completed: true}, 'video-M0fX15_-xrY': {completed: true}}, update;
+  const onComplete = async item => {
+    const own = progress[item.id]?.completed === true;
+    progress = {...progress, [item.id]: {completed: !own}};
+    update({progress});
+  };
+  update = renderRoadmap(root, {roadmap: ROADMAP, state: {progress}, onComplete});
+  const video = completeButton(root, 'video-M0fX15_-xrY');
+  assert.equal(video.textContent, '✓ 완료 · 취소');
+  video.click(); await settle();
+  assert.equal(video.textContent, '✓ 짝 자료로 완료');
+  assert.equal(video.disabled, true);
 });
 
 test('completing either side of an either-or pair completes the pair, and only the marked side can be cancelled', t => {

@@ -124,7 +124,7 @@
 | 영상 | 핵심 | Sigma notation for sums \| Sequences, series and induction \| Precalculus \| Khan Academy | 개념: 시그마(Σ). Σ 기호를 풀어 쓰고 1부터 5까지의 합을 손으로 계산한다. | [열기](https://www.youtube.com/watch?v=5jwXThH6fg4) |
 | 영상 | 핵심 | Logarithms \| Logarithms \| Algebra II \| Khan Academy | 로그가 곱을 합으로 바꾸는 것을 손계산한다. | [열기](https://www.youtube.com/watch?v=Z5myJ8dg_rM) |
 | 영상 | 권장 · 새 | Logarithm Fundamentals \| Ep. 6 Lockdown live math | 로그 기초(라이브 강의). 로그우도·교차 엔트로피 계산의 바탕. | [열기](https://www.youtube.com/watch?v=cEvgcoyZvB4) |
-| 실습 | 핵심 · 새 | 손계산: 도함수·연쇄법칙·베이즈 갱신 | 0단계의 미적분 1–4장과 베이즈 영상(video-WUvTyaaNkzM, video-9vKqVkMQHKk, video-S0_qX4VJhMQ, video-YG15m2VwSjA, video-HZGCoVF3YvM)을 아직 안 봤다면 먼저 본다. 그 뒤 도함수·연쇄법칙과 두 가설의 사후확률을 손으로 계산한다. | 앱 안 과제 |
+| 실습 | 핵심 · 새 | 손계산: 도함수·연쇄법칙·베이즈 갱신 | 0단계의 미적분 1–4장과 베이즈 영상(「The essence of calculus」, 「The paradox of the derivative \| Chapter 2, Essence of calculus」, 「Derivative formulas through geometry \| Chapter 3, Essence of calculus」, 「Visualizing the chain rule and product rule \| Chapter 4, Essence of calculus」, 「Bayes theorem, the geometry of changing beliefs」)을 아직 안 봤다면 먼저 본다. 그 뒤 도함수·연쇄법칙과 두 가설의 사후확률을 손으로 계산한다. | 앱 안 과제 |
 | 읽기 | 핵심 | Think Bayes 1. Probability | 외부 교재. 작은 수로 계산한 뒤 코드로 확인하고 가정과 선택 규칙을 적는다. | [열기](https://allendowney.github.io/ThinkBayes2/chap01.html) |
 | 읽기 | 핵심 | Think Bayes 2. Bayes’s Theorem | 외부 교재. 작은 수로 계산한 뒤 코드로 확인하고 가정과 선택 규칙을 적는다. | [열기](https://allendowney.github.io/ThinkBayes2/chap02.html) |
 | 읽기 | 핵심 | Think Bayes 3. Distributions | 외부 교재. 작은 수로 계산한 뒤 코드로 확인하고 가정과 선택 규칙을 적는다. | [열기](https://allendowney.github.io/ThinkBayes2/chap03.html) |

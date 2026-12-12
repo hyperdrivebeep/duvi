@@ -118,7 +118,8 @@ test('user folders, renamed phases and user additions survive with curriculum fi
   const state = await library.folders.list();
   assert.deepEqual(state.folders[0], user);
   assert.equal(state.custom, 'root-property');
-  assert.deepEqual(state.folders[1], {...phase, lectureIds: [...mitKeys.slice(0, 14), '26', '25']});
+  assert.deepEqual(state.folders.map(f => f.id).slice(0, 3), ['personal', 'learning-phase-0', 'learning-phase-1']);
+  assert.deepEqual(state.folders[2], {...phase, lectureIds: [...mitKeys.slice(0, 14), '26', '25']});
   assert.equal(state.folders.filter(f => f.id === phase.id).length, 1);
 });
 
@@ -128,7 +129,10 @@ test('preparing over v4 folders moves re-staged lectures out of their old stage 
   const v4Folders = v3.phases.map(phase => ({id: phase.id, name: phase.id, lectureIds: [...phase.resources.filter(r => r.lectureId).map(r => r.lectureId), '26']}));
   await writeJSON(library.folders.file, {version: 1, folders: v4Folders});
   await prepareRoadmap(library);
-  const folders = new Map((await library.folders.list()).folders.map(folder => [folder.id, folder.lectureIds]));
+  const listed = (await library.folders.list()).folders;
+  const stageOrder = listed.map(folder => folder.id).filter(id => id.startsWith('learning-phase-'));
+  assert.deepEqual(stageOrder, ROADMAP.phases.map(phase => phase.id), 'the new stage-0 folder sits before stage 1');
+  const folders = new Map(listed.map(folder => [folder.id, folder.lectureIds]));
   const stageLectures = id => ROADMAP.phases.find(phase => phase.id === id).resources.filter(r => r.lectureId).map(r => r.lectureId);
   const moved = ['yt_fNk_zzaMoSs', 'yt_k7RM-ot2NWY', 'yt_kYB8IZa5AuE', 'yt_LyGKycYT2v0', 'yt_WUvTyaaNkzM', 'yt_YG15m2VwSjA'];
   assert.deepEqual(v4Folders.find(folder => folder.id === 'learning-phase-2').lectureIds.filter(key => moved.includes(key)), moved);
