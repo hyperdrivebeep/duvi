@@ -1,0 +1,2225 @@
+{
+  "source": "PROJECT_WIKI/10_RESEARCH/CURRICULUM_V5.md section 4 and appendix",
+  "phases": [
+    {
+      "id": "learning-phase-0",
+      "title": "0. 큰 그림: 3Blue1Brown으로 전체 틀",
+      "weeks": "1–12주(1·2단계와 병행, 주 1.5–2시간)",
+      "resources": [
+        {
+          "id": "v5-3b1b-llm-brief",
+          "level": "recommended"
+        },
+        {
+          "id": "video-aircAruvnKk",
+          "level": "core"
+        },
+        {
+          "id": "video-IHZwWFHWa-w",
+          "level": "core"
+        },
+        {
+          "id": "video-Ilg3gGewQ5U",
+          "level": "core"
+        },
+        {
+          "id": "video-WUvTyaaNkzM",
+          "level": "core"
+        },
+        {
+          "id": "video-9vKqVkMQHKk",
+          "level": "core"
+        },
+        {
+          "id": "video-S0_qX4VJhMQ",
+          "level": "core"
+        },
+        {
+          "id": "video-YG15m2VwSjA",
+          "level": "core"
+        },
+        {
+          "id": "video-tIeHLnjs5U8",
+          "level": "core"
+        },
+        {
+          "id": "video-fNk_zzaMoSs",
+          "level": "core"
+        },
+        {
+          "id": "video-k7RM-ot2NWY",
+          "level": "core"
+        },
+        {
+          "id": "video-kYB8IZa5AuE",
+          "level": "core"
+        },
+        {
+          "id": "video-XkY2DOUCWMU",
+          "level": "core"
+        },
+        {
+          "id": "video-Ip3X9LOh2dk",
+          "level": "core"
+        },
+        {
+          "id": "video-uQhTuRlWMxw",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-la8",
+          "level": "recommended"
+        },
+        {
+          "id": "video-LyGKycYT2v0",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-la13",
+          "level": "recommended"
+        },
+        {
+          "id": "video-PFDu9oVAE-g",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-convolution",
+          "level": "recommended"
+        },
+        {
+          "id": "video-wjZofJX0v4M",
+          "level": "core"
+        },
+        {
+          "id": "video-eMlx5fFNoYc",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-dl7",
+          "level": "recommended"
+        },
+        {
+          "id": "video-HZGCoVF3YvM",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-binomial",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-3b1b-prob0",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-3b1b-medtest",
+          "level": "recommended"
+        },
+        {
+          "id": "video-zeJD6dqJ5lo",
+          "level": "core"
+        },
+        {
+          "id": "video-cy8r7WSuT1I",
+          "level": "core"
+        },
+        {
+          "id": "video-v68zYyaEmEA",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-compress1",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-3b1b-compress2",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-3b1b-compress3",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-3b1b-moser",
+          "level": "recommended"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-1",
+      "title": "1. Python과 자료 생성",
+      "weeks": "1–5주",
+      "resources": [
+        {
+          "id": "mit-1",
+          "level": "core"
+        },
+        {
+          "id": "mit-2",
+          "level": "core"
+        },
+        {
+          "id": "mit-3",
+          "level": "core"
+        },
+        {
+          "id": "mit-4",
+          "level": "core"
+        },
+        {
+          "id": "mit-5",
+          "level": "core"
+        },
+        {
+          "id": "mit-6",
+          "level": "core"
+        },
+        {
+          "id": "mit-7",
+          "level": "core"
+        },
+        {
+          "id": "mit-8",
+          "level": "core"
+        },
+        {
+          "id": "mit-9",
+          "level": "core"
+        },
+        {
+          "id": "mit-10",
+          "level": "core"
+        },
+        {
+          "id": "mit-11",
+          "level": "core"
+        },
+        {
+          "id": "mit-12",
+          "level": "core"
+        },
+        {
+          "id": "mit-13",
+          "level": "core"
+        },
+        {
+          "id": "mit-14",
+          "level": "core"
+        },
+        {
+          "id": "mit-finger-exercises",
+          "level": "core"
+        },
+        {
+          "id": "stanford-orientation",
+          "level": "core"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-2",
+      "title": "2. 수학·표본·베이즈",
+      "weeks": "6–9주",
+      "resources": [
+        {
+          "id": "video-5jwXThH6fg4",
+          "level": "core"
+        },
+        {
+          "id": "video-Z5myJ8dg_rM",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-log",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-ex-p2-handcalc",
+          "level": "core"
+        },
+        {
+          "id": "bayes-1",
+          "level": "core"
+        },
+        {
+          "id": "bayes-2",
+          "level": "core"
+        },
+        {
+          "id": "bayes-3",
+          "level": "core"
+        },
+        {
+          "id": "bayes-4",
+          "level": "core"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-2b",
+      "title": "2B. 수학 보강: 미분·행렬·분포",
+      "weeks": "10–13주",
+      "resources": [
+        {
+          "id": "video-m2MIpDrF7Es",
+          "level": "core"
+        },
+        {
+          "id": "video-kfF40MiS7zA",
+          "level": "core"
+        },
+        {
+          "id": "video-rfG8ce4nNh0",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-calc10",
+          "level": "recommended"
+        },
+        {
+          "id": "video-3d6DsjIBzJ4",
+          "level": "core"
+        },
+        {
+          "id": "video-AXqhWeUEtQU",
+          "level": "core"
+        },
+        {
+          "id": "video-tIpKfDc295M",
+          "level": "core"
+        },
+        {
+          "id": "video-WNuIhXo39_k",
+          "level": "core"
+        },
+        {
+          "id": "video-e9U0QAFbfLI",
+          "level": "core"
+        },
+        {
+          "id": "video-N_ZRcLheNv0",
+          "level": "core"
+        },
+        {
+          "id": "video-bohL918kXQk",
+          "level": "core"
+        },
+        {
+          "id": "video-9WXVgQFFsDI",
+          "level": "core"
+        },
+        {
+          "id": "v5-ex-p2b-handcalc",
+          "level": "core"
+        },
+        {
+          "id": "video-osh80YCg_GM",
+          "level": "core"
+        },
+        {
+          "id": "video-vF7eyJ2g3kU",
+          "level": "core"
+        },
+        {
+          "id": "video-pYxNSUDSFH4",
+          "level": "core"
+        },
+        {
+          "id": "video-XepXtl9YKwc",
+          "level": "core"
+        },
+        {
+          "id": "video-qtaqvPAeEJY",
+          "level": "core"
+        },
+        {
+          "id": "video-YtebGVx-Fxw",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-xy-conv",
+          "level": "optional"
+        },
+        {
+          "id": "v5-3b1b-gauss-sum",
+          "level": "optional"
+        },
+        {
+          "id": "d2l-multivariable",
+          "level": "core"
+        },
+        {
+          "id": "d2l-information-theory",
+          "level": "core"
+        },
+        {
+          "id": "mml-book",
+          "level": "core"
+        },
+        {
+          "id": "video-FgakZw6K1QQ",
+          "level": "core"
+        },
+        {
+          "id": "video-gXbThCXjZFM",
+          "level": "core"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-3",
+      "title": "3. ML과 검증",
+      "weeks": "14–17주",
+      "resources": [
+        {
+          "id": "v5-statquest-linreg",
+          "level": "recommended"
+        },
+        {
+          "id": "ml-regression",
+          "level": "core"
+        },
+        {
+          "id": "ml-loss",
+          "level": "core"
+        },
+        {
+          "id": "ml-gradient",
+          "level": "core"
+        },
+        {
+          "id": "v5-cornell-linreg",
+          "level": "recommended"
+        },
+        {
+          "id": "ml-overfitting",
+          "level": "core"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-3b",
+      "title": "3B. 학습 실무: 최적화·정규화·평가",
+      "weeks": "18–21주",
+      "resources": [
+        {
+          "id": "video-1waHlpKiNyY",
+          "level": "core"
+        },
+        {
+          "id": "video-SjQyLhQIXSM",
+          "level": "core"
+        },
+        {
+          "id": "video-6g0t3Phly2M",
+          "level": "core"
+        },
+        {
+          "id": "video-D8PJAL-MZv8",
+          "level": "core"
+        },
+        {
+          "id": "video-FDCfw-YqWTE",
+          "level": "core"
+        },
+        {
+          "id": "video-4qJaSmvhxi8",
+          "level": "core"
+        },
+        {
+          "id": "video-k8fTYJPd3_I",
+          "level": "core"
+        },
+        {
+          "id": "video-_e-LFe_igno",
+          "level": "core"
+        },
+        {
+          "id": "video-JXQT_vxqwIs",
+          "level": "core"
+        },
+        {
+          "id": "video-QzulmoOg2JE",
+          "level": "core"
+        },
+        {
+          "id": "video-AXDByU3D1hA",
+          "level": "core"
+        },
+        {
+          "id": "video-cSoK_6Rkbfg",
+          "level": "core"
+        },
+        {
+          "id": "video-LLux1SW--oM",
+          "level": "core"
+        },
+        {
+          "id": "video-6ArSys5qHAU",
+          "level": "core"
+        },
+        {
+          "id": "video-AkmPv2WEsHw",
+          "level": "core"
+        },
+        {
+          "id": "video-0oc49DyA3hU",
+          "level": "core"
+        },
+        {
+          "id": "video-vemZtEM63GY",
+          "level": "core"
+        },
+        {
+          "id": "v5-khan-chisq",
+          "level": "optional"
+        },
+        {
+          "id": "v5-brunton-chi2",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-mit6002-montecarlo",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-hogg-fitting",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-andrae-chi2",
+          "level": "optional"
+        },
+        {
+          "id": "video-Xz0x-8-cgaQ",
+          "level": "core"
+        },
+        {
+          "id": "video-4jRBRDbJemM",
+          "level": "core"
+        },
+        {
+          "id": "video-sfk5h0yC67o",
+          "level": "core"
+        },
+        {
+          "id": "d2l-distribution-shift",
+          "level": "core"
+        },
+        {
+          "id": "kapoor-leakage",
+          "level": "core"
+        },
+        {
+          "id": "video-A2Jtqi_oa2Y",
+          "level": "core"
+        },
+        {
+          "id": "lipton-ablation",
+          "level": "core"
+        },
+        {
+          "id": "v5-ioannidis",
+          "level": "optional"
+        },
+        {
+          "id": "v5-damour-underspec",
+          "level": "optional"
+        },
+        {
+          "id": "tuning-playbook",
+          "level": "core"
+        },
+        {
+          "id": "video-2sjqTHE0zok",
+          "level": "core"
+        },
+        {
+          "id": "video-EgpLj86ZHFQ",
+          "level": "core"
+        },
+        {
+          "id": "video-RwH2UzC2rIo",
+          "level": "core"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-4",
+      "title": "4. 인과·정보·불확실성",
+      "weeks": "22–25주",
+      "resources": [
+        {
+          "id": "video-CfzO4IEMVUk",
+          "level": "core"
+        },
+        {
+          "id": "video-q8x9aetyok0",
+          "level": "core"
+        },
+        {
+          "id": "video-Go4EkHN_PcA",
+          "level": "core"
+        },
+        {
+          "id": "video-dQeRqb0N6gs",
+          "level": "core"
+        },
+        {
+          "id": "video-z91LnTDyhtI",
+          "level": "core"
+        },
+        {
+          "id": "causal-text",
+          "level": "core"
+        },
+        {
+          "id": "causal-course",
+          "level": "core"
+        },
+        {
+          "id": "bayes-decision",
+          "level": "core"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-5",
+      "title": "5. 신경망·LLM",
+      "weeks": "26–29주",
+      "resources": [
+        {
+          "id": "mit-17",
+          "level": "core"
+        },
+        {
+          "id": "mit-18",
+          "level": "core"
+        },
+        {
+          "id": "python-venv",
+          "level": "core"
+        },
+        {
+          "id": "video-APOPm01BVrk",
+          "level": "optional",
+          "alternativeOf": "python-venv"
+        },
+        {
+          "id": "video-AMdG7IjgSPM",
+          "level": "core"
+        },
+        {
+          "id": "pytorch-install",
+          "level": "core"
+        },
+        {
+          "id": "pytorch-tensors",
+          "level": "core"
+        },
+        {
+          "id": "video-VMj-3S1tku0",
+          "level": "core"
+        },
+        {
+          "id": "video-PaCmpygFfXo",
+          "level": "core"
+        },
+        {
+          "id": "stanford-evaluation",
+          "level": "core"
+        },
+        {
+          "id": "stanford-post-training",
+          "level": "core"
+        },
+        {
+          "id": "mit-recursion",
+          "level": "optional"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-5b",
+      "title": "5B. 신경망 설계의 부품",
+      "weeks": "30–33주",
+      "resources": [
+        {
+          "id": "numpy-basics",
+          "level": "core"
+        },
+        {
+          "id": "video-GB9ByFAIAH4",
+          "level": "optional",
+          "alternativeOf": "numpy-basics"
+        },
+        {
+          "id": "video-oG1t3qlzq14",
+          "level": "optional",
+          "alternativeOf": "pytorch-broadcasting"
+        },
+        {
+          "id": "pytorch-broadcasting",
+          "level": "core"
+        },
+        {
+          "id": "einops-basics",
+          "level": "core"
+        },
+        {
+          "id": "video-pkVwUVEHmfI",
+          "level": "core"
+        },
+        {
+          "id": "video-wG_nF1awSSY",
+          "level": "core"
+        },
+        {
+          "id": "pytorch-autograd",
+          "level": "core"
+        },
+        {
+          "id": "video-M0fX15_-xrY",
+          "level": "optional",
+          "alternativeOf": "pytorch-autograd"
+        },
+        {
+          "id": "video-DbeIqrwb_dE",
+          "level": "optional",
+          "alternativeOf": "pytorch-autograd"
+        },
+        {
+          "id": "v5-ex-p5b-handcalc",
+          "level": "core"
+        },
+        {
+          "id": "video-NkOv_k7r6no",
+          "level": "core"
+        },
+        {
+          "id": "video-Ijqkc7OLenI",
+          "level": "core"
+        },
+        {
+          "id": "pytorch-model",
+          "level": "core"
+        },
+        {
+          "id": "video-OSqIP-mOWOI",
+          "level": "optional",
+          "alternativeOf": "pytorch-model"
+        },
+        {
+          "id": "pytorch-data",
+          "level": "core"
+        },
+        {
+          "id": "video-PXOzkkB5eH0",
+          "level": "optional",
+          "alternativeOf": "pytorch-data"
+        },
+        {
+          "id": "pytorch-optimization",
+          "level": "core"
+        },
+        {
+          "id": "pytorch-save",
+          "level": "core"
+        },
+        {
+          "id": "video-9L9jEOwRrCg",
+          "level": "optional",
+          "alternativeOf": "pytorch-save"
+        },
+        {
+          "id": "pytorch-reproducibility",
+          "level": "core"
+        },
+        {
+          "id": "video-1SZocGaCAr8",
+          "level": "optional",
+          "alternativeOf": "pytorch-reproducibility"
+        },
+        {
+          "id": "d2l-mlp",
+          "level": "core"
+        },
+        {
+          "id": "video-TCH_1BHY58I",
+          "level": "core"
+        },
+        {
+          "id": "video-P6sfmUTpUmc",
+          "level": "core"
+        },
+        {
+          "id": "video-q8SA3rM6ckI",
+          "level": "core"
+        },
+        {
+          "id": "video-qhXZsFVxGKo",
+          "level": "core"
+        },
+        {
+          "id": "video-s2coXdufOzE",
+          "level": "core"
+        },
+        {
+          "id": "video-tNIpEZLv_eg",
+          "level": "core"
+        },
+        {
+          "id": "video-ZILIbUvp5lk",
+          "level": "core"
+        },
+        {
+          "id": "karpathy-recipe",
+          "level": "core"
+        },
+        {
+          "id": "video-f1JRFu7X-c8",
+          "level": "core"
+        },
+        {
+          "id": "video-Dicw8GDuEc8",
+          "level": "optional"
+        },
+        {
+          "id": "video-87GhCIQudEA",
+          "level": "optional"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-5c",
+      "title": "5C. Attention·Transformer·집합 모델",
+      "weeks": "34–37주",
+      "resources": [
+        {
+          "id": "d2l-inductive-bias",
+          "level": "core"
+        },
+        {
+          "id": "video-uF53xsT7mjc",
+          "level": "core"
+        },
+        {
+          "id": "deep-sets",
+          "level": "core"
+        },
+        {
+          "id": "v5-mit6s191-rnn",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-ex-p5c-handcalc",
+          "level": "core"
+        },
+        {
+          "id": "d2l-attention",
+          "level": "core"
+        },
+        {
+          "id": "d2l-transformer",
+          "level": "core"
+        },
+        {
+          "id": "video-kCc8FmEb1nY",
+          "level": "core"
+        },
+        {
+          "id": "v5-karpathy-gpt2",
+          "level": "optional"
+        },
+        {
+          "id": "pre-post-ln",
+          "level": "core"
+        },
+        {
+          "id": "v5-vi-elbo",
+          "level": "recommended"
+        },
+        {
+          "id": "video-q-4lo5luKgc",
+          "level": "core"
+        },
+        {
+          "id": "neural-processes",
+          "level": "core"
+        },
+        {
+          "id": "attentive-np",
+          "level": "core"
+        },
+        {
+          "id": "video-MKu09syGgEk",
+          "level": "core"
+        },
+        {
+          "id": "pfn",
+          "level": "core"
+        },
+        {
+          "id": "weng-meta-learning",
+          "level": "core"
+        },
+        {
+          "id": "video-P_xeshTnPZg",
+          "level": "core"
+        },
+        {
+          "id": "video-zjkBMFhNj_g",
+          "level": "core"
+        },
+        {
+          "id": "video-5eqRuVp65eY",
+          "level": "core"
+        },
+        {
+          "id": "scaling-kaplan",
+          "level": "core"
+        },
+        {
+          "id": "scaling-chinchilla",
+          "level": "core"
+        },
+        {
+          "id": "video-9zKuYvjFFS8",
+          "level": "core"
+        },
+        {
+          "id": "weng-vae",
+          "level": "core"
+        },
+        {
+          "id": "video-t3YJ5hKiMQ0",
+          "level": "core"
+        },
+        {
+          "id": "video-sOPDGQjFcuM",
+          "level": "core"
+        },
+        {
+          "id": "video-iv-5mZ_9CPY",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-fourier",
+          "level": "optional"
+        },
+        {
+          "id": "v5-mit18s191-conv",
+          "level": "optional"
+        },
+        {
+          "id": "v5-welch-interp",
+          "level": "optional"
+        },
+        {
+          "id": "v5-yao-llm-agents",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-react-paper",
+          "level": "optional"
+        },
+        {
+          "id": "v5-mamba-grootendorst",
+          "level": "optional"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-5d",
+      "title": "5D. 불확실성·모델 비교·실험 설계",
+      "weeks": "38–41주",
+      "resources": [
+        {
+          "id": "video-veYq6EWZyVc",
+          "level": "core"
+        },
+        {
+          "id": "video-mHonq7Gjjqg",
+          "level": "core"
+        },
+        {
+          "id": "video-lEcQtnflYDc",
+          "level": "core"
+        },
+        {
+          "id": "video-AunotauS5yI",
+          "level": "core"
+        },
+        {
+          "id": "video-1nydD0QSnXk",
+          "level": "core"
+        },
+        {
+          "id": "video-nql000Lu_iE",
+          "level": "core"
+        },
+        {
+          "id": "video-xgfexqYxrDU",
+          "level": "core"
+        },
+        {
+          "id": "video-R9NQY2Hyl14",
+          "level": "core"
+        },
+        {
+          "id": "v5-lambert-ppc",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-mcelreath-mcmc",
+          "level": "optional"
+        },
+        {
+          "id": "video-T-kMpA4z-7k",
+          "level": "core"
+        },
+        {
+          "id": "video-McEN54l3EPU",
+          "level": "core"
+        },
+        {
+          "id": "v5-kass-raftery",
+          "level": "recommended"
+        },
+        {
+          "id": "video-zwmi8VksxrQ",
+          "level": "core"
+        },
+        {
+          "id": "video-0KPsTDyf9DY",
+          "level": "core"
+        },
+        {
+          "id": "v5-mcelreath-overfit",
+          "level": "recommended"
+        },
+        {
+          "id": "video-_5is1F9tKTk",
+          "level": "core"
+        },
+        {
+          "id": "v5-3b1b-la16",
+          "level": "optional"
+        },
+        {
+          "id": "video-HA-VHNVbvwQ",
+          "level": "core"
+        },
+        {
+          "id": "video-wm1YSf45KVM",
+          "level": "core"
+        },
+        {
+          "id": "video-pgS0-xK6tIs",
+          "level": "core"
+        },
+        {
+          "id": "kendall-gal",
+          "level": "core"
+        },
+        {
+          "id": "deep-ensembles",
+          "level": "core"
+        },
+        {
+          "id": "beta-nll",
+          "level": "core"
+        },
+        {
+          "id": "calibration",
+          "level": "core"
+        },
+        {
+          "id": "conformal",
+          "level": "core"
+        },
+        {
+          "id": "distill-gp",
+          "level": "core"
+        },
+        {
+          "id": "gpml-2",
+          "level": "core"
+        },
+        {
+          "id": "mackay-28",
+          "level": "core"
+        },
+        {
+          "id": "hoeting-bma",
+          "level": "core"
+        },
+        {
+          "id": "modern-bed",
+          "level": "core"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-6",
+      "title": "6. RL·탐색",
+      "weeks": "42–47주",
+      "resources": [
+        {
+          "id": "video-2pWv7GOvuf0",
+          "level": "core",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "video-lfHX2hHRMVQ",
+          "level": "core",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "video-Nd1-UUMVfz4",
+          "level": "core",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "video-PnHCvfgC_ZA",
+          "level": "core",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "video-0g4j2k_Ggc4",
+          "level": "core",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "v5-silver-l6",
+          "level": "recommended",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "v5-silver-l7",
+          "level": "recommended",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "video-ItMutbeOHtc",
+          "level": "core",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "video-sGuiWX07sKw",
+          "level": "core",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "v5-silver-l10",
+          "level": "optional",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "silver-course",
+          "level": "core",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "sutton-barto",
+          "level": "core",
+          "block": "A. 강화학습 기초(Silver)"
+        },
+        {
+          "id": "v5-spinningup-1",
+          "level": "recommended",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-spinningup-2",
+          "level": "recommended",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-cs285-l5p1",
+          "level": "recommended",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-cs285-l5p2",
+          "level": "recommended",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-cs285-l5p3",
+          "level": "recommended",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-spinningup-3",
+          "level": "optional",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-cs285-l6p1",
+          "level": "recommended",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-cs285-l6p2",
+          "level": "recommended",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-cs285-l6p4",
+          "level": "optional",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-cs285-l8p1",
+          "level": "recommended",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-cs285-l8p2",
+          "level": "recommended",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-cs285-l8p4",
+          "level": "optional",
+          "block": "B. 심층 강화학습"
+        },
+        {
+          "id": "v5-kalman-why",
+          "level": "recommended",
+          "block": "C. 월드모델"
+        },
+        {
+          "id": "v5-cs285-mbrl",
+          "level": "recommended",
+          "block": "C. 월드모델"
+        },
+        {
+          "id": "v5-cs285-l11p2",
+          "level": "optional",
+          "block": "C. 월드모델"
+        },
+        {
+          "id": "v5-ha-world-models",
+          "level": "recommended",
+          "block": "C. 월드모델"
+        },
+        {
+          "id": "v5-worldmodels-site",
+          "level": "recommended",
+          "block": "C. 월드모델"
+        },
+        {
+          "id": "v5-muzero-talk",
+          "level": "recommended",
+          "block": "C. 월드모델"
+        },
+        {
+          "id": "v5-muzero-paper",
+          "level": "optional",
+          "block": "C. 월드모델"
+        },
+        {
+          "id": "v5-hafner-dreamer",
+          "level": "recommended",
+          "block": "C. 월드모델"
+        },
+        {
+          "id": "v5-dreamerv3-paper",
+          "level": "optional",
+          "block": "C. 월드모델"
+        },
+        {
+          "id": "v5-stanley-greatness",
+          "level": "recommended",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-novelty-search-paper",
+          "level": "optional",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-qd-tutorial",
+          "level": "optional",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-mapelites",
+          "level": "optional",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-imrl22",
+          "level": "optional",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-gerstner-noisy-tv",
+          "level": "optional",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-burda-curiosity",
+          "level": "optional",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-cs285-l13p4",
+          "level": "recommended",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-rnd-paper",
+          "level": "optional",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-plan2explore-talk",
+          "level": "recommended",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-plan2explore-paper",
+          "level": "optional",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-clune-open-ended",
+          "level": "optional",
+          "block": "D. 목표 없는 탐색"
+        },
+        {
+          "id": "v5-yue-rlvr",
+          "level": "optional",
+          "block": "E. 사후학습 강화학습 논쟁과 관점 글"
+        },
+        {
+          "id": "v5-prorl",
+          "level": "optional",
+          "block": "E. 사후학습 강화학습 논쟁과 관점 글"
+        },
+        {
+          "id": "video-zzXyPGEtseI",
+          "level": "core",
+          "block": "E. 사후학습 강화학습 논쟁과 관점 글"
+        },
+        {
+          "id": "era-of-experience",
+          "level": "core",
+          "block": "E. 사후학습 강화학습 논쟁과 관점 글"
+        },
+        {
+          "id": "bitter-lesson",
+          "level": "core",
+          "block": "E. 사후학습 강화학습 논쟁과 관점 글"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-7",
+      "title": "7. 역학·변수·기호 회귀",
+      "weeks": "48–51주",
+      "resources": [
+        {
+          "id": "v5-3b1b-de1",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-brunton-rk",
+          "level": "recommended"
+        },
+        {
+          "id": "video-5ucfHd8FWKw",
+          "level": "core"
+        },
+        {
+          "id": "video-89SjJv30kGU",
+          "level": "core"
+        },
+        {
+          "id": "video-RBaBEjzMr4E",
+          "level": "core"
+        },
+        {
+          "id": "mechanics-oscillation",
+          "level": "core"
+        },
+        {
+          "id": "v5-noether",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-yale-relativity",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-norton-einstein",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-3b1b-group",
+          "level": "optional"
+        },
+        {
+          "id": "video-w6Pw4MOzMuo",
+          "level": "core"
+        },
+        {
+          "id": "ai-feynman",
+          "level": "core"
+        },
+        {
+          "id": "v5-mit6034-ga",
+          "level": "recommended"
+        },
+        {
+          "id": "video-fk2r8y5TfNY",
+          "level": "core"
+        },
+        {
+          "id": "pysr",
+          "level": "core"
+        },
+        {
+          "id": "v5-dreamcoder-simons",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-dreamcoder-paper",
+          "level": "optional"
+        },
+        {
+          "id": "v5-lasr",
+          "level": "optional"
+        },
+        {
+          "id": "v5-ai-newton",
+          "level": "optional"
+        },
+        {
+          "id": "v5-iten-scinet",
+          "level": "optional"
+        },
+        {
+          "id": "v5-chen-hidden-vars",
+          "level": "optional"
+        },
+        {
+          "id": "v5-locatello",
+          "level": "optional"
+        },
+        {
+          "id": "v5-funsearch-talk",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-funsearch-paper",
+          "level": "optional"
+        },
+        {
+          "id": "v5-aicb-alphaevolve",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-alphaevolve-paper",
+          "level": "optional"
+        },
+        {
+          "id": "v5-nopriors-alphaevolve",
+          "level": "optional"
+        }
+      ]
+    },
+    {
+      "id": "learning-phase-8",
+      "title": "8. 네 조건 비교 실습",
+      "weeks": "52–55주",
+      "resources": [
+        {
+          "id": "discovery-limits",
+          "level": "core"
+        },
+        {
+          "id": "exp-054-plan",
+          "level": "core"
+        },
+        {
+          "id": "exp-054-result",
+          "level": "core"
+        },
+        {
+          "id": "exp-055-plan",
+          "level": "core"
+        },
+        {
+          "id": "exp-055-result",
+          "level": "core"
+        },
+        {
+          "id": "exp-056-plan",
+          "level": "core"
+        },
+        {
+          "id": "exp-056-result",
+          "level": "core"
+        },
+        {
+          "id": "v5-platt-strong-inference",
+          "level": "recommended"
+        },
+        {
+          "id": "v5-kuhn",
+          "level": "optional"
+        },
+        {
+          "id": "v5-perovic-underdet",
+          "level": "optional"
+        },
+        {
+          "id": "v5-sep-underdetermination",
+          "level": "optional"
+        },
+        {
+          "id": "v5-boden-creativity",
+          "level": "optional"
+        },
+        {
+          "id": "v5-boden-1998",
+          "level": "optional"
+        },
+        {
+          "id": "v5-hassabis-creativity",
+          "level": "optional"
+        },
+        {
+          "id": "v5-tao-ladder1",
+          "level": "optional"
+        }
+      ]
+    }
+  ],
+  "resources": {
+    "v5-3b1b-llm-brief": {
+      "kind": "video",
+      "youtubeId": "LPZh9BOjkQs",
+      "title": "Large Language Models explained briefly",
+      "channel": "3Blue1Brown",
+      "description": "딥러닝 장들 전에 LLM 전체 그림을 8분으로 먼저 본다."
+    },
+    "v5-3b1b-la8": {
+      "kind": "video",
+      "youtubeId": "v8VSDg_WQlA",
+      "title": "Nonsquare matrices as transformations between dimensions / Chapter 8, Essence of linear algebra",
+      "channel": "3Blue1Brown",
+      "description": "차원이 바뀌는 행렬 = 층마다 크기가 바뀌는 신경망 가중치."
+    },
+    "v5-3b1b-la13": {
+      "kind": "video",
+      "youtubeId": "P2LTAUO1TdA",
+      "title": "Change of basis / Chapter 13, Essence of linear algebra",
+      "channel": "3Blue1Brown",
+      "description": "기저를 바꾸면 같은 벡터의 좌표가 달라진다. 7단계 E05(회전·표현 바꾸기)의 선수."
+    },
+    "v5-3b1b-convolution": {
+      "kind": "video",
+      "youtubeId": "KuXjwB4LzSA",
+      "title": "But what is a convolution?",
+      "channel": "3Blue1Brown",
+      "description": "합성곱. CNN의 핵심 연산이자 확률변수의 합."
+    },
+    "v5-3b1b-dl7": {
+      "kind": "video",
+      "youtubeId": "9-Jl0dxWQs8",
+      "title": "How might LLMs store facts / Deep Learning Chapter 7",
+      "channel": "3Blue1Brown",
+      "description": "MLP 층에 사실이 저장되는 방식의 가설적 그림. 5C에서 다시 쓴다."
+    },
+    "v5-3b1b-binomial": {
+      "kind": "video",
+      "youtubeId": "8idr1WZ1A7Q",
+      "title": "Binomial distributions / Probabilities of probabilities, part 1",
+      "channel": "3Blue1Brown",
+      "description": "확률에 대한 확률 1부(이항분포). Think Bayes 4장 비율 추정과 짝."
+    },
+    "v5-3b1b-prob0": {
+      "kind": "video",
+      "youtubeId": "ZA4JkHKZM50",
+      "title": "Why “probability of 0” does not mean “impossible” / Probabilities of probabilities, part 2",
+      "channel": "3Blue1Brown",
+      "description": "확률 0은 불가능이 아니다: 확률 밀도. 우도의 선수."
+    },
+    "v5-3b1b-medtest": {
+      "kind": "video",
+      "youtubeId": "lG4VkPoG3ko",
+      "title": "The medical test paradox, and redesigning Bayes' rule",
+      "channel": "3Blue1Brown",
+      "description": "베이즈 규칙을 오즈와 베이즈 인수로 다시 쓴다. 5D 모델 비교(베이즈 요인)의 직관."
+    },
+    "v5-3b1b-compress1": {
+      "kind": "video",
+      "youtubeId": "l6DKRf-fAAM",
+      "title": "How to invent entropy / Compression is Intelligence, part 1",
+      "channel": "3Blue1Brown",
+      "description": "엔트로피를 압축에서 발명해 본다. 정보량·로그의 의미."
+    },
+    "v5-3b1b-compress2": {
+      "kind": "video",
+      "youtubeId": "GlYgs6v2YfU",
+      "title": "Cross-entropy: Compression ratios as loss functions / Compression is Intelligence, part 2",
+      "channel": "3Blue1Brown",
+      "description": "교차 엔트로피 = 압축률. 분류 손실 함수가 왜 그 모양인지."
+    },
+    "v5-3b1b-compress3": {
+      "kind": "video",
+      "youtubeId": "qbsb9DpdZ6s",
+      "title": "This algorithm changed how I think about compression / Compression is Intelligence, part 3",
+      "channel": "3Blue1Brown",
+      "description": "압축 알고리즘과 설명 길이(MDL)의 생각. '짧은 설명이 좋은 모델'."
+    },
+    "v5-3b1b-moser": {
+      "kind": "video",
+      "youtubeId": "YtkIWDE36qU",
+      "title": "This pattern breaks, but for a good reason / Moser's circle problem",
+      "channel": "3Blue1Brown",
+      "description": "첫 다섯 경우가 같다가 갈라지는 두 규칙. 적은 관측으로 법칙을 확정하는 위험(식별)."
+    },
+    "v5-3b1b-log": {
+      "kind": "video",
+      "youtubeId": "cEvgcoyZvB4",
+      "title": "Logarithm Fundamentals / Ep. 6 Lockdown live math",
+      "channel": "3Blue1Brown",
+      "description": "로그 기초(라이브 강의). 로그우도·교차 엔트로피 계산의 바탕."
+    },
+    "v5-ex-p2-handcalc": {
+      "title": "손계산: 도함수·연쇄법칙·베이즈 갱신",
+      "kind": "exercise",
+      "description": "0단계의 미적분 1–4장과 베이즈 영상(video-WUvTyaaNkzM, video-9vKqVkMQHKk, video-S0_qX4VJhMQ, video-YG15m2VwSjA, video-HZGCoVF3YvM)을 아직 안 봤다면 먼저 본다. 그 뒤 도함수·연쇄법칙과 두 가설의 사후확률을 손으로 계산한다."
+    },
+    "v5-3b1b-calc10": {
+      "kind": "video",
+      "youtubeId": "BLkz5LGWihw",
+      "title": "Higher order derivatives / Chapter 10, Essence of calculus",
+      "channel": "3Blue1Brown",
+      "description": "이계도함수를 휘어짐으로 본다. 헤시안·곡률(학습률 상한, BIC 근사)의 직관."
+    },
+    "v5-ex-p2b-handcalc": {
+      "title": "손계산: 선형결합·행렬곱·내적·역행렬·고윳값",
+      "kind": "exercise",
+      "description": "0단계에서 본 선형대수 1–4·7·9·14장을 다시 보며 2차원 선형결합, 2×2 행렬×벡터·행렬×행렬, 내적, 2×2 역행렬·고윳값을 손으로 계산하고 shape를 점검한다. 행렬식은 넓이 배율로 읽기만 한다."
+    },
+    "v5-3b1b-xy-conv": {
+      "kind": "video",
+      "youtubeId": "IaSGqQa5O-M",
+      "title": "Convolutions / Why X+Y in probability is a beautiful mess",
+      "channel": "3Blue1Brown",
+      "description": "확률변수의 합과 합성곱."
+    },
+    "v5-3b1b-gauss-sum": {
+      "kind": "video",
+      "youtubeId": "d_qvLDhkg00",
+      "title": "A pretty reason why Gaussian + Gaussian = Gaussian",
+      "channel": "3Blue1Brown",
+      "description": "가우스+가우스=가우스. 오차가 더해질 때."
+    },
+    "v5-statquest-linreg": {
+      "kind": "video",
+      "youtubeId": "nk2CQITm_eo",
+      "title": "Linear Regression, Clearly Explained!!!",
+      "channel": "StatQuest with Josh Starmer",
+      "description": "최소제곱·R²·p값을 그림으로 먼저 잡고 MLCC 읽기로 넘어간다. 같은 제목의 2022년 재업로드(7ArmBVF2dCs)가 아닌 2017 원본."
+    },
+    "v5-cornell-linreg": {
+      "kind": "video",
+      "youtubeId": "_21o_ylL0q4",
+      "title": "Machine Learning Lecture 13 \"Linear / Ridge Regression\" -Cornell CS4780 SP17",
+      "channel": "Kilian Weinberger",
+      "description": "선형·릿지 회귀를 확률 모형(MLE·MAP)으로 유도하는 대학 강의."
+    },
+    "v5-khan-chisq": {
+      "kind": "video",
+      "youtubeId": "2QeDRsxSF9M",
+      "title": "Pearson's chi square test (goodness of fit) / Probability and Statistics / Khan Academy",
+      "channel": "Khan Academy",
+      "description": "카이제곱 적합도의 가장 단순한 형태(범주형 빈도, 한국어 자막). 연속 공식의 판정은 다음 Brunton·Hogg 자료로 넘어간다."
+    },
+    "v5-brunton-chi2": {
+      "kind": "video",
+      "youtubeId": "h9j849vAsAA",
+      "title": "The Chi Squared Distribution: The Square of the Normal Distribution",
+      "channel": "Steve Brunton",
+      "description": "카이제곱 분포(정규분포의 제곱). 잔차 제곱합/σ²가 왜 χ²(n−k)를 따르는지 — EXP-083 경보의 검정."
+    },
+    "v5-mit6002-montecarlo": {
+      "kind": "video",
+      "youtubeId": "OgO1gpXSUzU",
+      "title": "6. Monte Carlo Simulation",
+      "channel": "MIT OpenCourseWare",
+      "description": "MIT 6.0002 몬테카를로 시뮬레이션. 영가설 세계를 모의실험해 오경보율을 맞추는 보정의 바탕."
+    },
+    "v5-hogg-fitting": {
+      "kind": "reading",
+      "title": "Hogg·Bovy·Lang 2010 Data analysis recipes: Fitting a model to data",
+      "url": "https://arxiv.org/abs/1008.4686",
+      "description": "Hogg 외 'Data analysis recipes: Fitting a model to data'. 알려진 잡음에서 모형 맞추기와 χ² 판정."
+    },
+    "v5-andrae-chi2": {
+      "kind": "reading",
+      "title": "Andrae 외 2010 Dos and don'ts of reduced chi-squared",
+      "url": "https://arxiv.org/abs/1012.3754",
+      "description": "Andrae 외 'Dos and don'ts of reduced chi-squared'. 비선형 모형에서 자유도 계산의 함정."
+    },
+    "v5-ioannidis": {
+      "kind": "reading",
+      "title": "Ioannidis 2005 Why Most Published Research Findings Are False",
+      "url": "https://doi.org/10.1371/journal.pmed.0020124",
+      "description": "Ioannidis 2005. 기저율과 헛발견: 왜 많은 발표 결과가 틀리는가."
+    },
+    "v5-damour-underspec": {
+      "kind": "reading",
+      "title": "D'Amour 외 2020 Underspecification Presents Challenges for Credibility in Modern ML",
+      "url": "https://arxiv.org/abs/2011.03395",
+      "description": "D'Amour 외 2020 Underspecification. 같은 성능의 모델이 밖에서 다르게 행동 — 예측은 진리가 아니다."
+    },
+    "v5-ex-p5b-handcalc": {
+      "title": "손계산: 작은 망의 역전파와 수치 미분 비교",
+      "kind": "exercise",
+      "description": "0단계에서 본 딥러닝 3·4장을 다시 보며 작은 망의 역전파를 손으로 계산하고 수치 미분과 비교한다."
+    },
+    "v5-mit6s191-rnn": {
+      "kind": "video",
+      "youtubeId": "dqoEU9Ac3ek",
+      "title": "MIT 6.S191 (2024): Recurrent Neural Networks, Transformers, and Attention",
+      "channel": "Alexander Amini",
+      "description": "MIT 6.S191(2024) 순환신경망·Transformer·어텐션. 월드모델 자료가 쓰는 RNN의 유일한 강의."
+    },
+    "v5-ex-p5c-handcalc": {
+      "title": "손계산: 3-token 어텐션",
+      "kind": "exercise",
+      "description": "0단계에서 본 딥러닝 5·6장을 다시 보며 3-token 어텐션을 손으로 계산한다."
+    },
+    "v5-karpathy-gpt2": {
+      "kind": "video",
+      "youtubeId": "l8pRSuU81PU",
+      "title": "Let's reproduce GPT-2 (124M)",
+      "channel": "Andrej Karpathy",
+      "segment": "13:47부터 1절",
+      "description": "Karpathy GPT-2(124M) 재현. 1절(13:47부터)만 봐도 충분, 속도 최적화 이후는 더 선택."
+    },
+    "v5-vi-elbo": {
+      "kind": "video",
+      "youtubeId": "HxQ94L8n0vU",
+      "title": "Variational Inference / Evidence Lower Bound (ELBO) / Intuition & Visualization",
+      "channel": "Machine Learning & Simulation",
+      "description": "변분추론과 ELBO. Neural Process·VAE 논문 전에."
+    },
+    "v5-3b1b-fourier": {
+      "kind": "video",
+      "youtubeId": "spUNpyF58BY",
+      "title": "But what is the Fourier Transform?  A visual introduction.",
+      "channel": "3Blue1Brown",
+      "description": "푸리에 변환. Transformer 위치 인코딩의 사인파와 연결."
+    },
+    "v5-mit18s191-conv": {
+      "kind": "video",
+      "youtubeId": "8rrHTtUzyZA",
+      "title": "Convolutions in Image Processing / Week 1, lecture 6 / MIT 18.S191 Fall 2020",
+      "channel": "The Julia Programming Language",
+      "description": "MIT 18.S191(3B1B 제작자 강의): 이미지 처리의 합성곱."
+    },
+    "v5-welch-interp": {
+      "kind": "video",
+      "youtubeId": "UGO_Ehywuxc",
+      "title": "The Dark Matter of AI [Mechanistic Interpretability]",
+      "channel": "Welch Labs",
+      "description": "기계적 해석 가능성 입문(Welch Labs)."
+    },
+    "v5-yao-llm-agents": {
+      "kind": "video",
+      "youtubeId": "RM6ZArd2nVc",
+      "title": "LLM Agents MOOC / UC Berkeley CS294-196 Fall 2024 / LLM Agents: History & Overview by Shunyu Yao",
+      "channel": "Berkeley RDI",
+      "description": "버클리 CS294-196 LLM 에이전트 역사와 개관(ReAct 저자 Shunyu Yao): ReAct, 탐색, 장기 기억, 언어 강화학습."
+    },
+    "v5-react-paper": {
+      "kind": "reading",
+      "title": "Yao 외 2023 ReAct (arXiv 2210.03629)",
+      "url": "https://arxiv.org/abs/2210.03629",
+      "description": "ReAct 논문. 그림 1과 방법 절만."
+    },
+    "v5-mamba-grootendorst": {
+      "kind": "video",
+      "youtubeId": "BDTVVlUU1Ck",
+      "title": "Intuition behind Mamba and State Space Models / Enhancing LLMs!",
+      "channel": "Maarten Grootendorst",
+      "description": "Mamba와 상태공간 모델의 직관(알아만 두기)."
+    },
+    "v5-lambert-ppc": {
+      "kind": "video",
+      "youtubeId": "yDPJnV9vcHs",
+      "title": "What is a posterior predictive check and why is it useful?",
+      "channel": "Ben Lambert",
+      "description": "사후예측점검: 맞춘 모형으로 가짜 데이터를 만들어 실제와 비교. '후보 모형이 데이터를 재현하는가'라는 우리 판정의 일반형."
+    },
+    "v5-mcelreath-mcmc": {
+      "kind": "video",
+      "youtubeId": "rZk2FqX2XnY",
+      "title": "Statistical Rethinking 2023 - 08 - Markov Chain Monte Carlo",
+      "channel": "Richard McElreath",
+      "description": "McElreath 2023 8강 MCMC. 앞 절반(개념)만, 뒤의 R/Stan 실습은 건너뛴다."
+    },
+    "v5-kass-raftery": {
+      "kind": "reading",
+      "title": "Kass·Raftery 1995 Bayes Factors",
+      "url": "https://sites.stat.washington.edu/raftery/Research/PDF/kass1995.pdf",
+      "description": "Kass·Raftery 1995 Bayes Factors(저자 공개 사본). 우리가 쓰는 'BIC 차이 6' 눈금의 출처."
+    },
+    "v5-mcelreath-overfit": {
+      "kind": "video",
+      "youtubeId": "1VgYIsANQck",
+      "title": "Statistical Rethinking 2023 - 07 - Fitting Over & Under",
+      "channel": "Richard McElreath",
+      "segment": "0:00–9:00, 36:46–47:30",
+      "description": "Statistical Rethinking 2023 7강. 0:00–9:00(같은 예측, 다른 구조)과 36:46–47:30(예측 점수는 교란 모형을 고른다)만 본다."
+    },
+    "v5-3b1b-la16": {
+      "kind": "video",
+      "youtubeId": "TgKwz5Ikpc8",
+      "title": "Abstract vector spaces / Chapter 16, Essence of linear algebra",
+      "channel": "3Blue1Brown",
+      "description": "추상 벡터 공간: 함수도 벡터다. 가우스 과정의 선수."
+    },
+    "v5-silver-l6": {
+      "kind": "video",
+      "youtubeId": "UoPei5o4fps",
+      "title": "RL Course by David Silver - Lecture 6: Value Function Approximation",
+      "channel": "Google DeepMind",
+      "description": "Silver 6강 가치 함수 근사(신경망·DQN 챕터 1:25:08). 심층 강화학습의 출발점."
+    },
+    "v5-silver-l7": {
+      "kind": "video",
+      "youtubeId": "KHZVXao4qXs",
+      "title": "RL Course by David Silver - Lecture 7: Policy Gradient Methods",
+      "channel": "Google DeepMind",
+      "description": "Silver 7강 정책 경사: 우도비 트릭, REINFORCE, 액터-크리틱."
+    },
+    "v5-silver-l10": {
+      "kind": "video",
+      "youtubeId": "kZ_AUmFcZtk",
+      "title": "RL Course by David Silver - Lecture 10: Classic Games",
+      "channel": "Google DeepMind",
+      "description": "Silver 10강 고전 게임: 자기 대국·게임 트리 탐색. AlphaZero·MuZero의 배경."
+    },
+    "v5-spinningup-1": {
+      "kind": "reading",
+      "title": "OpenAI Spinning Up Part 1: Key Concepts in RL",
+      "url": "https://spinningup.openai.com/en/latest/spinningup/rl_intro.html",
+      "description": "OpenAI Spinning Up 1부 핵심 개념: 심층 강화학습 표기·용어."
+    },
+    "v5-spinningup-2": {
+      "kind": "reading",
+      "title": "OpenAI Spinning Up Part 2: Kinds of RL Algorithms",
+      "url": "https://spinningup.openai.com/en/latest/spinningup/rl_intro2.html",
+      "description": "Spinning Up 2부 알고리즘 지도: 모델 프리/모델 기반, 정책/가치 계열."
+    },
+    "v5-cs285-l5p1": {
+      "kind": "video",
+      "youtubeId": "GKoKNYaBvM0",
+      "title": "CS 285: Lecture 5, Part 1",
+      "channel": "RAIL",
+      "description": "CS285 5강 1부: 정책 경사 유도(REINFORCE)."
+    },
+    "v5-cs285-l5p2": {
+      "kind": "video",
+      "youtubeId": "VSPYKXm_hMA",
+      "title": "CS 285: Lecture 5, Part 2",
+      "channel": "RAIL",
+      "description": "CS285 5강 2부: 정책 경사 직관과 문제점."
+    },
+    "v5-cs285-l5p3": {
+      "kind": "video",
+      "youtubeId": "VgdSubQN35g",
+      "title": "CS 285: Lecture 5, Part 3",
+      "channel": "RAIL",
+      "description": "CS285 5강 3부: reward-to-go·기준선으로 분산 줄이기."
+    },
+    "v5-spinningup-3": {
+      "kind": "reading",
+      "title": "OpenAI Spinning Up Part 3: Intro to Policy Optimization",
+      "url": "https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html",
+      "description": "Spinning Up 3부 정책 최적화 유도와 코드."
+    },
+    "v5-cs285-l6p1": {
+      "kind": "video",
+      "youtubeId": "wr00ef_TY6Q",
+      "title": "CS 285: Lecture 6, Part 1",
+      "channel": "RAIL",
+      "description": "CS285 6강 1부: 가치·Q 함수와 정책 평가."
+    },
+    "v5-cs285-l6p2": {
+      "kind": "video",
+      "youtubeId": "KVHtuwVhULA",
+      "title": "CS 285: Lecture 6, Part 2",
+      "channel": "RAIL",
+      "description": "CS285 6강 2부: 액터-크리틱 구성."
+    },
+    "v5-cs285-l6p4": {
+      "kind": "video",
+      "youtubeId": "quRjnkj-MA0",
+      "title": "CS 285: Lecture 6, Part 4",
+      "channel": "RAIL",
+      "description": "CS285 6강 4부: 기준선·n-step·GAE(PPO의 바닥)."
+    },
+    "v5-cs285-l8p1": {
+      "kind": "video",
+      "youtubeId": "7-D8RL3D6CI",
+      "title": "CS 285: Lecture 8, Part 1",
+      "channel": "RAIL",
+      "description": "CS285 8강 1부: Q-learning의 상관 문제와 리플레이 버퍼."
+    },
+    "v5-cs285-l8p2": {
+      "kind": "video",
+      "youtubeId": "lqC9w532erw",
+      "title": "CS 285: Lecture 8, Part 2",
+      "channel": "RAIL",
+      "description": "CS285 8강 2부: 타깃 네트워크와 DQN 구조."
+    },
+    "v5-cs285-l8p4": {
+      "kind": "video",
+      "youtubeId": "oMUSn1eRm7A",
+      "title": "CS 285: Lecture 8, Part 4",
+      "channel": "RAIL",
+      "description": "CS285 8강 4부: 과대추정과 Double Q."
+    },
+    "v5-kalman-why": {
+      "kind": "video",
+      "youtubeId": "mwn8xhgNpFY",
+      "title": "Why Use Kalman Filters? / Understanding Kalman Filters, Part 1",
+      "channel": "MATLAB",
+      "description": "칼만 필터가 왜 필요한가(MATLAB 1편). 상태공간 모형 = 가장 단순한 월드모델."
+    },
+    "v5-cs285-mbrl": {
+      "kind": "video",
+      "youtubeId": "LkTmiylbHYk",
+      "title": "CS 285: Lecture 11, Part 1",
+      "channel": "RAIL",
+      "description": "모델 기반 강화학습 도입(UC Berkeley CS285). 월드모델 블록의 강의층."
+    },
+    "v5-cs285-l11p2": {
+      "kind": "video",
+      "youtubeId": "pSvjDO1B9WY",
+      "title": "CS 285: Lecture 11, Part 2",
+      "channel": "RAIL",
+      "description": "CS285 11강 2부: 모형 불확실성과 모형 착취. 틀린 모형을 믿고 생기는 거짓 발견과 같은 구조."
+    },
+    "v5-ha-world-models": {
+      "kind": "video",
+      "youtubeId": "HzA8LRqhujk",
+      "title": "Recurrent World Models Facilitate Policy Evolution",
+      "channel": "David Ha",
+      "description": "저자 발표: 학습한 월드모델의 '꿈' 안에서 정책을 훈련한다."
+    },
+    "v5-worldmodels-site": {
+      "kind": "reading",
+      "title": "Ha·Schmidhuber 2018 World Models (인터랙티브 논문)",
+      "url": "https://worldmodels.github.io/",
+      "description": "Ha·Schmidhuber 2018 인터랙티브 논문. VAE+RNN 월드모델과 그 한계(모델 착취)를 읽는다."
+    },
+    "v5-muzero-talk": {
+      "kind": "video",
+      "youtubeId": "vt5jOSy7cz8",
+      "title": "MuZero - Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model",
+      "channel": "Julian Schrittwieser",
+      "description": "저자 발표: 규칙을 모르고 학습한 모델로 계획한다. 관찰을 복원하지 않고 정책·가치·보상을 예측."
+    },
+    "v5-muzero-paper": {
+      "kind": "reading",
+      "title": "Schrittwieser 외 2020 MuZero (arXiv 1911.08265)",
+      "url": "https://arxiv.org/abs/1911.08265",
+      "description": "MuZero 원 논문. 그림 1과 방법 절만."
+    },
+    "v5-hafner-dreamer": {
+      "kind": "video",
+      "youtubeId": "BDxRNnhPTlU",
+      "title": "Dream to Control: Learning Behaviors by Latent Imagination",
+      "channel": "Danijar Hafner",
+      "description": "저자 5분 요약: 잠재 공간에서 상상해 행동을 학습(Dreamer V1, V3의 강건화 기법은 없음)."
+    },
+    "v5-dreamerv3-paper": {
+      "kind": "reading",
+      "title": "Hafner 외 2023 DreamerV3 (arXiv 2301.04104)",
+      "url": "https://arxiv.org/abs/2301.04104",
+      "description": "DreamerV3: 잠재 월드모델 안에서 상상한 궤적으로 정책을 학습. 그림과 방법 개요만."
+    },
+    "v5-stanley-greatness": {
+      "kind": "video",
+      "youtubeId": "VDuF4onPmuE",
+      "title": "Ken Stanley's talk on Why Greatness Cannot Be Planned",
+      "channel": "Kenneth Stanley",
+      "description": "저자 강연: 목표가 탐색을 오도하는 경우와 새로움 탐색. '목표가 바로 주어지지 않는 문제'의 출발점."
+    },
+    "v5-novelty-search-paper": {
+      "kind": "reading",
+      "title": "Lehman·Stanley 2011 Abandoning Objectives (ECJ)",
+      "url": "https://www.cs.swarthmore.edu/~meeden/DevelopmentalRobotics/lehman_ecj11.pdf",
+      "description": "Lehman·Stanley 2011 Abandoning Objectives. 미로 실험과 행동 기술자 가정을 읽는다."
+    },
+    "v5-qd-tutorial": {
+      "kind": "video",
+      "youtubeId": "nyOPJxY--kA",
+      "title": "Tutorial on Quality-Diversity Optimisation",
+      "channel": "Adaptive and Intelligent Robotics Lab",
+      "segment": "13:45–40:35",
+      "description": "질-다양성 튜토리얼(Cully·Mouret·Doncieux). 13:45–40:35만: 새로움 탐색 → MAP-Elites → 워크플로."
+    },
+    "v5-mapelites": {
+      "kind": "reading",
+      "title": "Mouret·Clune 2015 Illuminating search spaces by mapping elites (MAP-Elites)",
+      "url": "https://arxiv.org/abs/1504.04909",
+      "description": "MAP-Elites(질-다양성). 칸마다 품질 점수가 필요하다는 점을 적는다."
+    },
+    "v5-imrl22": {
+      "kind": "video",
+      "youtubeId": "WJQpBXtQj4o",
+      "title": "IMRL2.2 - Curiosity-driven and Intrinsically Motivated Reinforcement Learning",
+      "channel": "Gerstner Lab",
+      "description": "EPFL IMRL2.2 호기심·내재 동기. noisy-TV 강의(2.3)의 앞 편."
+    },
+    "v5-gerstner-noisy-tv": {
+      "kind": "video",
+      "youtubeId": "UABxQ19Sqt0",
+      "title": "IMRL2.3 - Noisy-TV Problem and Drawbacks of Curiosity-driven Reinforcement Learning",
+      "channel": "Gerstner Lab",
+      "description": "호기심 보상의 noisy-TV 함정: '이상하지만 쓸모없는 것'에 끌리는 문제(EPFL 강의)."
+    },
+    "v5-burda-curiosity": {
+      "kind": "reading",
+      "title": "Burda 외 2018 Large-Scale Study of Curiosity-Driven Learning",
+      "url": "https://arxiv.org/abs/1808.04355",
+      "description": "Burda 외 2018 대규모 호기심 연구. noisy-TV 실험."
+    },
+    "v5-cs285-l13p4": {
+      "kind": "video",
+      "youtubeId": "85_0i1Ug1kg",
+      "title": "CS 285: Lecture 13, Part 4",
+      "channel": "RAIL",
+      "description": "CS285 13강 4부: 카운트·밀도 기반 새로움 보너스에서 RND까지 유도. RND 논문 앞."
+    },
+    "v5-rnd-paper": {
+      "kind": "reading",
+      "title": "Burda 외 2018 Exploration by Random Network Distillation",
+      "url": "https://arxiv.org/abs/1810.12894",
+      "description": "Random Network Distillation. 예측 오차 보상과 잡음 문제를 읽는다."
+    },
+    "v5-plan2explore-talk": {
+      "kind": "video",
+      "youtubeId": "gan79mAVfq8",
+      "title": "ICML 2020 Oral Talk: Planning to Explore via Self-Supervised World Models",
+      "channel": "Deepak Pathak",
+      "description": "저자 발표: 호기심(불일치)으로 월드모델을 키우는 Plan2Explore. 월드모델과 목표 없는 탐색을 잇는다."
+    },
+    "v5-plan2explore-paper": {
+      "kind": "reading",
+      "title": "Sekar 외 2020 Planning to Explore (Plan2Explore)",
+      "url": "https://arxiv.org/abs/2005.05960",
+      "description": "Plan2Explore 논문. 그림과 방법 절만."
+    },
+    "v5-clune-open-ended": {
+      "kind": "video",
+      "youtubeId": "W-ObbKdCOhk",
+      "title": "Open-ended and AI-generating Algorithms in the Era of Foundation Models: Research Talk by Jeff Clune",
+      "channel": "Evolving AI Lab",
+      "description": "열린 진화·AI 생성 알고리즘 연구 강연. 질-다양성과 기반 모델의 결합."
+    },
+    "v5-yue-rlvr": {
+      "kind": "reading",
+      "title": "Yue 외 2025 Does RL Really Incentivize Reasoning Capacity Beyond the Base Model?",
+      "url": "https://arxiv.org/abs/2504.13837",
+      "description": "[가설 의존] 정답 보상 강화학습이 기본 모델의 능력을 넓히는가(Yue 외 2025: 좁힌다)."
+    },
+    "v5-prorl": {
+      "kind": "reading",
+      "title": "Liu 외 2025 ProRL: Prolonged Reinforcement Learning",
+      "url": "https://arxiv.org/abs/2505.24864",
+      "description": "[가설 의존] 반론: 오래 학습하면 넓어진다(ProRL)."
+    },
+    "v5-3b1b-de1": {
+      "kind": "video",
+      "youtubeId": "p_di4Zn4wz4",
+      "title": "Differential equations, a tourist's guide / DE1",
+      "channel": "3Blue1Brown",
+      "description": "미분방정식으로 동역학을 읽는 큰 그림. 7단계 역학·숨은 법칙 세계의 직관."
+    },
+    "v5-brunton-rk": {
+      "kind": "video",
+      "youtubeId": "HOWJp8NV5xU",
+      "title": "Runge-Kutta Integrator Overview:  All Purpose Numerical Integration of Differential Equations",
+      "channel": "Steve Brunton",
+      "description": "룽게-쿠타 수치적분 개요. 시뮬레이션 세계의 적분 오차가 법칙처럼 보일 수 있다."
+    },
+    "v5-noether": {
+      "kind": "video",
+      "youtubeId": "04ERSb06dOg",
+      "title": "Noether's Theorem and The Symmetries of Reality",
+      "channel": "PBS Space Time",
+      "description": "뇌터 정리: 대칭과 보존 법칙. 상대성이론은 대칭의 원리다."
+    },
+    "v5-yale-relativity": {
+      "kind": "video",
+      "youtubeId": "pHfFSQ6pLGU",
+      "title": "12.  Introduction to Relativity",
+      "channel": "YaleCourses",
+      "description": "예일 PHYS 200 12강 상대성이론 입문. 북극성 예시와 아인슈타인 시험의 내용."
+    },
+    "v5-norton-einstein": {
+      "kind": "reading",
+      "title": "Norton, Einstein for Everyone (Pittsburgh HPS 0410)",
+      "url": "https://sites.pitt.edu/~jdnorton/teaching/HPS_0410/chapters/index.html",
+      "description": "Norton 'Einstein for Everyone'. 특수상대성의 장들과 로렌츠 대 아인슈타인."
+    },
+    "v5-3b1b-group": {
+      "kind": "video",
+      "youtubeId": "mH0oCDa74tE",
+      "title": "Group theory, abstraction, and the 196,883-dimensional monster",
+      "channel": "3Blue1Brown",
+      "description": "군론과 대칭. 기하학적 딥러닝(대칭 넣기)의 배경."
+    },
+    "v5-mit6034-ga": {
+      "kind": "video",
+      "youtubeId": "kHyNqSnzP8Y",
+      "title": "13. Learning: Genetic Algorithms",
+      "channel": "MIT OpenCourseWare",
+      "description": "MIT 6.034 13강 유전 알고리즘. PySR·FunSearch·AlphaEvolve의 바탕인 진화 탐색."
+    },
+    "v5-dreamcoder-simons": {
+      "kind": "video",
+      "youtubeId": "NYIeP1hns6A",
+      "title": "Dreamcoder: Bootstrapping Inductive Program Synthesis With Wake-Sleep Library Learning",
+      "channel": "Simons Institute for the Theory of Computing",
+      "description": "저자 발표(Simons Institute): 라이브러리 학습과 깨어남-잠, 30:41부터 물리 방정식 데이터에서 벡터 개념·법칙 발견 사례."
+    },
+    "v5-dreamcoder-paper": {
+      "kind": "reading",
+      "title": "Ellis 외 2021 DreamCoder (arXiv 2006.08381)",
+      "url": "https://arxiv.org/abs/2006.08381",
+      "description": "DreamCoder 원 논문. 깨어남-잠 단계와 라이브러리 학습 그림만."
+    },
+    "v5-lasr": {
+      "kind": "reading",
+      "title": "Grayeli 외 2024 LaSR: Symbolic Regression with a Learned Concept Library",
+      "url": "https://arxiv.org/abs/2409.09359",
+      "description": "LaSR: 개념 라이브러리를 키우는 기호 회귀."
+    },
+    "v5-ai-newton": {
+      "kind": "reading",
+      "title": "Fang 외 2025 AI-Newton",
+      "url": "https://arxiv.org/abs/2504.01538",
+      "description": "AI-Newton: 개념을 제안하며 물리 법칙을 찾는 시스템."
+    },
+    "v5-iten-scinet": {
+      "kind": "reading",
+      "title": "Iten 외 2020 Discovering Physical Concepts with Neural Networks (SciNet)",
+      "url": "https://doi.org/10.1103/PhysRevLett.124.010508",
+      "description": "Iten 외 2020 SciNet: 신경망으로 물리 변수 찾기."
+    },
+    "v5-chen-hidden-vars": {
+      "kind": "reading",
+      "title": "Chen 외 2022 Automated discovery of fundamental variables hidden in experimental data",
+      "url": "https://doi.org/10.1038/s43588-022-00281-6",
+      "description": "Chen 외 2022: 영상에서 숨은 상태 변수 수 찾기."
+    },
+    "v5-locatello": {
+      "kind": "reading",
+      "title": "Locatello 외 2019 Challenging Common Assumptions in Disentangled Representations",
+      "url": "https://arxiv.org/abs/1811.12359",
+      "description": "Locatello 외 2019: 가정 없이 분리된 표현을 배울 수 없다는 한계."
+    },
+    "v5-funsearch-talk": {
+      "kind": "video",
+      "youtubeId": "VJ_meFdGwE8",
+      "title": "Matej Balog / FunSearch: Mathematical discoveries from program search with large language models",
+      "channel": "Harvard CMSA",
+      "description": "저자 발표: LLM 제안 + 자동 채점기 반복. 무엇이 판정기인지에 초점을 둔다."
+    },
+    "v5-funsearch-paper": {
+      "kind": "reading",
+      "title": "Romera-Paredes 외 2023 FunSearch (Nature)",
+      "url": "https://www.nature.com/articles/s41586-023-06924-6",
+      "description": "FunSearch(Nature 2023). 평가 함수와 진화 루프 그림만."
+    },
+    "v5-aicb-alphaevolve": {
+      "kind": "video",
+      "youtubeId": "Z4uF6cVly8o",
+      "title": "AlphaEvolve: Using LLMs to solve Scientific and Engineering Challenges / AlphaEvolve explained",
+      "channel": "AI Coffee Break with Letitia",
+      "description": "AlphaEvolve 9분 해설: 구조, MAP-Elites 보관소, 섬 모형, FunSearch와의 차이."
+    },
+    "v5-alphaevolve-paper": {
+      "kind": "reading",
+      "title": "Novikov 외 2025 AlphaEvolve (arXiv 2506.13131)",
+      "url": "https://arxiv.org/abs/2506.13131",
+      "description": "AlphaEvolve. 자동 평가기가 있어야 작동하는 조건을 적는다."
+    },
+    "v5-nopriors-alphaevolve": {
+      "kind": "video",
+      "youtubeId": "2Fs6VZpsiMQ",
+      "title": "No Priors Ep. 120 / With Google DeepMind’s Pushmeet Kohli and Matej Balog",
+      "channel": "No Priors: AI, Machine Learning, Tech, & Startups",
+      "segment": "19:42–25:21",
+      "description": "AlphaEvolve 저자 대담. 19:42–25:21만: '정밀한 자동 평가기가 있어야 발견이 열린다'."
+    },
+    "v5-platt-strong-inference": {
+      "kind": "reading",
+      "title": "Platt 1964 Strong Inference (Science)",
+      "url": "https://pages.cs.wisc.edu/~markhill/science64_strong_inference.pdf",
+      "description": "Platt 1964 Strong Inference(공개 사본). 경쟁 가설을 가르는 실험을 먼저 설계하라."
+    },
+    "v5-kuhn": {
+      "kind": "video",
+      "youtubeId": "L70T4pQv7P8",
+      "title": "Thomas Kuhn: The Structure of Scientific Revolutions",
+      "channel": "Then & Now",
+      "description": "쿤의 정상과학·패러다임 전환 개요. 판 뒤집기 논의의 배경."
+    },
+    "v5-perovic-underdet": {
+      "kind": "video",
+      "youtubeId": "KB1ViP2_wuE",
+      "title": "Underdetermination of scientific theories - Slobodan Perović",
+      "channel": "Sciences of the Origin",
+      "description": "미결정성 3분 입문: 판별 시험으로 풀리는 일시적 미결정성과 남는 미결정성."
+    },
+    "v5-sep-underdetermination": {
+      "kind": "reading",
+      "title": "Stanford Encyclopedia of Philosophy: Underdetermination of Scientific Theory",
+      "url": "https://plato.stanford.edu/entries/scientific-underdetermination/",
+      "description": "증거에 의한 이론의 미결정성(스탠퍼드 철학 백과). 예측 동등 이론(로렌츠 대 상대성)과 I-ID를 연결."
+    },
+    "v5-boden-creativity": {
+      "kind": "video",
+      "youtubeId": "5dEXIOiAsaw",
+      "title": "Margaret Boden - Creativity & AI - Asking the Right Questions",
+      "channel": "Science, Technology & the Future",
+      "description": "Boden의 조합·탐색·변형 창의성. 판 뒤집기가 무엇인지 말로 정리한다."
+    },
+    "v5-boden-1998": {
+      "kind": "reading",
+      "title": "Boden 1998 Creativity and artificial intelligence",
+      "url": "https://doi.org/10.1016/S0004-3702(98",
+      "description": "Boden 1998 Creativity and artificial intelligence. 세 종류 정의와 평가의 어려움."
+    },
+    "v5-hassabis-creativity": {
+      "kind": "video",
+      "youtubeId": "d-bvsJWmqlc",
+      "title": "Demis Hassabis: creativity and AI – The Rothschild Foundation Lecture",
+      "channel": "Royal Academy of Arts",
+      "description": "하사비스의 창의성 강연(보간·외삽·발명). 독서모임 주제와 연결."
+    },
+    "v5-tao-ladder1": {
+      "kind": "video",
+      "youtubeId": "YdOXS_9_P4U",
+      "title": "Terence Tao on the cosmic distance ladder",
+      "channel": "3Blue1Brown",
+      "description": "테렌스 타오: 우주 거리 사다리. 과학이 측정으로 발견해 온 방식."
+    }
+  }
+}
