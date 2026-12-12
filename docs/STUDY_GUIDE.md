@@ -2,7 +2,7 @@
 
 > 이 문서는 `npm run docs:study-guide`로 만든다. 직접 고치지 말고 [개념 지도](CONCEPT_MAP.md), 로드맵 소스 [`src/learning-roadmap.mjs`](../src/learning-roadmap.mjs),
 > 개념-자료 대응표 [`scripts/study-guide-data.json`](../scripts/study-guide-data.json)을 고친 뒤 다시 만든다. 일정의 정본은 로드맵이다.
-> 로드맵 버전 5 · Glorious 정본 커밋 `d7fa2eaab7dd961ea61887e10e35e2fa5ac11056`. 개인 학습 기록은 담지 않는다.
+> 로드맵 버전 5 · Glorious 정본 커밋 `363f5b1165b6b02aa11666365c07db9f9040ab1c`. 개인 학습 기록은 담지 않는다.
 
 ## 이 가이드를 쓰는 법
 

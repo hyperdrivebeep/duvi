@@ -1,8 +1,8 @@
 # 학습 커리큘럼과 강의·자료 목록
 
-**현재 버전은 v5입니다.** 3Blue1Brown으로 전체 틀을 먼저 보는 0단계(1·2단계와 병행, 주 1.5–2시간)를 더하고, 기존 227개 자료를 지우지 않은 채 다시 배치했습니다(단계 이동 28개, 단계 안 순서 변경 39개, 선택 강등 3개, 택일 9쌍). 새 자료 108개(핵심 4·권장 55·선택 49)를 등급과 함께 더했습니다. 다음 할 일·단계 완료·필수 카드 관문은 **핵심**만 셉니다. 권장·선택은 막지 않으며, 택일은 둘 중 하나를 끝내면 둘 다 완료로 셉니다. 첫 두 주(2시간×10회)와 1단계 자료·순서, v4 필수 카드 10개와 [v4 적용 설계](CURRICULUM_V4_APPLY.md)의 판정 기준은 그대로입니다.
+**현재 버전은 v5입니다.** 3Blue1Brown으로 전체 틀을 먼저 보는 0단계(1·2단계와 병행, 주 1.5–2시간)를 더하고, 기존 227개 자료를 지우지 않은 채 다시 배치했습니다(단계 이동 28개, 단계 안 순서 변경 39개, 선택 강등 3개, 택일 9쌍). v3 설명이 이미 "선택"·"알아만 두기"였던 기존 자료 13개는 등급을 선택으로 맞췄습니다(설명대로이며 강등이 아닙니다). 새 자료 108개(핵심 4·권장 55·선택 49)를 등급과 함께 더했습니다. 다음 할 일·단계 완료·필수 카드 관문은 **핵심**만 셉니다. 권장·선택은 막지 않으며, 택일은 둘 중 하나를 끝내면 둘 다 완료로 셉니다. 첫 두 주(2시간×10회)와 1단계 자료·순서, v4 필수 카드 10개와 [v4 적용 설계](CURRICULUM_V4_APPLY.md)의 판정 기준은 그대로입니다.
 
-> 단계 순서·영상·자료의 정본은 [앱의 학습 로드맵 소스](../src/learning-roadmap.mjs)와 [Glorious Purpose 커리큘럼 v5 정본](https://github.com/hyperdrivebeep/glorious-purpose/blob/d7fa2eaab7dd961ea61887e10e35e2fa5ac11056/PROJECT_WIKI/10_RESEARCH/CURRICULUM_V5.md)(R-031, DEC-026)입니다. 앱 정본 핀: `d7fa2eaab7dd961ea61887e10e35e2fa5ac11056` (확인 기록 2026-12-13). 8단계 프로젝트 기록 7개의 링크는 계속 `a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4`를 가리킵니다. 아래 표는 로드맵 소스에서 옮긴 것이며, 이 문서는 학습 기록이나 개인 완료 상태를 담지 않습니다.
+> 단계 순서·영상·자료의 정본은 [앱의 학습 로드맵 소스](../src/learning-roadmap.mjs)와 [Glorious Purpose 커리큘럼 v5 정본](https://github.com/hyperdrivebeep/glorious-purpose/blob/363f5b1165b6b02aa11666365c07db9f9040ab1c/PROJECT_WIKI/10_RESEARCH/CURRICULUM_V5.md)(R-031, DEC-026)입니다. 앱 정본 핀: `363f5b1165b6b02aa11666365c07db9f9040ab1c` (확인 기록 2026-12-13). 8단계 프로젝트 기록 7개의 링크는 계속 `a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4`를 가리킵니다. 아래 표는 로드맵 소스에서 옮긴 것이며, 이 문서는 학습 기록이나 개인 완료 상태를 담지 않습니다.
 
 ## 이 순서로 배우는 이유
 
@@ -24,7 +24,7 @@
 
 - 기존 자료 227개: 강의·영상 157개(같은 Stanford 강의의 서로 다른 구간은 별도 학습 항목으로 셈), 읽기 69개, 연습 과제 1개
 - 버전 5 추가 자료 108개: 영상 73개, 읽기 31개, 앱 안 손계산 과제 4개
-- 등급: 핵심 219개, 권장 55개, 선택 61개(그중 택일 9개)
+- 등급: 핵심 206개, 권장 55개, 선택 74개(그중 택일 9개)
 - 합계 335개
 
 ## 0. 큰 그림: 3Blue1Brown으로 전체 틀 · 1–12주(1·2단계와 병행, 주 1.5–2시간)
@@ -56,25 +56,25 @@
 | 영상 | 핵심 | Matrix multiplication as composition \| Chapter 4, Essence of linear algebra | 행렬곱을 변환의 합성으로 읽고 shape 규칙을 확인한다. | [열기](https://www.youtube.com/watch?v=XkY2DOUCWMU) |
 | 영상 | 핵심 | The determinant \| Chapter 6, Essence of linear algebra | 행렬식을 넓이 배율로 이해한다(알아만 두기). | [열기](https://www.youtube.com/watch?v=Ip3X9LOh2dk) |
 | 영상 | 핵심 | Inverse matrices, column space and null space \| Chapter 7, Essence of linear algebra | 역행렬과 랭크, 되돌릴 수 없는 변환을 구분한다. | [열기](https://www.youtube.com/watch?v=uQhTuRlWMxw) |
-| 영상 | 권장 · 새 | Nonsquare matrices as transformations between dimensions / Chapter 8, Essence of linear algebra | 차원이 바뀌는 행렬 = 층마다 크기가 바뀌는 신경망 가중치. | [열기](https://www.youtube.com/watch?v=v8VSDg_WQlA) |
+| 영상 | 권장 · 새 | Nonsquare matrices as transformations between dimensions \| Chapter 8, Essence of linear algebra | 차원이 바뀌는 행렬 = 층마다 크기가 바뀌는 신경망 가중치. | [열기](https://www.youtube.com/watch?v=v8VSDg_WQlA) |
 | 영상 | 핵심 | Dot products and duality \| Chapter 9, Essence of linear algebra | 내적과 쌍대성을 그림으로 본다. 손계산은 2B단계 손계산 과제에서 한다. | [열기](https://www.youtube.com/watch?v=LyGKycYT2v0) |
-| 영상 | 권장 · 새 | Change of basis / Chapter 13, Essence of linear algebra | 기저를 바꾸면 같은 벡터의 좌표가 달라진다. 7단계 E05(회전·표현 바꾸기)의 선수. | [열기](https://www.youtube.com/watch?v=P2LTAUO1TdA) |
+| 영상 | 권장 · 새 | Change of basis \| Chapter 13, Essence of linear algebra | 기저를 바꾸면 같은 벡터의 좌표가 달라진다. 7단계 E05(회전·표현 바꾸기)의 선수. | [열기](https://www.youtube.com/watch?v=P2LTAUO1TdA) |
 | 영상 | 핵심 | Eigenvectors and eigenvalues \| Chapter 14, Essence of linear algebra | 고유벡터를 방향이 안 바뀌는 벡터로 설명한다. | [열기](https://www.youtube.com/watch?v=PFDu9oVAE-g) |
 | 영상 | 권장 · 새 | But what is a convolution? | 합성곱. CNN의 핵심 연산이자 확률변수의 합. | [열기](https://www.youtube.com/watch?v=KuXjwB4LzSA) |
 | 영상 | 핵심 | Transformers, the tech behind LLMs \| Deep Learning Chapter 5 | Transformer의 전체 흐름(임베딩→Attention→MLP)을 본다. | [열기](https://www.youtube.com/watch?v=wjZofJX0v4M) |
 | 영상 | 핵심 | Attention in transformers, step-by-step \| Deep Learning Chapter 6 | Q·K·V Attention과 √d 스케일을 그림으로 본다. 손계산은 5C단계 손계산 과제에서 한다. | [열기](https://www.youtube.com/watch?v=eMlx5fFNoYc) |
-| 영상 | 권장 · 새 | How might LLMs store facts / Deep Learning Chapter 7 | MLP 층에 사실이 저장되는 방식의 가설적 그림. 5C에서 다시 쓴다. | [열기](https://www.youtube.com/watch?v=9-Jl0dxWQs8) |
+| 영상 | 권장 · 새 | How might LLMs store facts \| Deep Learning Chapter 7 | MLP 층에 사실이 저장되는 방식의 가설적 그림. 5C에서 다시 쓴다. | [열기](https://www.youtube.com/watch?v=9-Jl0dxWQs8) |
 | 영상 | 핵심 | Bayes theorem, the geometry of changing beliefs | 베이즈 갱신을 넓이 그림으로 본다. 손계산은 2단계 손계산 과제에서 한다. | [열기](https://www.youtube.com/watch?v=HZGCoVF3YvM) |
-| 영상 | 권장 · 새 | Binomial distributions / Probabilities of probabilities, part 1 | 확률에 대한 확률 1부(이항분포). Think Bayes 4장 비율 추정과 짝. | [열기](https://www.youtube.com/watch?v=8idr1WZ1A7Q) |
-| 영상 | 권장 · 새 | Why “probability of 0” does not mean “impossible” / Probabilities of probabilities, part 2 | 확률 0은 불가능이 아니다: 확률 밀도. 우도의 선수. | [열기](https://www.youtube.com/watch?v=ZA4JkHKZM50) |
+| 영상 | 권장 · 새 | Binomial distributions \| Probabilities of probabilities, part 1 | 확률에 대한 확률 1부(이항분포). Think Bayes 4장 비율 추정과 짝. | [열기](https://www.youtube.com/watch?v=8idr1WZ1A7Q) |
+| 영상 | 권장 · 새 | Why “probability of 0” does not mean “impossible” \| Probabilities of probabilities, part 2 | 확률 0은 불가능이 아니다: 확률 밀도. 우도의 선수. | [열기](https://www.youtube.com/watch?v=ZA4JkHKZM50) |
 | 영상 | 권장 · 새 | The medical test paradox, and redesigning Bayes' rule | 베이즈 규칙을 오즈와 베이즈 인수로 다시 쓴다. 5D 모델 비교(베이즈 요인)의 직관. | [열기](https://www.youtube.com/watch?v=lG4VkPoG3ko) |
 | 영상 | 핵심 | But what is the Central Limit Theorem? | 평균의 오차가 1/√n로 줄어드는 이유를 설명한다. | [열기](https://www.youtube.com/watch?v=zeJD6dqJ5lo) |
 | 영상 | 핵심 | Why π is in the normal distribution (beyond integral tricks) | 정규분포의 모양과 분산의 의미를 정리한다. | [열기](https://www.youtube.com/watch?v=cy8r7WSuT1I) |
 | 영상 | 핵심 | Solving Wordle using information theory | 정보량으로 다음 질문(측정)을 고르는 법을 본다. | [열기](https://www.youtube.com/watch?v=v68zYyaEmEA) |
-| 영상 | 권장 · 새 | How to invent entropy / Compression is Intelligence, part 1 | 엔트로피를 압축에서 발명해 본다. 정보량·로그의 의미. | [열기](https://www.youtube.com/watch?v=l6DKRf-fAAM) |
-| 영상 | 권장 · 새 | Cross-entropy: Compression ratios as loss functions / Compression is Intelligence, part 2 | 교차 엔트로피 = 압축률. 분류 손실 함수가 왜 그 모양인지. | [열기](https://www.youtube.com/watch?v=GlYgs6v2YfU) |
-| 영상 | 권장 · 새 | This algorithm changed how I think about compression / Compression is Intelligence, part 3 | 압축 알고리즘과 설명 길이(MDL)의 생각. '짧은 설명이 좋은 모델'. | [열기](https://www.youtube.com/watch?v=qbsb9DpdZ6s) |
-| 영상 | 권장 · 새 | This pattern breaks, but for a good reason / Moser's circle problem | 첫 다섯 경우가 같다가 갈라지는 두 규칙. 적은 관측으로 법칙을 확정하는 위험(식별). | [열기](https://www.youtube.com/watch?v=YtkIWDE36qU) |
+| 영상 | 권장 · 새 | How to invent entropy \| Compression is Intelligence, part 1 | 엔트로피를 압축에서 발명해 본다. 정보량·로그의 의미. | [열기](https://www.youtube.com/watch?v=l6DKRf-fAAM) |
+| 영상 | 권장 · 새 | Cross-entropy: Compression ratios as loss functions \| Compression is Intelligence, part 2 | 교차 엔트로피 = 압축률. 분류 손실 함수가 왜 그 모양인지. | [열기](https://www.youtube.com/watch?v=GlYgs6v2YfU) |
+| 영상 | 권장 · 새 | This algorithm changed how I think about compression \| Compression is Intelligence, part 3 | 압축 알고리즘과 설명 길이(MDL)의 생각. '짧은 설명이 좋은 모델'. | [열기](https://www.youtube.com/watch?v=qbsb9DpdZ6s) |
+| 영상 | 권장 · 새 | This pattern breaks, but for a good reason \| Moser's circle problem | 첫 다섯 경우가 같다가 갈라지는 두 규칙. 적은 관측으로 법칙을 확정하는 위험(식별). | [열기](https://www.youtube.com/watch?v=YtkIWDE36qU) |
 
 ## 1. Python과 자료 생성 · 1–5주
 
@@ -105,7 +105,7 @@
 | 영상 | 핵심 | MIT 13. Exceptions and Assertions | 잘못된 입력과 계산할 수 없는 평균을 명시한다. | [열기](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-13-version-2_mp4/) |
 | 영상 | 핵심 | MIT 14. Dictionaries | 원본·선택 규칙·결과를 구분해 저장한다. | [열기](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-14-multi_mp4/) |
 | 실습 | 핵심 | MIT Finger Exercises | 본 강의 번호에 해당하는 연습을 풀고 원래 답·도움·수정 이유를 남긴다. | [열기](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/pages/finger-exercises/) |
-| 영상 | 핵심 | Stanford CS229 — Building LLMs (Yann Dubois) (0:00–8:00) | 선택 오리엔테이션 최대 8분. 현재 URL 접근 미확인으로 외부 링크만 제공. 어려우면 생략하고 MIT 1부터 시작한다. | [열기](https://www.youtube.com/watch?v=9vM4p9NN0Ts&t=0s) |
+| 영상 | 선택 | Stanford CS229 — Building LLMs (Yann Dubois) (0:00–8:00) | 선택 오리엔테이션 최대 8분. 현재 URL 접근 미확인으로 외부 링크만 제공. 어려우면 생략하고 MIT 1부터 시작한다. | [열기](https://www.youtube.com/watch?v=9vM4p9NN0Ts&t=0s) |
 
 ## 2. 수학·표본·베이즈 · 6–9주
 
@@ -123,7 +123,7 @@
 |---|---|---|---|---|
 | 영상 | 핵심 | Sigma notation for sums \| Sequences, series and induction \| Precalculus \| Khan Academy | 개념: 시그마(Σ). Σ 기호를 풀어 쓰고 1부터 5까지의 합을 손으로 계산한다. | [열기](https://www.youtube.com/watch?v=5jwXThH6fg4) |
 | 영상 | 핵심 | Logarithms \| Logarithms \| Algebra II \| Khan Academy | 로그가 곱을 합으로 바꾸는 것을 손계산한다. | [열기](https://www.youtube.com/watch?v=Z5myJ8dg_rM) |
-| 영상 | 권장 · 새 | Logarithm Fundamentals / Ep. 6 Lockdown live math | 로그 기초(라이브 강의). 로그우도·교차 엔트로피 계산의 바탕. | [열기](https://www.youtube.com/watch?v=cEvgcoyZvB4) |
+| 영상 | 권장 · 새 | Logarithm Fundamentals \| Ep. 6 Lockdown live math | 로그 기초(라이브 강의). 로그우도·교차 엔트로피 계산의 바탕. | [열기](https://www.youtube.com/watch?v=cEvgcoyZvB4) |
 | 실습 | 핵심 · 새 | 손계산: 도함수·연쇄법칙·베이즈 갱신 | 0단계의 미적분 1–4장과 베이즈 영상(video-WUvTyaaNkzM, video-9vKqVkMQHKk, video-S0_qX4VJhMQ, video-YG15m2VwSjA, video-HZGCoVF3YvM)을 아직 안 봤다면 먼저 본다. 그 뒤 도함수·연쇄법칙과 두 가설의 사후확률을 손으로 계산한다. | 앱 안 과제 |
 | 읽기 | 핵심 | Think Bayes 1. Probability | 외부 교재. 작은 수로 계산한 뒤 코드로 확인하고 가정과 선택 규칙을 적는다. | [열기](https://allendowney.github.io/ThinkBayes2/chap01.html) |
 | 읽기 | 핵심 | Think Bayes 2. Bayes’s Theorem | 외부 교재. 작은 수로 계산한 뒤 코드로 확인하고 가정과 선택 규칙을 적는다. | [열기](https://allendowney.github.io/ThinkBayes2/chap02.html) |
@@ -147,7 +147,7 @@
 | 영상 | 핵심 | What's so special about Euler's number e? \| Chapter 5, Essence of calculus | eˣ가 자기 자신의 도함수인 이유를 설명한다. | [열기](https://www.youtube.com/watch?v=m2MIpDrF7Es) |
 | 영상 | 핵심 | Limits, L'Hôpital's rule, and epsilon delta definitions \| Chapter 7, Essence of calculus | 극한은 직관만 잡고 엄밀 정의는 넘어가도 된다. | [열기](https://www.youtube.com/watch?v=kfF40MiS7zA) |
 | 영상 | 핵심 | Integration and the fundamental theorem of calculus \| Chapter 8, Essence of calculus | 적분을 넓이·누적으로 읽고 기댓값과 연결한다. | [열기](https://www.youtube.com/watch?v=rfG8ce4nNh0) |
-| 영상 | 권장 · 새 | Higher order derivatives / Chapter 10, Essence of calculus | 이계도함수를 휘어짐으로 본다. 헤시안·곡률(학습률 상한, BIC 근사)의 직관. | [열기](https://www.youtube.com/watch?v=BLkz5LGWihw) |
+| 영상 | 권장 · 새 | Higher order derivatives \| Chapter 10, Essence of calculus | 이계도함수를 휘어짐으로 본다. 헤시안·곡률(학습률 상한, BIC 근사)의 직관. | [열기](https://www.youtube.com/watch?v=BLkz5LGWihw) |
 | 영상 | 핵심 | Taylor series \| Chapter 11, Essence of calculus | 한 점 근처를 직선·곡선으로 근사하고 경사하강법과 연결한다. | [열기](https://www.youtube.com/watch?v=3d6DsjIBzJ4) |
 | 영상 | 핵심 | Partial derivatives, introduction | 다른 입력을 고정하고 하나만 움직이는 편미분을 계산한다. | [열기](https://www.youtube.com/watch?v=AXqhWeUEtQU) |
 | 영상 | 핵심 | Gradient | 편미분을 모은 기울기 벡터를 만들고 고교 "기울기"와 구분한다. | [열기](https://www.youtube.com/watch?v=tIpKfDc295M) |
@@ -163,13 +163,13 @@
 | 영상 | 핵심 | Maximum Likelihood, clearly explained!!! | 최대우도로 평균을 추정하고 제곱오차와 연결한다. | [열기](https://www.youtube.com/watch?v=XepXtl9YKwc) |
 | 영상 | 핵심 | Covariance, Clearly Explained!!! | 공분산 부호의 뜻을 작은 표로 계산한다. | [열기](https://www.youtube.com/watch?v=qtaqvPAeEJY) |
 | 영상 | 핵심 | Entropy (for data science) Clearly Explained!!! | 엔트로피를 평균 놀람으로 계산한다. | [열기](https://www.youtube.com/watch?v=YtebGVx-Fxw) |
-| 영상 | 선택 · 새 | Convolutions / Why X+Y in probability is a beautiful mess | 확률변수의 합과 합성곱. | [열기](https://www.youtube.com/watch?v=IaSGqQa5O-M) |
+| 영상 | 선택 · 새 | Convolutions \| Why X+Y in probability is a beautiful mess | 확률변수의 합과 합성곱. | [열기](https://www.youtube.com/watch?v=IaSGqQa5O-M) |
 | 영상 | 선택 · 새 | A pretty reason why Gaussian + Gaussian = Gaussian | 가우스+가우스=가우스. 오차가 더해질 때. | [열기](https://www.youtube.com/watch?v=d_qvLDhkg00) |
 | 읽기 | 핵심 | d2l 22.4 — Multivariable Calculus | 외부 교재. 기울기·야코비안·헤시안의 정의를 작은 예로 확인한다. | [열기](https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/multivariable-calculus.html) |
 | 읽기 | 핵심 | d2l 22.11 — Information Theory | 외부 교재. 엔트로피·교차 엔트로피·KL을 같은 예로 계산한다. | [열기](https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/information-theory.html) |
 | 읽기 | 핵심 | Mathematics for Machine Learning (교재) | 외부 교재. 막히는 개념의 장(선형대수 2–4장, 미적분 5장, 확률 6장)만 찾아 읽는다. | [열기](https://mml-book.github.io/) |
-| 영상 | 핵심 | StatQuest: Principal Component Analysis (PCA), Step-by-Step | 선택: 주성분분석을 단계별로 따라간다. | [열기](https://www.youtube.com/watch?v=FgakZw6K1QQ) |
-| 영상 | 핵심 | Singular Value Decomposition (SVD): Overview | 선택: 특이값 분해의 그림을 잡는다. | [열기](https://www.youtube.com/watch?v=gXbThCXjZFM) |
+| 영상 | 선택 | StatQuest: Principal Component Analysis (PCA), Step-by-Step | 선택: 주성분분석을 단계별로 따라간다. | [열기](https://www.youtube.com/watch?v=FgakZw6K1QQ) |
+| 영상 | 선택 | Singular Value Decomposition (SVD): Overview | 선택: 특이값 분해의 그림을 잡는다. | [열기](https://www.youtube.com/watch?v=gXbThCXjZFM) |
 
 ## 3. ML과 검증 · 14–17주
 
@@ -223,7 +223,7 @@
 | 영상 | 핵심 | Machine Learning Lecture 16 "Empirical Risk Minimization" -Cornell CS4780 SP17 | 개념: 경험적 위험 최소화. 손실의 평균을 줄이는 학습이 경험적 위험 최소화임을 정리한다. | [열기](https://www.youtube.com/watch?v=AkmPv2WEsHw) |
 | 영상 | 핵심 | Hypothesis Testing and The Null Hypothesis, Clearly Explained!!! | 귀무가설과 검정의 논리를 설명한다. | [열기](https://www.youtube.com/watch?v=0oc49DyA3hU) |
 | 영상 | 핵심 | p-values: What they are and how to interpret them | p값이 말하는 것과 말하지 않는 것을 구분한다. | [열기](https://www.youtube.com/watch?v=vemZtEM63GY) |
-| 영상 | 선택 · 새 | Pearson's chi square test (goodness of fit) / Probability and Statistics / Khan Academy | 카이제곱 적합도의 가장 단순한 형태(범주형 빈도, 한국어 자막). 연속 공식의 판정은 다음 Brunton·Hogg 자료로 넘어간다. | [열기](https://www.youtube.com/watch?v=2QeDRsxSF9M) |
+| 영상 | 선택 · 새 | Pearson's chi square test (goodness of fit) \| Probability and Statistics \| Khan Academy | 카이제곱 적합도의 가장 단순한 형태(범주형 빈도, 한국어 자막). 연속 공식의 판정은 다음 Brunton·Hogg 자료로 넘어간다. | [열기](https://www.youtube.com/watch?v=2QeDRsxSF9M) |
 | 영상 | 권장 · 새 | The Chi Squared Distribution: The Square of the Normal Distribution | 카이제곱 분포(정규분포의 제곱). 잔차 제곱합/σ²가 왜 χ²(n−k)를 따르는지 — EXP-083 경보의 검정. | [열기](https://www.youtube.com/watch?v=h9j849vAsAA) |
 | 영상 | 권장 · 새 | 6. Monte Carlo Simulation | MIT 6.0002 몬테카를로 시뮬레이션. 영가설 세계를 모의실험해 오경보율을 맞추는 보정의 바탕. | [열기](https://www.youtube.com/watch?v=OgO1gpXSUzU) |
 | 읽기 | 권장 · 새 | Hogg·Bovy·Lang 2010 Data analysis recipes: Fitting a model to data | Hogg 외 'Data analysis recipes: Fitting a model to data'. 알려진 잡음에서 모형 맞추기와 χ² 판정. | [열기](https://arxiv.org/abs/1008.4686) |
@@ -240,7 +240,7 @@
 | 읽기 | 핵심 | Google Deep Learning Tuning Playbook | 외부 가이드. 하이퍼파라미터를 바꾸는 순서와 공정한 비교 절차를 읽는다. | [열기](https://github.com/google-research/tuning_playbook) |
 | 영상 | 핵심 | Lecture 6: Version Control (git) (2020) | 개념: 실험 추적·git·pytest·타입 힌트. 실험 코드를 git으로 기록하고 되돌리는 법을 배운다. | [열기](https://www.youtube.com/watch?v=2sjqTHE0zok) |
 | 영상 | 핵심 | Please Learn How To Write Tests in Python… • Pytest Tutorial | 개념: 실험 추적·git·pytest·타입 힌트. pytest로 작은 함수의 경계값 테스트를 쓴다. | [열기](https://www.youtube.com/watch?v=EgpLj86ZHFQ) |
-| 영상 | 핵심 | Python Tutorial: Type Hints - From Basic Annotations to Advanced Generics | 개념: 실험 추적·git·pytest·타입 힌트. 선택: 타입 힌트로 함수의 입력·출력을 적는다. | [열기](https://www.youtube.com/watch?v=RwH2UzC2rIo) |
+| 영상 | 선택 | Python Tutorial: Type Hints - From Basic Annotations to Advanced Generics | 개념: 실험 추적·git·pytest·타입 힌트. 선택: 타입 힌트로 함수의 입력·출력을 적는다. | [열기](https://www.youtube.com/watch?v=RwH2UzC2rIo) |
 
 ## 4. 인과·정보·불확실성 · 22–25주
 
@@ -283,7 +283,7 @@
 | 영상 | 핵심 | MIT 18. More Python Class Methods | micrograd 선수: 메서드를 수정하고 결과를 독립적으로 예상한다. | [열기](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-18-multi-version-2_mp4/) |
 | 읽기 | 핵심 | Python Tutorial 12 — Virtual Environments and Packages | 공식 문서. 프로젝트별 가상환경을 만든다. | [열기](https://docs.python.org/3/tutorial/venv.html) |
 | 영상 | 선택·택일 | Python Tutorial: VENV (Windows) - How to Use Virtual Environments with the Built-In venv Module | 택일(짝: 「Python Tutorial 12 — Virtual Environments and Packages」, 하나를 끝내면 둘 다 완료). 개념: 가상환경·uv·PyTorch CUDA 설치. Windows에서 venv 가상환경을 만들고 켜고 끈다. | [열기](https://www.youtube.com/watch?v=APOPm01BVrk) |
-| 영상 | 핵심 | Python Tutorial: UV - A Faster, All-in-One Package Manager to Replace Pip and Venv | 개념: 가상환경·uv·PyTorch CUDA 설치. 선택: uv로 같은 일을 더 빠르게 한다. | [열기](https://www.youtube.com/watch?v=AMdG7IjgSPM) |
+| 영상 | 선택 | Python Tutorial: UV - A Faster, All-in-One Package Manager to Replace Pip and Venv | 개념: 가상환경·uv·PyTorch CUDA 설치. 선택: uv로 같은 일을 더 빠르게 한다. | [열기](https://www.youtube.com/watch?v=AMdG7IjgSPM) |
 | 읽기 | 핵심 | PyTorch — Get Started (설치 선택기) | 공식 문서. GPU용(CUDA) 빌드를 고르고 torch.cuda.is_available()을 확인한다. | [열기](https://pytorch.org/get-started/locally/) |
 | 읽기 | 핵심 | PyTorch — Tensors | 선수 연결 4시간. 2×3과 3×2 행렬곱의 shape와 원소를 설명한다. | [열기](https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html) |
 | 영상 | 핵심 | The spelled-out intro to neural networks and backpropagation: building micrograd | 선수 확인 후 스칼라 역전파를 수정한다. 전체 재귀 엔진 구현은 별도 보충이다. | [열기](https://www.youtube.com/watch?v=VMj-3S1tku0) |
@@ -365,7 +365,7 @@
 | 영상 | 핵심 | Let's build GPT: from scratch, in code, spelled out. | 작은 GPT를 따라 만들며 마스크·잔차·층 정규화를 확인한다. | [열기](https://www.youtube.com/watch?v=kCc8FmEb1nY) |
 | 영상 | 선택 · 새 | Let's reproduce GPT-2 (124M) | 보는 구간 13:47부터 1절. Karpathy GPT-2(124M) 재현. 1절(13:47부터)만 봐도 충분, 속도 최적화 이후는 더 선택. | [열기](https://www.youtube.com/watch?v=l8pRSuU81PU) |
 | 읽기 | 핵심 | Xiong 외 — On Layer Normalization in the Transformer Architecture | 외부 논문. 층 정규화 위치와 워밍업의 관계를 읽는다. | [열기](https://arxiv.org/abs/2002.04745) |
-| 영상 | 권장 · 새 | Variational Inference / Evidence Lower Bound (ELBO) / Intuition & Visualization | 변분추론과 ELBO. Neural Process·VAE 논문 전에. | [열기](https://www.youtube.com/watch?v=HxQ94L8n0vU) |
+| 영상 | 권장 · 새 | Variational Inference \| Evidence Lower Bound (ELBO) \| Intuition & Visualization | 변분추론과 ELBO. Neural Process·VAE 논문 전에. | [열기](https://www.youtube.com/watch?v=HxQ94L8n0vU) |
 | 영상 | 핵심 | Marta Garnelo - Meta-Learning and Neural Processes | 개념: 메타학습·상각 추론·PFN·맥락 내 학습, 가우스 과정 → NP → ANP → CNP·TNP·Set Transformer. Neural Process 저자 강연. 메타학습에서 GP→NP→ANP로 이어지는 흐름을 본다. | [열기](https://www.youtube.com/watch?v=q-4lo5luKgc) |
 | 읽기 | 핵심 | Garnelo 외 — Neural Processes | 외부 논문. 측정 묶음을 받아 함수 분포를 내는 모델을 이해한다. | [열기](https://arxiv.org/abs/1807.01622) |
 | 읽기 | 핵심 | Kim 외 — Attentive Neural Processes | 외부 논문. 평균 병목을 Attention으로 푼 이유를 우리 기록과 비교한다. | [열기](https://arxiv.org/abs/1901.05761) |
@@ -374,20 +374,20 @@
 | 읽기 | 핵심 | Lilian Weng — Meta-Learning: Learning to Learn Fast | 외부 글. 시험 때 가중치는 고정이고 맥락만 바뀌는 학습을 정리한다. | [열기](https://lilianweng.github.io/posts/2018-11-30-meta-learning/) |
 | 영상 | 핵심 | Perceiver: General Perception with Iterative Attention (Google DeepMind Research Paper Explained) | 개념: 학습되는 사전 토큰. 학습되는 잠재 토큰(latent array)이 입력을 읽는 구조를 본다. 우리 모델의 학습되는 사전 토큰과 비교한다. | [열기](https://www.youtube.com/watch?v=P_xeshTnPZg) |
 | 영상 | 핵심 | [1hr Talk] Intro to Large Language Models | 개념: 학습은 가중치를 바꾸고 추론은 안 바꿈, 알아만 두기: GNN, MoE, 확산 모델, NAS, 토큰화·사전학습·RLHF, 스케일링 법칙. 학습(가중치 변경)과 추론(가중치 고정)의 차이, 토큰화·사전학습·RLHF의 큰 그림을 본다. | [열기](https://www.youtube.com/watch?v=zjkBMFhNj_g) |
-| 영상 | 핵심 | AI can't cross this line and we don't know why. | 개념: 스케일링 법칙. 알아만 두기. 스케일링 법칙 곡선이 무엇을 말하고 무엇을 말하지 않는지 본다. | [열기](https://www.youtube.com/watch?v=5eqRuVp65eY) |
-| 읽기 | 핵심 | Kaplan 외 — Scaling Laws for Neural Language Models | 알아만 두기. 언어 모델의 결과이며 우리 규모에 숫자로 옮기지 않는다. | [열기](https://arxiv.org/abs/2001.08361) |
-| 읽기 | 핵심 | Hoffmann 외 — Training Compute-Optimal LLMs (Chinchilla) | 알아만 두기. Kaplan과 무엇이 다른지만 적는다. | [열기](https://arxiv.org/abs/2203.15556) |
-| 영상 | 핵심 | Variational Autoencoders | 개념: VAE·ELBO·재매개변수화. 선택. VAE·ELBO·재매개변수화를 그림으로 본다. | [열기](https://www.youtube.com/watch?v=9zKuYvjFFS8) |
-| 읽기 | 핵심 | Lilian Weng — From Autoencoder to Beta-VAE | 선택. 잠재 변수와 ELBO를 알아만 둔다. | [열기](https://lilianweng.github.io/posts/2018-08-12-vae/) |
-| 영상 | 핵심 | Building makemore Part 5: Building a WaveNet | 선택: 계층 구조(합성곱 계열) 설계를 본다. | [열기](https://www.youtube.com/watch?v=t3YJ5hKiMQ0) |
-| 영상 | 핵심 | A Visual Guide to Mixture of Experts (MoE) in LLMs | 개념: 알아만 두기: GNN, MoE, 확산 모델, NAS, 토큰화·사전학습·RLHF, 스케일링 법칙. 알아만 두기. MoE의 라우팅을 그림으로 본다. | [열기](https://www.youtube.com/watch?v=sOPDGQjFcuM) |
-| 영상 | 핵심 | But how do AI images and videos actually work? \| Guest video by Welch Labs | 개념: 알아만 두기: GNN, MoE, 확산 모델, NAS, 토큰화·사전학습·RLHF, 스케일링 법칙. 알아만 두기. 확산 모델이 잡음을 지우며 이미지를 만드는 원리를 본다. | [열기](https://www.youtube.com/watch?v=iv-5mZ_9CPY) |
+| 영상 | 선택 | AI can't cross this line and we don't know why. | 개념: 스케일링 법칙. 알아만 두기. 스케일링 법칙 곡선이 무엇을 말하고 무엇을 말하지 않는지 본다. | [열기](https://www.youtube.com/watch?v=5eqRuVp65eY) |
+| 읽기 | 선택 | Kaplan 외 — Scaling Laws for Neural Language Models | 알아만 두기. 언어 모델의 결과이며 우리 규모에 숫자로 옮기지 않는다. | [열기](https://arxiv.org/abs/2001.08361) |
+| 읽기 | 선택 | Hoffmann 외 — Training Compute-Optimal LLMs (Chinchilla) | 알아만 두기. Kaplan과 무엇이 다른지만 적는다. | [열기](https://arxiv.org/abs/2203.15556) |
+| 영상 | 선택 | Variational Autoencoders | 개념: VAE·ELBO·재매개변수화. 선택. VAE·ELBO·재매개변수화를 그림으로 본다. | [열기](https://www.youtube.com/watch?v=9zKuYvjFFS8) |
+| 읽기 | 선택 | Lilian Weng — From Autoencoder to Beta-VAE | 선택. 잠재 변수와 ELBO를 알아만 둔다. | [열기](https://lilianweng.github.io/posts/2018-08-12-vae/) |
+| 영상 | 선택 | Building makemore Part 5: Building a WaveNet | 선택: 계층 구조(합성곱 계열) 설계를 본다. | [열기](https://www.youtube.com/watch?v=t3YJ5hKiMQ0) |
+| 영상 | 선택 | A Visual Guide to Mixture of Experts (MoE) in LLMs | 개념: 알아만 두기: GNN, MoE, 확산 모델, NAS, 토큰화·사전학습·RLHF, 스케일링 법칙. 알아만 두기. MoE의 라우팅을 그림으로 본다. | [열기](https://www.youtube.com/watch?v=sOPDGQjFcuM) |
+| 영상 | 선택 | But how do AI images and videos actually work? \| Guest video by Welch Labs | 개념: 알아만 두기: GNN, MoE, 확산 모델, NAS, 토큰화·사전학습·RLHF, 스케일링 법칙. 알아만 두기. 확산 모델이 잡음을 지우며 이미지를 만드는 원리를 본다. | [열기](https://www.youtube.com/watch?v=iv-5mZ_9CPY) |
 | 영상 | 선택 · 새 | But what is the Fourier Transform?  A visual introduction. | 푸리에 변환. Transformer 위치 인코딩의 사인파와 연결. | [열기](https://www.youtube.com/watch?v=spUNpyF58BY) |
-| 영상 | 선택 · 새 | Convolutions in Image Processing / Week 1, lecture 6 / MIT 18.S191 Fall 2020 | MIT 18.S191(3B1B 제작자 강의): 이미지 처리의 합성곱. | [열기](https://www.youtube.com/watch?v=8rrHTtUzyZA) |
+| 영상 | 선택 · 새 | Convolutions in Image Processing \| Week 1, lecture 6 \| MIT 18.S191 Fall 2020 | MIT 18.S191(3B1B 제작자 강의): 이미지 처리의 합성곱. | [열기](https://www.youtube.com/watch?v=8rrHTtUzyZA) |
 | 영상 | 선택 · 새 | The Dark Matter of AI [Mechanistic Interpretability] | 기계적 해석 가능성 입문(Welch Labs). | [열기](https://www.youtube.com/watch?v=UGO_Ehywuxc) |
-| 영상 | 권장 · 새 | LLM Agents MOOC / UC Berkeley CS294-196 Fall 2024 / LLM Agents: History & Overview by Shunyu Yao | 버클리 CS294-196 LLM 에이전트 역사와 개관(ReAct 저자 Shunyu Yao): ReAct, 탐색, 장기 기억, 언어 강화학습. | [열기](https://www.youtube.com/watch?v=RM6ZArd2nVc) |
+| 영상 | 권장 · 새 | LLM Agents MOOC \| UC Berkeley CS294-196 Fall 2024 \| LLM Agents: History & Overview by Shunyu Yao | 버클리 CS294-196 LLM 에이전트 역사와 개관(ReAct 저자 Shunyu Yao): ReAct, 탐색, 장기 기억, 언어 강화학습. | [열기](https://www.youtube.com/watch?v=RM6ZArd2nVc) |
 | 읽기 | 선택 · 새 | Yao 외 2023 ReAct (arXiv 2210.03629) | ReAct 논문. 그림 1과 방법 절만. | [열기](https://arxiv.org/abs/2210.03629) |
-| 영상 | 선택 · 새 | Intuition behind Mamba and State Space Models / Enhancing LLMs! | Mamba와 상태공간 모델의 직관(알아만 두기). | [열기](https://www.youtube.com/watch?v=BDTVVlUU1Ck) |
+| 영상 | 선택 · 새 | Intuition behind Mamba and State Space Models \| Enhancing LLMs! | Mamba와 상태공간 모델의 직관(알아만 두기). | [열기](https://www.youtube.com/watch?v=BDTVVlUU1Ck) |
 
 ## 5D. 불확실성·모델 비교·실험 설계 · 38–41주
 
@@ -420,7 +420,7 @@
 | 영상 | 핵심 | Model misspecification explained in 3 minutes | 개념: 후보 중 정답이 없을 때(오지정 모델). 후보 모델이 모두 틀렸을 때(오지정) 추정이 무엇을 뜻하는지 본다. | [열기](https://www.youtube.com/watch?v=0KPsTDyf9DY) |
 | 영상 | 권장 · 새 | Statistical Rethinking 2023 - 07 - Fitting Over & Under | 보는 구간 0:00–9:00, 36:46–47:30. Statistical Rethinking 2023 7강. 0:00–9:00(같은 예측, 다른 구조)과 36:46–47:30(예측 점수는 교란 모형을 고른다)만 본다. | [열기](https://www.youtube.com/watch?v=1VgYIsANQck) |
 | 영상 | 핵심 | Ruth Baker: What Is Parameter Identifiability, Why Do We Need Identifiable...(October 16, 2025) | 개념: 식별 가능성. 데이터가 매개변수를 하나로 정할 수 없을 때(식별 불가)를 사례로 본다. | [열기](https://www.youtube.com/watch?v=_5is1F9tKTk) |
-| 영상 | 선택 · 새 | Abstract vector spaces / Chapter 16, Essence of linear algebra | 추상 벡터 공간: 함수도 벡터다. 가우스 과정의 선수. | [열기](https://www.youtube.com/watch?v=TgKwz5Ikpc8) |
+| 영상 | 선택 · 새 | Abstract vector spaces \| Chapter 16, Essence of linear algebra | 추상 벡터 공간: 함수도 벡터다. 가우스 과정의 선수. | [열기](https://www.youtube.com/watch?v=TgKwz5Ikpc8) |
 | 영상 | 핵심 | Gaussian Processes : Data Science Concepts | 개념: 가우스 과정. 가우스 과정을 함수 위의 분포로 이해하고 데이터에서 멀수록 분산이 커지는 것을 본다. | [열기](https://www.youtube.com/watch?v=HA-VHNVbvwQ) |
 | 영상 | 핵심 | Design Better Experiments with Expected Information Gain | 개념: 능동 학습·Box-Hill 판별 실험. 기대 정보 이득으로 다음 측정을 고르는 생각을 짧게 본다. | [열기](https://www.youtube.com/watch?v=wm1YSf45KVM) |
 | 영상 | 핵심 | Tom Rainforth - Modern Bayesian Experimental Design \| ML in PL 2024 | 개념: 능동 학습·Box-Hill 판별 실험. 읽기 자료(Rainforth) 저자의 강연. 현대 베이즈 실험설계와 능동 학습을 본다. | [열기](https://www.youtube.com/watch?v=pgS0-xK6tIs) |
@@ -485,7 +485,7 @@
 
 | 종류 | 등급 | 제목 | 이 자료에서 할 일 | 자료 열기 |
 |---|---|---|---|---|
-| 영상 | 권장 · 새 | Why Use Kalman Filters? / Understanding Kalman Filters, Part 1 | 칼만 필터가 왜 필요한가(MATLAB 1편). 상태공간 모형 = 가장 단순한 월드모델. | [열기](https://www.youtube.com/watch?v=mwn8xhgNpFY) |
+| 영상 | 권장 · 새 | Why Use Kalman Filters? \| Understanding Kalman Filters, Part 1 | 칼만 필터가 왜 필요한가(MATLAB 1편). 상태공간 모형 = 가장 단순한 월드모델. | [열기](https://www.youtube.com/watch?v=mwn8xhgNpFY) |
 | 영상 | 권장 · 새 | CS 285: Lecture 11, Part 1 | 모델 기반 강화학습 도입(UC Berkeley CS285). 월드모델 블록의 강의층. | [열기](https://www.youtube.com/watch?v=LkTmiylbHYk) |
 | 영상 | 선택 · 새 | CS 285: Lecture 11, Part 2 | CS285 11강 2부: 모형 불확실성과 모형 착취. 틀린 모형을 믿고 생기는 거짓 발견과 같은 구조. | [열기](https://www.youtube.com/watch?v=pSvjDO1B9WY) |
 | 영상 | 권장 · 새 | Recurrent World Models Facilitate Policy Evolution | 저자 발표: 학습한 월드모델의 '꿈' 안에서 정책을 훈련한다. | [열기](https://www.youtube.com/watch?v=HzA8LRqhujk) |
@@ -536,7 +536,7 @@
 
 | 종류 | 등급 | 제목 | 이 자료에서 할 일 | 자료 열기 |
 |---|---|---|---|---|
-| 영상 | 권장 · 새 | Differential equations, a tourist's guide / DE1 | 미분방정식으로 동역학을 읽는 큰 그림. 7단계 역학·숨은 법칙 세계의 직관. | [열기](https://www.youtube.com/watch?v=p_di4Zn4wz4) |
+| 영상 | 권장 · 새 | Differential equations, a tourist's guide \| DE1 | 미분방정식으로 동역학을 읽는 큰 그림. 7단계 역학·숨은 법칙 세계의 직관. | [열기](https://www.youtube.com/watch?v=p_di4Zn4wz4) |
 | 영상 | 권장 · 새 | Runge-Kutta Integrator Overview:  All Purpose Numerical Integration of Differential Equations | 룽게-쿠타 수치적분 개요. 시뮬레이션 세계의 적분 오차가 법칙처럼 보일 수 있다. | [열기](https://www.youtube.com/watch?v=HOWJp8NV5xU) |
 | 영상 | 핵심 | 0.1 Vectors vs. Scalars | 물리량의 단위·크기·방향을 구분한다. | [열기](https://www.youtube.com/watch?v=5ucfHd8FWKw) |
 | 영상 | 핵심 | 4.1 Newton's First and Second Laws | 관측한 운동과 힘에 대한 가정을 분리한다. | [열기](https://www.youtube.com/watch?v=89SjJv30kGU) |
@@ -558,11 +558,11 @@
 | 읽기 | 선택 · 새 | Iten 외 2020 Discovering Physical Concepts with Neural Networks (SciNet) | Iten 외 2020 SciNet: 신경망으로 물리 변수 찾기. | [열기](https://doi.org/10.1103/PhysRevLett.124.010508) |
 | 읽기 | 선택 · 새 | Chen 외 2022 Automated discovery of fundamental variables hidden in experimental data | Chen 외 2022: 영상에서 숨은 상태 변수 수 찾기. | [열기](https://doi.org/10.1038/s43588-022-00281-6) |
 | 읽기 | 선택 · 새 | Locatello 외 2019 Challenging Common Assumptions in Disentangled Representations | Locatello 외 2019: 가정 없이 분리된 표현을 배울 수 없다는 한계. | [열기](https://arxiv.org/abs/1811.12359) |
-| 영상 | 권장 · 새 | Matej Balog / FunSearch: Mathematical discoveries from program search with large language models | 저자 발표: LLM 제안 + 자동 채점기 반복. 무엇이 판정기인지에 초점을 둔다. | [열기](https://www.youtube.com/watch?v=VJ_meFdGwE8) |
+| 영상 | 권장 · 새 | Matej Balog \| FunSearch: Mathematical discoveries from program search with large language models | 저자 발표: LLM 제안 + 자동 채점기 반복. 무엇이 판정기인지에 초점을 둔다. | [열기](https://www.youtube.com/watch?v=VJ_meFdGwE8) |
 | 읽기 | 선택 · 새 | Romera-Paredes 외 2023 FunSearch (Nature) | FunSearch(Nature 2023). 평가 함수와 진화 루프 그림만. | [열기](https://www.nature.com/articles/s41586-023-06924-6) |
-| 영상 | 권장 · 새 | AlphaEvolve: Using LLMs to solve Scientific and Engineering Challenges / AlphaEvolve explained | AlphaEvolve 9분 해설: 구조, MAP-Elites 보관소, 섬 모형, FunSearch와의 차이. | [열기](https://www.youtube.com/watch?v=Z4uF6cVly8o) |
+| 영상 | 권장 · 새 | AlphaEvolve: Using LLMs to solve Scientific and Engineering Challenges \| AlphaEvolve explained | AlphaEvolve 9분 해설: 구조, MAP-Elites 보관소, 섬 모형, FunSearch와의 차이. | [열기](https://www.youtube.com/watch?v=Z4uF6cVly8o) |
 | 읽기 | 선택 · 새 | Novikov 외 2025 AlphaEvolve (arXiv 2506.13131) | AlphaEvolve. 자동 평가기가 있어야 작동하는 조건을 적는다. | [열기](https://arxiv.org/abs/2506.13131) |
-| 영상 | 선택 · 새 | No Priors Ep. 120 / With Google DeepMind’s Pushmeet Kohli and Matej Balog | 보는 구간 19:42–25:21. AlphaEvolve 저자 대담. 19:42–25:21만: '정밀한 자동 평가기가 있어야 발견이 열린다'. | [열기](https://www.youtube.com/watch?v=2Fs6VZpsiMQ) |
+| 영상 | 선택 · 새 | No Priors Ep. 120 \| With Google DeepMind’s Pushmeet Kohli and Matej Balog | 보는 구간 19:42–25:21. AlphaEvolve 저자 대담. 19:42–25:21만: '정밀한 자동 평가기가 있어야 발견이 열린다'. | [열기](https://www.youtube.com/watch?v=2Fs6VZpsiMQ) |
 
 ## 8. 네 조건 비교 실습 · 52–55주
 
@@ -613,7 +613,7 @@
 
 ## 자료 확인 범위와 주의점
 
-이 목록은 2026-12-13 Duvi 로드맵 버전 5를 정리합니다. 버전 5의 새 자료는 정본 부록이 2026-12-12에 확인한 기록(영상 73개 YouTube oEmbed 200·삽입 허용·제목·채널, 읽기 31개 HTTP 200)을 따르며, 이 작업에서 다시 접속해 확인하지 않았습니다. 새 영상 제목은 정본 표기를 따르므로 "|" 대신 "/"가 들어간 것이 있습니다. 이전 확인 기록: 버전 3(2026-11-18): 읽기로만 배우던 58개 개념에 해설 영상 58개와 5D 작은 발견 루프 실습 추가. 영상은 oEmbed로 존재·삽입 허용·제목·채널 확인(Stanford Online 401 영상 제외). 버전 2(2026-11-17): Glorious R-020 대조에서 빠진 개념을 메우는 2B·3B·5B·5C·5D 단계 추가, 추가 영상 57개는 oEmbed 제목·채널, 읽기 자료는 HTTP 200으로 확인. 버전 1: 제공된 로컬 정본과 공식 강의 목록/YouTube 제목·채널 확인. Glorious 공개 URL은 HTTP 404로 로컬 사본 또는 저장소 접근 권한 필요. 전체 영상 시청·자막 대조 아님. Stanford 구간은 정본의 기존 기록을 인용하며 현재 접근은 미확인.
+이 목록은 2026-12-13 Duvi 로드맵 버전 5를 정리합니다. 버전 5의 새 자료는 정본 부록이 2026-12-12에 확인한 기록(영상 73개 YouTube oEmbed 200·삽입 허용·제목·채널, 읽기 31개 HTTP 200)을 따르며, 이 작업에서 다시 접속해 확인하지 않았습니다. 새 영상 제목은 YouTube 원제(oEmbed, 2026-12-13)이며, 정본 표의 " / "는 Markdown 표 구분자를 피하려고 바꿔 쓴 것입니다. 이전 확인 기록: 버전 3(2026-11-18): 읽기로만 배우던 58개 개념에 해설 영상 58개와 5D 작은 발견 루프 실습 추가. 영상은 oEmbed로 존재·삽입 허용·제목·채널 확인(Stanford Online 401 영상 제외). 버전 2(2026-11-17): Glorious R-020 대조에서 빠진 개념을 메우는 2B·3B·5B·5C·5D 단계 추가, 추가 영상 57개는 oEmbed 제목·채널, 읽기 자료는 HTTP 200으로 확인. 버전 1: 제공된 로컬 정본과 공식 강의 목록/YouTube 제목·채널 확인. Glorious 공개 URL은 HTTP 404로 로컬 사본 또는 저장소 접근 권한 필요. 전체 영상 시청·자막 대조 아님. Stanford 구간은 정본의 기존 기록을 인용하며 현재 접근은 미확인.
 
 각 항목의 링크는 원 출처를 가리킵니다. 링크 등록이나 제목 확인이 전체 영상 시청, 자막 검수, 모든 링크의 현재 접근 가능성을 뜻하지는 않습니다. Stanford 영상은 지정한 일부 구간만 선택 항목으로 연결되어 있고 접근이 확인되지 않은 상태입니다. Glorious Purpose의 내부 문서 링크는 저장소 접근 권한이 필요할 수 있습니다. 링크가 열리지 않으면 해당 저장소의 같은 경로에 있는 원문을 사용하세요.
 

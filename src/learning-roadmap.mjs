@@ -6,7 +6,7 @@ import curriculumV5 from './curriculum-v5-data.json' with {type: 'json'};
 const commit = 'a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4';
 const wiki = `https://github.com/hyperdrivebeep/glorious-purpose/blob/${commit}/PROJECT_WIKI`;
 // R-031 (DEC-026) pin of curriculum v5: stage membership, order, levels, either-or pairs and new resources.
-const canonicalCommit = 'd7fa2eaab7dd961ea61887e10e35e2fa5ac11056';
+const canonicalCommit = '363f5b1165b6b02aa11666365c07db9f9040ab1c';
 const mit = 'https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/';
 const ml = 'https://developers.google.com/machine-learning/crash-course/';
 const bayes = 'https://allendowney.github.io/ThinkBayes2/';
@@ -189,7 +189,7 @@ const extraVideos = [
   ['pgS0-xK6tIs', 'Tom Rainforth - Modern Bayesian Experimental Design | ML in PL 2024', 'ML in PL', '읽기 자료(Rainforth) 저자의 강연. 현대 베이즈 실험설계와 능동 학습을 본다.', ['능동 학습·Box-Hill 판별 실험']],
   ['zzXyPGEtseI', 'Is human data enough? | David Silver', 'Google DeepMind', 'Era of Experience 저자의 대담. 사람 데이터만으로 부족하다는 주장을 듣고 입장문과 구조 명세를 구분한다.', ['Era of Experience']],
 ];
-// Version 5 additions keep the titles and channels of the canonical appendix (oEmbed checked there on 2026-12-12).
+// Version 5 additions: channels from the canonical appendix (oEmbed checked there on 2026-12-12); titles are the original YouTube titles.
 const addedVideos = Object.values(curriculumV5.resources).filter(item => item.kind === 'video');
 export const VIDEO_METADATA = Object.fromEntries([
   ...videoGroups.flatMap(([channel, rows]) => rows.map(([youtubeId, title]) => [`yt_${youtubeId}`, {youtubeId, title, channel}])),
@@ -374,7 +374,7 @@ export const ROADMAP = {
   source: {
     url: `https://github.com/hyperdrivebeep/glorious-purpose/blob/${canonicalCommit}/PROJECT_WIKI/10_RESEARCH/CURRICULUM_V5.md`, commit: canonicalCommit,
     document: 'PROJECT_WIKI/10_RESEARCH/CURRICULUM_V5.md', checkedAt: '2026-12-13',
-    verification: '버전 5(2026-12-13, DEC-026): 3Blue1Brown 큰 그림 0단계(병행)를 더하고 기존 227개를 다시 배치했으며(단계 이동 28개, 단계 안 순서 변경 39개, 선택 강등 3개, 택일 9쌍) 새 자료 108개(핵심 4·권장 55·선택 49)를 등급과 함께 추가. 삭제 0개. 버전 3(2026-11-18): 읽기로만 배우던 58개 개념에 해설 영상 58개와 5D 작은 발견 루프 실습 추가. 영상은 oEmbed로 존재·삽입 허용·제목·채널 확인(Stanford Online 401 영상 제외). 버전 2(2026-11-17): Glorious R-020 대조에서 빠진 개념을 메우는 2B·3B·5B·5C·5D 단계 추가, 추가 영상 57개는 oEmbed 제목·채널, 읽기 자료는 HTTP 200으로 확인. 버전 1: 제공된 로컬 정본과 공식 강의 목록/YouTube 제목·채널 확인. Glorious 공개 URL은 HTTP 404로 로컬 사본 또는 저장소 접근 권한 필요. 전체 영상 시청·자막 대조 아님. Stanford 구간은 정본의 기존 기록을 인용하며 현재 접근은 미확인.',
+    verification: '버전 5(2026-12-13, DEC-026): 3Blue1Brown 큰 그림 0단계(병행)를 더하고 기존 227개를 다시 배치했으며(단계 이동 28개, 단계 안 순서 변경 39개, v3 설명대로 선택 13개, 선택 강등 3개, 택일 9쌍) 새 자료 108개(핵심 4·권장 55·선택 49)를 등급과 함께 추가. 삭제 0개. 버전 3(2026-11-18): 읽기로만 배우던 58개 개념에 해설 영상 58개와 5D 작은 발견 루프 실습 추가. 영상은 oEmbed로 존재·삽입 허용·제목·채널 확인(Stanford Online 401 영상 제외). 버전 2(2026-11-17): Glorious R-020 대조에서 빠진 개념을 메우는 2B·3B·5B·5C·5D 단계 추가, 추가 영상 57개는 oEmbed 제목·채널, 읽기 자료는 HTTP 200으로 확인. 버전 1: 제공된 로컬 정본과 공식 강의 목록/YouTube 제목·채널 확인. Glorious 공개 URL은 HTTP 404로 로컬 사본 또는 저장소 접근 권한 필요. 전체 영상 시청·자막 대조 아님. Stanford 구간은 정본의 기존 기록을 인용하며 현재 접근은 미확인.',
   },
   firstTwoWeeks: {
     sessions: [

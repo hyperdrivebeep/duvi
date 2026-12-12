@@ -211,7 +211,7 @@
         },
         {
           "id": "stanford-orientation",
-          "level": "core"
+          "level": "optional"
         }
       ]
     },
@@ -357,11 +357,11 @@
         },
         {
           "id": "video-FgakZw6K1QQ",
-          "level": "core"
+          "level": "optional"
         },
         {
           "id": "video-gXbThCXjZFM",
-          "level": "core"
+          "level": "optional"
         }
       ]
     },
@@ -539,7 +539,7 @@
         },
         {
           "id": "video-RwH2UzC2rIo",
-          "level": "core"
+          "level": "optional"
         }
       ]
     },
@@ -606,7 +606,7 @@
         },
         {
           "id": "video-AMdG7IjgSPM",
-          "level": "core"
+          "level": "optional"
         },
         {
           "id": "pytorch-install",
@@ -872,35 +872,35 @@
         },
         {
           "id": "video-5eqRuVp65eY",
-          "level": "core"
+          "level": "optional"
         },
         {
           "id": "scaling-kaplan",
-          "level": "core"
+          "level": "optional"
         },
         {
           "id": "scaling-chinchilla",
-          "level": "core"
+          "level": "optional"
         },
         {
           "id": "video-9zKuYvjFFS8",
-          "level": "core"
+          "level": "optional"
         },
         {
           "id": "weng-vae",
-          "level": "core"
+          "level": "optional"
         },
         {
           "id": "video-t3YJ5hKiMQ0",
-          "level": "core"
+          "level": "optional"
         },
         {
           "id": "video-sOPDGQjFcuM",
-          "level": "core"
+          "level": "optional"
         },
         {
           "id": "video-iv-5mZ_9CPY",
-          "level": "core"
+          "level": "optional"
         },
         {
           "id": "v5-3b1b-fourier",
@@ -1510,14 +1510,14 @@
     "v5-3b1b-la8": {
       "kind": "video",
       "youtubeId": "v8VSDg_WQlA",
-      "title": "Nonsquare matrices as transformations between dimensions / Chapter 8, Essence of linear algebra",
+      "title": "Nonsquare matrices as transformations between dimensions | Chapter 8, Essence of linear algebra",
       "channel": "3Blue1Brown",
       "description": "차원이 바뀌는 행렬 = 층마다 크기가 바뀌는 신경망 가중치."
     },
     "v5-3b1b-la13": {
       "kind": "video",
       "youtubeId": "P2LTAUO1TdA",
-      "title": "Change of basis / Chapter 13, Essence of linear algebra",
+      "title": "Change of basis | Chapter 13, Essence of linear algebra",
       "channel": "3Blue1Brown",
       "description": "기저를 바꾸면 같은 벡터의 좌표가 달라진다. 7단계 E05(회전·표현 바꾸기)의 선수."
     },
@@ -1531,21 +1531,21 @@
     "v5-3b1b-dl7": {
       "kind": "video",
       "youtubeId": "9-Jl0dxWQs8",
-      "title": "How might LLMs store facts / Deep Learning Chapter 7",
+      "title": "How might LLMs store facts | Deep Learning Chapter 7",
       "channel": "3Blue1Brown",
       "description": "MLP 층에 사실이 저장되는 방식의 가설적 그림. 5C에서 다시 쓴다."
     },
     "v5-3b1b-binomial": {
       "kind": "video",
       "youtubeId": "8idr1WZ1A7Q",
-      "title": "Binomial distributions / Probabilities of probabilities, part 1",
+      "title": "Binomial distributions | Probabilities of probabilities, part 1",
       "channel": "3Blue1Brown",
       "description": "확률에 대한 확률 1부(이항분포). Think Bayes 4장 비율 추정과 짝."
     },
     "v5-3b1b-prob0": {
       "kind": "video",
       "youtubeId": "ZA4JkHKZM50",
-      "title": "Why “probability of 0” does not mean “impossible” / Probabilities of probabilities, part 2",
+      "title": "Why “probability of 0” does not mean “impossible” | Probabilities of probabilities, part 2",
       "channel": "3Blue1Brown",
       "description": "확률 0은 불가능이 아니다: 확률 밀도. 우도의 선수."
     },
@@ -1559,35 +1559,35 @@
     "v5-3b1b-compress1": {
       "kind": "video",
       "youtubeId": "l6DKRf-fAAM",
-      "title": "How to invent entropy / Compression is Intelligence, part 1",
+      "title": "How to invent entropy | Compression is Intelligence, part 1",
       "channel": "3Blue1Brown",
       "description": "엔트로피를 압축에서 발명해 본다. 정보량·로그의 의미."
     },
     "v5-3b1b-compress2": {
       "kind": "video",
       "youtubeId": "GlYgs6v2YfU",
-      "title": "Cross-entropy: Compression ratios as loss functions / Compression is Intelligence, part 2",
+      "title": "Cross-entropy: Compression ratios as loss functions | Compression is Intelligence, part 2",
       "channel": "3Blue1Brown",
       "description": "교차 엔트로피 = 압축률. 분류 손실 함수가 왜 그 모양인지."
     },
     "v5-3b1b-compress3": {
       "kind": "video",
       "youtubeId": "qbsb9DpdZ6s",
-      "title": "This algorithm changed how I think about compression / Compression is Intelligence, part 3",
+      "title": "This algorithm changed how I think about compression | Compression is Intelligence, part 3",
       "channel": "3Blue1Brown",
       "description": "압축 알고리즘과 설명 길이(MDL)의 생각. '짧은 설명이 좋은 모델'."
     },
     "v5-3b1b-moser": {
       "kind": "video",
       "youtubeId": "YtkIWDE36qU",
-      "title": "This pattern breaks, but for a good reason / Moser's circle problem",
+      "title": "This pattern breaks, but for a good reason | Moser's circle problem",
       "channel": "3Blue1Brown",
       "description": "첫 다섯 경우가 같다가 갈라지는 두 규칙. 적은 관측으로 법칙을 확정하는 위험(식별)."
     },
     "v5-3b1b-log": {
       "kind": "video",
       "youtubeId": "cEvgcoyZvB4",
-      "title": "Logarithm Fundamentals / Ep. 6 Lockdown live math",
+      "title": "Logarithm Fundamentals | Ep. 6 Lockdown live math",
       "channel": "3Blue1Brown",
       "description": "로그 기초(라이브 강의). 로그우도·교차 엔트로피 계산의 바탕."
     },
@@ -1599,7 +1599,7 @@
     "v5-3b1b-calc10": {
       "kind": "video",
       "youtubeId": "BLkz5LGWihw",
-      "title": "Higher order derivatives / Chapter 10, Essence of calculus",
+      "title": "Higher order derivatives | Chapter 10, Essence of calculus",
       "channel": "3Blue1Brown",
       "description": "이계도함수를 휘어짐으로 본다. 헤시안·곡률(학습률 상한, BIC 근사)의 직관."
     },
@@ -1611,7 +1611,7 @@
     "v5-3b1b-xy-conv": {
       "kind": "video",
       "youtubeId": "IaSGqQa5O-M",
-      "title": "Convolutions / Why X+Y in probability is a beautiful mess",
+      "title": "Convolutions | Why X+Y in probability is a beautiful mess",
       "channel": "3Blue1Brown",
       "description": "확률변수의 합과 합성곱."
     },
@@ -1639,7 +1639,7 @@
     "v5-khan-chisq": {
       "kind": "video",
       "youtubeId": "2QeDRsxSF9M",
-      "title": "Pearson's chi square test (goodness of fit) / Probability and Statistics / Khan Academy",
+      "title": "Pearson's chi square test (goodness of fit) | Probability and Statistics | Khan Academy",
       "channel": "Khan Academy",
       "description": "카이제곱 적합도의 가장 단순한 형태(범주형 빈도, 한국어 자막). 연속 공식의 판정은 다음 Brunton·Hogg 자료로 넘어간다."
     },
@@ -1709,7 +1709,7 @@
     "v5-vi-elbo": {
       "kind": "video",
       "youtubeId": "HxQ94L8n0vU",
-      "title": "Variational Inference / Evidence Lower Bound (ELBO) / Intuition & Visualization",
+      "title": "Variational Inference | Evidence Lower Bound (ELBO) | Intuition & Visualization",
       "channel": "Machine Learning & Simulation",
       "description": "변분추론과 ELBO. Neural Process·VAE 논문 전에."
     },
@@ -1723,7 +1723,7 @@
     "v5-mit18s191-conv": {
       "kind": "video",
       "youtubeId": "8rrHTtUzyZA",
-      "title": "Convolutions in Image Processing / Week 1, lecture 6 / MIT 18.S191 Fall 2020",
+      "title": "Convolutions in Image Processing | Week 1, lecture 6 | MIT 18.S191 Fall 2020",
       "channel": "The Julia Programming Language",
       "description": "MIT 18.S191(3B1B 제작자 강의): 이미지 처리의 합성곱."
     },
@@ -1737,7 +1737,7 @@
     "v5-yao-llm-agents": {
       "kind": "video",
       "youtubeId": "RM6ZArd2nVc",
-      "title": "LLM Agents MOOC / UC Berkeley CS294-196 Fall 2024 / LLM Agents: History & Overview by Shunyu Yao",
+      "title": "LLM Agents MOOC | UC Berkeley CS294-196 Fall 2024 | LLM Agents: History & Overview by Shunyu Yao",
       "channel": "Berkeley RDI",
       "description": "버클리 CS294-196 LLM 에이전트 역사와 개관(ReAct 저자 Shunyu Yao): ReAct, 탐색, 장기 기억, 언어 강화학습."
     },
@@ -1750,7 +1750,7 @@
     "v5-mamba-grootendorst": {
       "kind": "video",
       "youtubeId": "BDTVVlUU1Ck",
-      "title": "Intuition behind Mamba and State Space Models / Enhancing LLMs!",
+      "title": "Intuition behind Mamba and State Space Models | Enhancing LLMs!",
       "channel": "Maarten Grootendorst",
       "description": "Mamba와 상태공간 모델의 직관(알아만 두기)."
     },
@@ -1785,7 +1785,7 @@
     "v5-3b1b-la16": {
       "kind": "video",
       "youtubeId": "TgKwz5Ikpc8",
-      "title": "Abstract vector spaces / Chapter 16, Essence of linear algebra",
+      "title": "Abstract vector spaces | Chapter 16, Essence of linear algebra",
       "channel": "3Blue1Brown",
       "description": "추상 벡터 공간: 함수도 벡터다. 가우스 과정의 선수."
     },
@@ -1894,7 +1894,7 @@
     "v5-kalman-why": {
       "kind": "video",
       "youtubeId": "mwn8xhgNpFY",
-      "title": "Why Use Kalman Filters? / Understanding Kalman Filters, Part 1",
+      "title": "Why Use Kalman Filters? | Understanding Kalman Filters, Part 1",
       "channel": "MATLAB",
       "description": "칼만 필터가 왜 필요한가(MATLAB 1편). 상태공간 모형 = 가장 단순한 월드모델."
     },
@@ -2046,7 +2046,7 @@
     "v5-3b1b-de1": {
       "kind": "video",
       "youtubeId": "p_di4Zn4wz4",
-      "title": "Differential equations, a tourist's guide / DE1",
+      "title": "Differential equations, a tourist's guide | DE1",
       "channel": "3Blue1Brown",
       "description": "미분방정식으로 동역학을 읽는 큰 그림. 7단계 역학·숨은 법칙 세계의 직관."
     },
@@ -2137,7 +2137,7 @@
     "v5-funsearch-talk": {
       "kind": "video",
       "youtubeId": "VJ_meFdGwE8",
-      "title": "Matej Balog / FunSearch: Mathematical discoveries from program search with large language models",
+      "title": "Matej Balog | FunSearch: Mathematical discoveries from program search with large language models",
       "channel": "Harvard CMSA",
       "description": "저자 발표: LLM 제안 + 자동 채점기 반복. 무엇이 판정기인지에 초점을 둔다."
     },
@@ -2150,7 +2150,7 @@
     "v5-aicb-alphaevolve": {
       "kind": "video",
       "youtubeId": "Z4uF6cVly8o",
-      "title": "AlphaEvolve: Using LLMs to solve Scientific and Engineering Challenges / AlphaEvolve explained",
+      "title": "AlphaEvolve: Using LLMs to solve Scientific and Engineering Challenges | AlphaEvolve explained",
       "channel": "AI Coffee Break with Letitia",
       "description": "AlphaEvolve 9분 해설: 구조, MAP-Elites 보관소, 섬 모형, FunSearch와의 차이."
     },
@@ -2163,7 +2163,7 @@
     "v5-nopriors-alphaevolve": {
       "kind": "video",
       "youtubeId": "2Fs6VZpsiMQ",
-      "title": "No Priors Ep. 120 / With Google DeepMind’s Pushmeet Kohli and Matej Balog",
+      "title": "No Priors Ep. 120 | With Google DeepMind’s Pushmeet Kohli and Matej Balog",
       "channel": "No Priors: AI, Machine Learning, Tech, & Startups",
       "segment": "19:42–25:21",
       "description": "AlphaEvolve 저자 대담. 19:42–25:21만: '정밀한 자동 평가기가 있어야 발견이 열린다'."

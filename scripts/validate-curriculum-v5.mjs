@@ -27,6 +27,11 @@ const MOVES = [
   'video-APOPm01BVrk 5b→5', 'video-AMdG7IjgSPM 5b→5', 'pytorch-install 5b→5',
 ];
 const REORDERED = 39, DEMOTED = ['mit-recursion', 'video-Dicw8GDuEc8', 'video-87GhCIQudEA'];
+// Optional because their v3 descriptions already said so ("선택(v3 설명 유지)", not a demotion).
+const OPTIONAL_PER_V3 = [
+  'stanford-orientation', 'video-FgakZw6K1QQ', 'video-gXbThCXjZFM', 'video-RwH2UzC2rIo', 'video-AMdG7IjgSPM', 'weng-vae', 'video-t3YJ5hKiMQ0',
+  'scaling-kaplan', 'scaling-chinchilla', 'video-5eqRuVp65eY', 'video-9zKuYvjFFS8', 'video-sOPDGQjFcuM', 'video-iv-5mZ_9CPY',
+];
 const ALTERNATIVES = {
   'video-APOPm01BVrk': 'python-venv', 'video-GB9ByFAIAH4': 'numpy-basics', 'video-oG1t3qlzq14': 'pytorch-broadcasting',
   'video-M0fX15_-xrY': 'pytorch-autograd', 'video-DbeIqrwb_dE': 'pytorch-autograd', 'video-OSqIP-mOWOI': 'pytorch-model',
@@ -92,7 +97,8 @@ export function checkCompatibility(roadmap, data = v5) {
     .map(item => `${item.id} ${short(v4Stage.get(item.id))}→${short(phase.id)}`));
   assert.deepEqual(moves.sort(), [...MOVES].sort());
   assert.equal(reorderCount(roadmap), REORDERED);
-  assert.deepEqual(legacy.filter(item => item.level === 'optional' && !item.alternativeOf).map(item => item.id).sort(), [...DEMOTED].sort());
+  assert.deepEqual(legacy.filter(item => item.level === 'optional' && !item.alternativeOf).map(item => item.id).sort(), [...DEMOTED, ...OPTIONAL_PER_V3].sort());
+  assert.equal(legacy.filter(item => item.level === 'core').length, 202);
   assert.deepEqual(Object.fromEntries(orderedResources(roadmap).filter(item => item.alternativeOf).map(item => [item.id, item.alternativeOf])), ALTERNATIVES);
   for (const [video, documentId] of Object.entries(ALTERNATIVES)) {
     const pair = [video, documentId].map(id => orderedResources(roadmap).find(item => item.id === id));
@@ -177,7 +183,10 @@ export function validateCurriculum(roadmap) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  if (process.argv[2]) assert.deepEqual(parseCurriculumV5(await readFile(process.argv[2], 'utf8')), v5, 'section 4 differs from src/curriculum-v5-data.json');
+  if (process.argv[2]) {
+    const {titles} = JSON.parse(await readFile(new URL('./curriculum-v5-youtube-titles.json', import.meta.url), 'utf8'));
+    assert.deepEqual(parseCurriculumV5(await readFile(process.argv[2], 'utf8'), titles), v5, 'section 4 differs from src/curriculum-v5-data.json');
+  }
   console.log('Curriculum v5:', checkCompatibility(ROADMAP), validateCurriculum(ROADMAP),
     process.argv[2] ? 'section 4 re-parsed and equal' : 'section 4 not re-parsed (pass the canonical document path)');
 }

@@ -4,7 +4,7 @@
 
 이와 나란히 0단계 **큰 그림**(3Blue1Brown 34편, 1·2단계와 병행, 주 1.5–2시간)을 본다. 로드맵은 이 단계를 "큰 그림: 다음 영상" 줄로 따로 안내하고, 다음 할 일은 계속 MIT 1강부터 이어진다. 0단계 영상을 보는 중으로 표시해도 본선의 다음 할 일을 바꾸지 않는다.
 
-일정의 정본은 [커리큘럼 v5](https://github.com/hyperdrivebeep/glorious-purpose/blob/d7fa2eaab7dd961ea61887e10e35e2fa5ac11056/PROJECT_WIKI/10_RESEARCH/CURRICULUM_V5.md)(R-031)이다. 앱 지도는 이 버전의 실행용 요약이며 별도 일정의 정본이 아니다. 주 10~12시간의 초기 편성이고 수행에 따라 연장한다.
+일정의 정본은 [커리큘럼 v5](https://github.com/hyperdrivebeep/glorious-purpose/blob/363f5b1165b6b02aa11666365c07db9f9040ab1c/PROJECT_WIKI/10_RESEARCH/CURRICULUM_V5.md)(R-031)이다. 앱 지도는 이 버전의 실행용 요약이며 별도 일정의 정본이 아니다. 주 10~12시간의 초기 편성이고 수행에 따라 연장한다.
 
 ## 강의 준비
 

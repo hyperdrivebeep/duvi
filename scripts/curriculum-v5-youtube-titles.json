@@ -1,0 +1,28 @@
+{
+  "source": "YouTube oEmbed titles fetched 2026-12-13 for the v5 videos whose canonical table writes ' / ' in place of ' | ' (the Markdown table separator).",
+  "titles": {
+    "v8VSDg_WQlA": "Nonsquare matrices as transformations between dimensions | Chapter 8, Essence of linear algebra",
+    "P2LTAUO1TdA": "Change of basis | Chapter 13, Essence of linear algebra",
+    "9-Jl0dxWQs8": "How might LLMs store facts | Deep Learning Chapter 7",
+    "8idr1WZ1A7Q": "Binomial distributions | Probabilities of probabilities, part 1",
+    "ZA4JkHKZM50": "Why “probability of 0” does not mean “impossible” | Probabilities of probabilities, part 2",
+    "l6DKRf-fAAM": "How to invent entropy | Compression is Intelligence, part 1",
+    "GlYgs6v2YfU": "Cross-entropy: Compression ratios as loss functions | Compression is Intelligence, part 2",
+    "qbsb9DpdZ6s": "This algorithm changed how I think about compression | Compression is Intelligence, part 3",
+    "YtkIWDE36qU": "This pattern breaks, but for a good reason | Moser's circle problem",
+    "cEvgcoyZvB4": "Logarithm Fundamentals | Ep. 6 Lockdown live math",
+    "BLkz5LGWihw": "Higher order derivatives | Chapter 10, Essence of calculus",
+    "IaSGqQa5O-M": "Convolutions | Why X+Y in probability is a beautiful mess",
+    "2QeDRsxSF9M": "Pearson's chi square test (goodness of fit) | Probability and Statistics | Khan Academy",
+    "HxQ94L8n0vU": "Variational Inference | Evidence Lower Bound (ELBO) | Intuition & Visualization",
+    "8rrHTtUzyZA": "Convolutions in Image Processing | Week 1, lecture 6 | MIT 18.S191 Fall 2020",
+    "RM6ZArd2nVc": "LLM Agents MOOC | UC Berkeley CS294-196 Fall 2024 | LLM Agents: History & Overview by Shunyu Yao",
+    "BDTVVlUU1Ck": "Intuition behind Mamba and State Space Models | Enhancing LLMs!",
+    "TgKwz5Ikpc8": "Abstract vector spaces | Chapter 16, Essence of linear algebra",
+    "mwn8xhgNpFY": "Why Use Kalman Filters? | Understanding Kalman Filters, Part 1",
+    "p_di4Zn4wz4": "Differential equations, a tourist's guide | DE1",
+    "VJ_meFdGwE8": "Matej Balog | FunSearch: Mathematical discoveries from program search with large language models",
+    "Z4uF6cVly8o": "AlphaEvolve: Using LLMs to solve Scientific and Engineering Challenges | AlphaEvolve explained",
+    "2Fs6VZpsiMQ": "No Priors Ep. 120 | With Google DeepMind’s Pushmeet Kohli and Matej Balog"
+  }
+}

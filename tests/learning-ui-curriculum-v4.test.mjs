@@ -31,7 +31,9 @@ test('the parallel big-picture stage never becomes the next task and has its own
 test('only core resources gate the next task and stage completion; recommended ones get a non-blocking line', t => {
   t.after(installDom());
   const root = createRoot(), progress = {};
-  for (const item of phase('1').resources) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
+  // stanford-orientation is optional (its v3 description already said so) and stays open.
+  for (const item of phase('1').resources.filter(entry => entry.level === 'core')) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
+  assert.equal(resource('stanford-orientation').level, 'optional');
   progress['v5-3b1b-log'] = {status: 'watching'};
   const update = renderRoadmap(root, {roadmap: ROADMAP, state: {progress}});
   assert.equal(byTag(root.children[0], 'h3')[0].textContent, resource('video-5jwXThH6fg4').title);
