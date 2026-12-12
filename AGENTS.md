@@ -35,10 +35,15 @@ The user selected **Duvi (듀비)** on 2026-10-09 and authorized publishing this
 
 ## Learning and discovery direction
 
-Curriculum v4 keeps the existing 13 stages and first two weeks unchanged. Protect
-legacy resource IDs, URLs, lecture grouping and order. Prioritize independent
-performance over elapsed time; E01 is the first required v4 exercise. Weekly
-hours are a pacing reference, never an exercise cap. See docs/CURRICULUM_V4_APPLY.md.
+Curriculum v5 (2026-12-13, DEC-026: the user allowed re-staging and reordering the 227 existing
+resources and adding resources freely, provided every change is reported) replaces v4's "keep the 13
+stages, lecture grouping and order" clauses. It adds the parallel stage 0 (big picture) that never sets
+the next task or gates a card, per-resource core/recommended/optional levels (only core counts toward
+stage completion, the next task and card gates), and either-or pairs. Protect legacy resource IDs, URLs,
+lecture IDs and progress keys; keep the first two weeks and stage 1 unchanged. Report every stage move,
+reorder, demotion and addition. Prioritize independent performance over elapsed time; E01 is the first
+required v4 exercise. Weekly hours are a pacing reference, never an exercise cap. See
+docs/LEARNING_CURRICULUM.md and docs/CURRICULUM_V4_APPLY.md; `npm run validate:curriculum` checks the contract.
 
 The learning product direction and implementation boundaries are documented in docs/LEARNING_DESIGN.md. The local roadmap, timestamped records, revision history, review scheduling, Markdown export, and backup/restore now have source implementations. Distinguish source implementation, automated checks, and observed browser/live-service behavior; never report one as proof of another.
 
