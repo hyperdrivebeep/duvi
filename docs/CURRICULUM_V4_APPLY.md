@@ -2,7 +2,7 @@
 
 11월 25일 v4 초안과 `skeptic.md`, `pr9-crosswalk.md`, `plan-critique.md`, 11월 23일 커리큘럼 대조를 바탕으로 한다. 학습 결과가 아닌 편성 결정이다.
 
-> **v5로 대체된 조항 (2026-12-13, DEC-026, [커리큘럼 v5 정본](https://github.com/hyperdrivebeep/glorious-purpose/blob/d7fa2eaab7dd961ea61887e10e35e2fa5ac11056/PROJECT_WIKI/10_RESEARCH/CURRICULUM_V5.md) 6절).** 사용자가 기존 227개 자료의 재배치와 자료 추가를 허용했다. 아래에서 **[v5에서 대체]**로 표시한 "13단계·같은 단계·같은 상대 순서·폴더 묶음 유지" 조항은 더 이상 참이 아니다. 병행 0단계(다음 할 일·카드 관문에서 제외), 자료별 등급(핵심만 단계 완료·다음 할 일·필수 카드 관문에 셈), 택일 9쌍, 강의 폴더의 단계 이동이 더해졌다. 기존 자료 ID·URL·`lectureId`·진도 키 보호, 첫 2주, 1단계 자료·순서, 필수 카드 10개와 판정 기준, 자기 완료와 숙달의 구분은 그대로다. 자동 검사는 `scripts/validate-curriculum-v5.mjs`(`npm run validate:curriculum`)가 맡는다.
+> **v5로 대체된 조항 (2026-12-13, DEC-026, [커리큘럼 v5 정본](https://github.com/hyperdrivebeep/glorious-purpose/blob/363f5b1165b6b02aa11666365c07db9f9040ab1c/PROJECT_WIKI/10_RESEARCH/CURRICULUM_V5.md) 6절).** 사용자가 기존 227개 자료의 재배치와 자료 추가를 허용했다. 아래에서 **[v5에서 대체]**로 표시한 "13단계·같은 단계·같은 상대 순서·폴더 묶음 유지" 조항은 더 이상 참이 아니다. 병행 0단계(다음 할 일·카드 관문에서 제외), 자료별 등급(핵심만 단계 완료·다음 할 일·필수 카드 관문에 셈), 택일 9쌍, 강의 폴더의 단계 이동이 더해졌다. 기존 자료 ID·URL·`lectureId`·진도 키 보호, 첫 2주, 1단계 자료·순서, 필수 카드 10개와 판정 기준, 자기 완료와 숙달의 구분은 그대로다. 자동 검사는 `scripts/validate-curriculum-v5.mjs`가 맡는다. `npm test`는 커밋된 데이터로 (a)–(e)를 검사하고, `npm run validate:curriculum -- <CURRICULUM_V5.md 경로>`(또는 환경 변수 `CURRICULUM_V5_SPEC`)는 정본 4절을 다시 파싱해 데이터와 같은지까지 확인한다. 정본은 다른 저장소에 있으므로 경로를 주지 않으면 건너뛰지 않고 실패한다.
 
 ## 본선과 v4 경로
 

@@ -136,7 +136,7 @@ test('preparing over v4 folders moves re-staged lectures out of their old stage 
   assert.deepEqual(folders.get('learning-phase-0'), stageLectures('learning-phase-0'));
   for (const key of moved) assert.ok(folders.get('learning-phase-0').includes(key), key);
   for (const phase of ROADMAP.phases.filter(p => p.id !== 'learning-phase-0')) assert.deepEqual(folders.get(phase.id), [...stageLectures(phase.id), '26'], phase.id);
-  for (const [id, keys] of folders) if (id.startsWith('learning-phase-')) assert.equal(keys.filter(key => key !== '26').length, new Set(keys).size - (keys.includes('26') ? 1 : 0), id);
+  for (const [id, keys] of folders) if (id.startsWith('learning-phase-')) assert.equal(new Set(keys).size, keys.length, id);
   assert.equal((await library.list()).length, 26 + videoKeys.length);
 });
 

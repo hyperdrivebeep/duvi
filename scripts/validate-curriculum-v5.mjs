@@ -1,6 +1,8 @@
 // Curriculum v5 compatibility contract (R-031 section 6, condition 6) and the v4 card checks.
-// node scripts/validate-curriculum-v5.mjs [path-to-CURRICULUM_V5.md]
-// With the canonical document, section 4 is parsed again and must equal src/curriculum-v5-data.json.
+// npm run validate:curriculum -- <path-to-CURRICULUM_V5.md>   (or set CURRICULUM_V5_SPEC to that path)
+// The canonical document lives in another repository, so its path is never committed here. The CLI re-parses
+// section 4 and requires it to equal src/curriculum-v5-data.json; without the document it fails instead of
+// skipping. npm test runs the same checks against the committed data only.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -183,10 +185,13 @@ export function validateCurriculum(roadmap) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  if (process.argv[2]) {
+  const spec = process.argv[2] || process.env.CURRICULUM_V5_SPEC;
+  if (!spec) {
+    console.error('Pass the canonical CURRICULUM_V5.md: npm run validate:curriculum -- <path>, or set CURRICULUM_V5_SPEC.');
+    process.exitCode = 1;
+  } else {
     const {titles} = JSON.parse(await readFile(new URL('./curriculum-v5-youtube-titles.json', import.meta.url), 'utf8'));
-    assert.deepEqual(parseCurriculumV5(await readFile(process.argv[2], 'utf8'), titles), v5, 'section 4 differs from src/curriculum-v5-data.json');
+    assert.deepEqual(parseCurriculumV5(await readFile(spec, 'utf8'), titles), v5, 'section 4 differs from src/curriculum-v5-data.json');
+    console.log('Curriculum v5:', checkCompatibility(ROADMAP), validateCurriculum(ROADMAP), 'section 4 re-parsed and equal');
   }
-  console.log('Curriculum v5:', checkCompatibility(ROADMAP), validateCurriculum(ROADMAP),
-    process.argv[2] ? 'section 4 re-parsed and equal' : 'section 4 not re-parsed (pass the canonical document path)');
 }

@@ -43,7 +43,8 @@ stage completion, the next task and card gates), and either-or pairs. Protect le
 lecture IDs and progress keys; keep the first two weeks and stage 1 unchanged. Report every stage move,
 reorder, demotion and addition. Prioritize independent performance over elapsed time; E01 is the first
 required v4 exercise. Weekly hours are a pacing reference, never an exercise cap. See
-docs/LEARNING_CURRICULUM.md and docs/CURRICULUM_V4_APPLY.md; `npm run validate:curriculum` checks the contract.
+docs/LEARNING_CURRICULUM.md and docs/CURRICULUM_V4_APPLY.md. `npm run validate:curriculum -- <CURRICULUM_V5.md>`
+(or `CURRICULUM_V5_SPEC=<path>`) checks the contract against the canonical document; never commit that local path.
 
 The learning product direction and implementation boundaries are documented in docs/LEARNING_DESIGN.md. The local roadmap, timestamped records, revision history, review scheduling, Markdown export, and backup/restore now have source implementations. Distinguish source implementation, automated checks, and observed browser/live-service behavior; never report one as proof of another.
 
