@@ -1,15 +1,67 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROADMAP} from '../src/learning-roadmap.mjs';
-import {studyCards, stageCheck, missingPrerequisites} from '../src/curriculum-v4-model.mjs';
-import {checkCompatibility, validateCurriculum} from '../scripts/validate-curriculum-v4.mjs';
-import {resourceProgressId} from '../src/learning-model.mjs';
+import {studyCards, stageCheck, missingPrerequisites, requiredPhaseCards} from '../src/curriculum-v4-model.mjs';
+import {checkCompatibility, validateCurriculum, PHASE0_WATCHING} from '../scripts/validate-curriculum-v5.mjs';
+import {resourceProgressId, resourceCompleted, nextResource} from '../src/learning-model.mjs';
 import {renderRoadmap} from '../src/learning-map-view.mjs';
 import {all, byTag, createRoot, installDom, settle} from './fake-dom.mjs';
 import mapData from '../src/concept-map-data.json' with {type: 'json'};
 
-test('all 227 old resource statuses, keys, URLs and onramp are unchanged using synthetic v3 saved state', () => {
-  assert.equal(checkCompatibility(ROADMAP), 227);
+test('v5 keeps the 227 keys, saved statuses, first two weeks and next tasks; only either-or partners change completion', () => {
+  assert.deepEqual(checkCompatibility(ROADMAP), {legacy: 227, added: 108, viaPartner: ['python-venv', 'video-oG1t3qlzq14', 'video-M0fX15_-xrY']});
+});
+
+const phase = id => ROADMAP.phases.find(item => item.id === `learning-phase-${id}`);
+const resource = id => ROADMAP.phases.flatMap(item => item.resources).find(item => item.id === id);
+const completeButton = (root, id) => all(root, node => node.getAttribute?.('aria-label') === `${resource(id).title} 완료 표시`)[0];
+
+test('the parallel big-picture stage never becomes the next task and has its own next-video line', t => {
+  t.after(installDom());
+  const root = createRoot(), hero = () => root.children[0];
+  const update = renderRoadmap(root, {roadmap: ROADMAP, state: {progress: {}}});
+  assert.equal(byTag(hero(), 'h3')[0].textContent, resource('mit-1').title);
+  assert.match(hero().textContent, new RegExp(`큰 그림: 다음 영상 · ${resource('v5-3b1b-llm-brief').title}`));
+  update({progress: PHASE0_WATCHING});
+  assert.equal(byTag(hero(), 'h3')[0].textContent, resource('mit-1').title);
+  assert.match(hero().textContent, /큰 그림: 다음 영상 · But what is a neural network\?/);
+  assert.equal(all(root, node => node.dataset.phaseId).find(node => node.open)?.dataset.phaseId, 'learning-phase-1');
+});
+
+test('only core resources gate the next task and stage completion; recommended ones get a non-blocking line', t => {
+  t.after(installDom());
+  const root = createRoot(), progress = {};
+  for (const item of phase('1').resources) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
+  progress['v5-3b1b-log'] = {status: 'watching'};
+  const update = renderRoadmap(root, {roadmap: ROADMAP, state: {progress}});
+  assert.equal(byTag(root.children[0], 'h3')[0].textContent, resource('video-5jwXThH6fg4').title);
+  assert.equal(nextResource(ROADMAP, progress)?.id, 'video-5jwXThH6fg4');
+  const section = all(root, node => node.dataset.phaseId === 'learning-phase-2')[0];
+  const line = all(section, node => node.className === 'learning-recommended-next')[0];
+  assert.match(line.textContent, /^권장: 다음 자료 · Logarithm Fundamentals/);
+  for (const item of phase('2').resources.filter(entry => entry.level === 'core')) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
+  for (const card of requiredPhaseCards(ROADMAP, phase('2'))) progress[card.id] = {completed: true};
+  update({progress});
+  assert.match(section.children[0].textContent, /✓ 기존 자료 6\/6개 완료 · 100% · 추가 자료 1\/2/);
+  assert.equal(line.hidden, false);
+  progress['v5-3b1b-log'] = {status: 'watching', completed: true};
+  update({progress});
+  assert.equal(line.hidden, true);
+});
+
+test('completing either side of an either-or pair completes the pair, and only the marked side can be cancelled', t => {
+  t.after(installDom());
+  const byVideo = {'video-M0fX15_-xrY': {completed: true}};
+  assert.equal(resourceCompleted(ROADMAP, byVideo, resource('pytorch-autograd')), true);
+  assert.equal(resourceCompleted(ROADMAP, byVideo, resource('video-DbeIqrwb_dE')), false);
+  const byDocument = {'pytorch-autograd': {completed: true}};
+  for (const id of ['video-M0fX15_-xrY', 'video-DbeIqrwb_dE']) assert.equal(resourceCompleted(ROADMAP, byDocument, resource(id)), true, id);
+  const root = createRoot();
+  renderRoadmap(root, {roadmap: ROADMAP, state: {progress: byVideo}});
+  assert.equal(completeButton(root, 'video-M0fX15_-xrY').textContent, '✓ 완료 · 취소');
+  assert.equal(completeButton(root, 'pytorch-autograd').textContent, '✓ 짝 자료로 완료');
+  assert.equal(completeButton(root, 'pytorch-autograd').disabled, true);
+  assert.equal(completeButton(root, 'video-DbeIqrwb_dE').textContent, '완료로 표시');
 });
 
 test('v4 exercises have unique IDs and reachable, classified prerequisites', () => {
@@ -198,9 +250,9 @@ test('v4 stage headers count only their required cards and update when a card is
   assert.match(heading('5').textContent, /필수 v4 1\/1/);
 }));
 
-test('v4 overall progress adds the required count beside the unchanged 108/227 legacy total', () => withRoadmap(({finish, hero, update}) => {
+test('overall progress keeps the 227 legacy headline and counts v5 additions and required cards separately', () => withRoadmap(({finish, hero, update}) => {
   const progressText = () => hero().children[0].textContent;
-  assert.match(progressText(), /108\/227.*필수 v4 0\/10/);
+  assert.match(progressText(), /기존 자료 118\/227.*추가 자료 27\/108.*필수 v4 0\/10/);
   finish('v4-e01'); finish('v4-check-learning-phase-5'); finish('v4-i-mult'); update();
-  assert.match(progressText(), /108\/227.*필수 v4 1\/10/);
+  assert.match(progressText(), /기존 자료 118\/227.*추가 자료 27\/108.*필수 v4 1\/10/);
 }));

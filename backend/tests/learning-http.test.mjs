@@ -53,7 +53,8 @@ test('HTTP roadmap uses curriculum module and preparation is ordered, repeatable
   const prepare=()=>fetch(base+'/api/learning/prepare',{method:'POST',headers,body:'{}'});
   const firstResponse=await prepare();assert.equal(firstResponse.status,200);const first=await firstResponse.json();assert.equal(first.firstLectureId,'1');
   const second=await(await prepare()).json();assert.equal(second.added,0);assert.deepEqual(second.folders,first.folders);
-  assert.deepEqual(first.folders[0].lectureIds,keys.filter(key=>ROADMAP.phases[0].resources.some(row=>row.lectureId===key)));
+  const start=ROADMAP.phases.findIndex(phase=>!phase.parallel);
+  assert.deepEqual(first.folders[start].lectureIds,keys.filter(key=>ROADMAP.phases[start].resources.some(row=>row.lectureId===key)));
   assert.equal((await store.get()).progress['mit-1'].status,'practicing');
   const exported=await fetch(base+'/api/learning/export',{headers});assert.equal(exported.status,200);assert.ok((await exported.json()).library.length>=keys.length);
 });

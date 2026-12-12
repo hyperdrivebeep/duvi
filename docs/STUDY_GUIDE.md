@@ -2,7 +2,7 @@
 
 > 이 문서는 `npm run docs:study-guide`로 만든다. 직접 고치지 말고 [개념 지도](CONCEPT_MAP.md), 로드맵 소스 [`src/learning-roadmap.mjs`](../src/learning-roadmap.mjs),
 > 개념-자료 대응표 [`scripts/study-guide-data.json`](../scripts/study-guide-data.json)을 고친 뒤 다시 만든다. 일정의 정본은 로드맵이다.
-> 로드맵 버전 4 · Glorious 정본 커밋 `a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4`. 개인 학습 기록은 담지 않는다.
+> 로드맵 버전 5 · Glorious 정본 커밋 `d7fa2eaab7dd961ea61887e10e35e2fa5ac11056`. 개인 학습 기록은 담지 않는다.
 
 ## 이 가이드를 쓰는 법
 
@@ -18,7 +18,7 @@
 
 ## 한눈에 보기
 
-개념 160개(R-019 2~9절), 연결된 로드맵 자료 227개, 그중 신규 해설 영상 58개.
+개념 160개(R-019 2~9절), 로드맵 자료 335개(기존 227개 + 버전 5 추가 108개), 그중 버전 3 신규 해설 영상 58개.
 "영상 있음"은 앱에서 재생되는 영상이 하나 이상 연결된 개념, "읽기만"은 외부 읽기·실습 자료로만 연결된 개념이다. 전(v2)은 신규 영상을 빼고 센 값이다.
 
 | 분야 | 개념 | 영상 있음 (전 → 후) | 읽기만 (전 → 후) | 과제 문구만 |
@@ -38,22 +38,22 @@
 - [ ] **변수·수직선** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 파라미터·입력·하이퍼파라미터를 구별해 읽기
   - 영상
-    - [Vectors | Chapter 1, Essence of linear algebra](https://www.youtube.com/watch?v=fNk_zzaMoSs) (앱에서 재생) · 2단계(6–9주)
+    - [Vectors | Chapter 1, Essence of linear algebra](https://www.youtube.com/watch?v=fNk_zzaMoSs) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - MIT 6.100L 1–14강 · 1단계(1–5주): [1](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-1-version-2_mp4/) [2](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-2-multi-version-4_1_mp4/) [3](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-3-multi_mp4/) [4](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-4-multi_mp4/) [5](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-5-multi_mp4/) [6](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-6-multi-version-3_mp4/) [7](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-7-multi_mp4/) [8](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-8-version-2_mp4/) [9](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-9-version-2_mp4/) [10](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-10-version-3_1_mp4/) [11](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-11-version-2_mp4/) [12](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-12-multi-version-4_mp4/) [13](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-13-version-2_mp4/) [14](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/resources/6100l-lecture-14-multi_mp4/)
 - [ ] **함수와 그래프** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 신경망·손실·공식 모두 함수다; 입력·출력 형태 점검
   - 영상
-    - [The essence of calculus](https://www.youtube.com/watch?v=WUvTyaaNkzM) (앱에서 재생) · 2단계(6–9주)
+    - [The essence of calculus](https://www.youtube.com/watch?v=WUvTyaaNkzM) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **일차함수·기울기** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 미분 = 국소 직선의 기울기; 선형층의 기본형
   - 영상
-    - [The essence of calculus](https://www.youtube.com/watch?v=WUvTyaaNkzM) (앱에서 재생) · 2단계(6–9주)
+    - [The essence of calculus](https://www.youtube.com/watch?v=WUvTyaaNkzM) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [MLCC — Linear regression](https://developers.google.com/machine-learning/crash-course/linear-regression) (읽기) · 3단계(14–17주)
 - [ ] **다항식** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 공식 구조 탐색의 기본 재료, BIC가 세는 계수
   - 영상
-    - [Derivative formulas through geometry | Chapter 3, Essence of calculus](https://www.youtube.com/watch?v=S0_qX4VJhMQ) (앱에서 재생) · 2B단계(10–13주)
+    - [Derivative formulas through geometry | Chapter 3, Essence of calculus](https://www.youtube.com/watch?v=S0_qX4VJhMQ) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [Mathematics for Machine Learning (교재)](https://mml-book.github.io/) (읽기) · 2B단계(10–13주)
 - [ ] **지수법칙·지수함수 eˣ** · 수준 ① · v1 판정 없음
@@ -63,32 +63,32 @@
 - [ ] **로그** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 로그우도·교차 엔트로피·BIC(k ln n); 작은 확률의 언더플로 방지
   - 영상
-    - [Logarithms | Logarithms | Algebra II | Khan Academy](https://www.youtube.com/watch?v=Z5myJ8dg_rM) (앱에서 재생) · 2B단계(10–13주)
+    - [Logarithms | Logarithms | Algebra II | Khan Academy](https://www.youtube.com/watch?v=Z5myJ8dg_rM) (앱에서 재생) · 2단계(6–9주)
 - [ ] **시그마(Σ)** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 모든 손실은 데이터 점에 대한 합; Adam 편향 보정은 등비급수
   - 영상
-    - [Sigma notation for sums | Sequences, series and induction | Precalculus | Khan Academy](https://www.youtube.com/watch?v=5jwXThH6fg4) (앱에서 재생, 4:27) · 2B단계(10–13주) · **신규**
+    - [Sigma notation for sums | Sequences, series and induction | Precalculus | Khan Academy](https://www.youtube.com/watch?v=5jwXThH6fg4) (앱에서 재생, 4:27) · 2단계(6–9주) · **신규**
   - 읽기·실습
     - [Mathematics for Machine Learning (교재)](https://mml-book.github.io/) (읽기) · 2B단계(10–13주)
 - [ ] **극한(직관)** · 수준 ③ · v1 판정 일부
   - 왜 필요한가: 미분·적분의 뜻을 이해하는 데만 필요
   - 영상
-    - [The essence of calculus](https://www.youtube.com/watch?v=WUvTyaaNkzM) (앱에서 재생) · 2단계(6–9주)
+    - [The essence of calculus](https://www.youtube.com/watch?v=WUvTyaaNkzM) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
     - [Limits, L'Hôpital's rule, and epsilon delta definitions | Chapter 7, Essence of calculus](https://www.youtube.com/watch?v=kfF40MiS7zA) (앱에서 재생) · 2B단계(10–13주)
 - [ ] **미분계수·도함수** · 수준 ① · v1 판정 일부
   - 왜 필요한가: "이 손잡이를 조금 돌리면 손실이 얼마나 변하나"
   - 영상
-    - [The essence of calculus](https://www.youtube.com/watch?v=WUvTyaaNkzM) (앱에서 재생) · 2단계(6–9주)
-    - [The paradox of the derivative | Chapter 2, Essence of calculus](https://www.youtube.com/watch?v=9vKqVkMQHKk) (앱에서 재생) · 2B단계(10–13주)
+    - [The essence of calculus](https://www.youtube.com/watch?v=WUvTyaaNkzM) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
+    - [The paradox of the derivative | Chapter 2, Essence of calculus](https://www.youtube.com/watch?v=9vKqVkMQHKk) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **곱·합의 미분** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 손계산 역전파의 재료
   - 영상
-    - [Visualizing the chain rule and product rule | Chapter 4, Essence of calculus](https://www.youtube.com/watch?v=YG15m2VwSjA) (앱에서 재생) · 2단계(6–9주)
-    - [Derivative formulas through geometry | Chapter 3, Essence of calculus](https://www.youtube.com/watch?v=S0_qX4VJhMQ) (앱에서 재생) · 2B단계(10–13주)
+    - [Visualizing the chain rule and product rule | Chapter 4, Essence of calculus](https://www.youtube.com/watch?v=YG15m2VwSjA) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
+    - [Derivative formulas through geometry | Chapter 3, Essence of calculus](https://www.youtube.com/watch?v=S0_qX4VJhMQ) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **연쇄법칙(합성함수의 미분)** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 역전파 그 자체; 기울기 소실·폭발을 이해하는 열쇠
   - 영상
-    - [Visualizing the chain rule and product rule | Chapter 4, Essence of calculus](https://www.youtube.com/watch?v=YG15m2VwSjA) (앱에서 재생) · 2단계(6–9주)
+    - [Visualizing the chain rule and product rule | Chapter 4, Essence of calculus](https://www.youtube.com/watch?v=YG15m2VwSjA) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
     - [The spelled-out intro to neural networks and backpropagation: building micrograd](https://www.youtube.com/watch?v=VMj-3S1tku0) (앱에서 재생) · 5단계(26–29주)
 - [ ] **eˣ·ln x의 미분** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 손실의 미분, 우리 손실의 기울기 계산
@@ -102,7 +102,7 @@
   - 왜 필요한가: 경사하강법의 방향; 고교 "기울기"와 다른 뜻(주의)
   - 영상
     - [Gradient](https://www.youtube.com/watch?v=tIpKfDc295M) (앱에서 재생) · 2B단계(10–13주)
-    - [Gradient descent, how neural networks learn | Deep Learning Chapter 2](https://www.youtube.com/watch?v=IHZwWFHWa-w) (앱에서 재생) · 5B단계(30–33주)
+    - [Gradient descent, how neural networks learn | Deep Learning Chapter 2](https://www.youtube.com/watch?v=IHZwWFHWa-w) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [MLCC — Gradient descent](https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent) (읽기) · 3단계(14–17주)
 - [ ] **방향도함수** · 수준 ② · v1 판정 없음
@@ -137,7 +137,7 @@
   - 왜 필요한가: 최소제곱 해, 안장점 주의
   - 영상
     - [27. Positive Definite Matrices and Minima](https://www.youtube.com/watch?v=vF7eyJ2g3kU) (앱에서 재생) · 2B단계(10–13주)
-    - [Derivative formulas through geometry | Chapter 3, Essence of calculus](https://www.youtube.com/watch?v=S0_qX4VJhMQ) (앱에서 재생) · 2B단계(10–13주)
+    - [Derivative formulas through geometry | Chapter 3, Essence of calculus](https://www.youtube.com/watch?v=S0_qX4VJhMQ) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **적분(넓이·누적)** · 수준 ②(개념 ①) · v1 판정 없음
   - 왜 필요한가: 기댓값·주변우도·사후예측의 정의(개념만)
   - 영상
@@ -170,52 +170,52 @@
 - [ ] **스칼라·벡터·행렬·텐서·shape** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 디버깅의 대부분이 shape 읽기 (batch, 측정점, 특징)
   - 영상
-    - [Vectors | Chapter 1, Essence of linear algebra](https://www.youtube.com/watch?v=fNk_zzaMoSs) (앱에서 재생) · 2단계(6–9주)
-    - [Linear transformations and matrices | Chapter 3, Essence of linear algebra](https://www.youtube.com/watch?v=kYB8IZa5AuE) (앱에서 재생) · 2단계(6–9주)
+    - [Vectors | Chapter 1, Essence of linear algebra](https://www.youtube.com/watch?v=fNk_zzaMoSs) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
+    - [Linear transformations and matrices | Chapter 3, Essence of linear algebra](https://www.youtube.com/watch?v=kYB8IZa5AuE) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [PyTorch — Tensors](https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html) (읽기) · 5단계(26–29주)
 - [ ] **벡터 덧셈·스칼라배·선형결합** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 잔차 연결, Attention 출력, 앙상블 평균이 모두 선형결합
   - 영상
-    - [Vectors | Chapter 1, Essence of linear algebra](https://www.youtube.com/watch?v=fNk_zzaMoSs) (앱에서 재생) · 2단계(6–9주)
-    - [Linear combinations, span, and basis vectors | Chapter 2, Essence of linear algebra](https://www.youtube.com/watch?v=k7RM-ot2NWY) (앱에서 재생) · 2단계(6–9주)
+    - [Vectors | Chapter 1, Essence of linear algebra](https://www.youtube.com/watch?v=fNk_zzaMoSs) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
+    - [Linear combinations, span, and basis vectors | Chapter 2, Essence of linear algebra](https://www.youtube.com/watch?v=k7RM-ot2NWY) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **노름(길이)** · 수준 ① · v1 판정 일부
   - 왜 필요한가: weight decay, 기울기 클리핑, 정규화
   - 영상
     - [Vector dot product and vector length | Vectors and spaces | Linear Algebra | Khan Academy](https://www.youtube.com/watch?v=WNuIhXo39_k) (앱에서 재생, 9:10) · 2B단계(10–13주) · **신규**
-    - [Vectors | Chapter 1, Essence of linear algebra](https://www.youtube.com/watch?v=fNk_zzaMoSs) (앱에서 재생) · 2단계(6–9주)
+    - [Vectors | Chapter 1, Essence of linear algebra](https://www.youtube.com/watch?v=fNk_zzaMoSs) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [Mathematics for Machine Learning (교재)](https://mml-book.github.io/) (읽기) · 2B단계(10–13주)
 - [ ] **내적** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 모든 선형 뉴런과 Attention 점수의 계산
   - 영상
-    - [Dot products and duality | Chapter 9, Essence of linear algebra](https://www.youtube.com/watch?v=LyGKycYT2v0) (앱에서 재생) · 2단계(6–9주)
+    - [Dot products and duality | Chapter 9, Essence of linear algebra](https://www.youtube.com/watch?v=LyGKycYT2v0) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **코사인 유사도** · 수준 ② · v1 판정 일부
   - 왜 필요한가: 내적과 코사인 중 무엇을 쓸지 결정
   - 영상
     - [Cosine Similarity, Clearly Explained!!!](https://www.youtube.com/watch?v=e9U0QAFbfLI) (앱에서 재생, 10:14) · 2B단계(10–13주) · **신규**
-    - [Dot products and duality | Chapter 9, Essence of linear algebra](https://www.youtube.com/watch?v=LyGKycYT2v0) (앱에서 재생) · 2단계(6–9주)
+    - [Dot products and duality | Chapter 9, Essence of linear algebra](https://www.youtube.com/watch?v=LyGKycYT2v0) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [Mathematics for Machine Learning (교재)](https://mml-book.github.io/) (읽기) · 2B단계(10–13주)
 - [ ] **행렬-벡터 곱** · 수준 ① · v1 판정 커버
   - 왜 필요한가: Linear 층 y=Wx+b가 하는 일, W는 (출력,입력)
   - 영상
-    - [Linear transformations and matrices | Chapter 3, Essence of linear algebra](https://www.youtube.com/watch?v=kYB8IZa5AuE) (앱에서 재생) · 2단계(6–9주)
+    - [Linear transformations and matrices | Chapter 3, Essence of linear algebra](https://www.youtube.com/watch?v=kYB8IZa5AuE) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **행렬곱·배치** · 수준 ① · v1 판정 일부
   - 왜 필요한가: shape 오류의 대부분; 점수=QKᵀ(AE:55)
   - 영상
-    - [Linear transformations and matrices | Chapter 3, Essence of linear algebra](https://www.youtube.com/watch?v=kYB8IZa5AuE) (앱에서 재생) · 2단계(6–9주)
-    - [Matrix multiplication as composition | Chapter 4, Essence of linear algebra](https://www.youtube.com/watch?v=XkY2DOUCWMU) (앱에서 재생) · 2B단계(10–13주)
+    - [Linear transformations and matrices | Chapter 3, Essence of linear algebra](https://www.youtube.com/watch?v=kYB8IZa5AuE) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
+    - [Matrix multiplication as composition | Chapter 4, Essence of linear algebra](https://www.youtube.com/watch?v=XkY2DOUCWMU) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [PyTorch — Tensors](https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html) (읽기) · 5단계(26–29주)
 - [ ] **전치·항등·역행렬** · 수준 ①(전치), ②(역) · v1 판정 없음
   - 왜 필요한가: Kᵀ; 역행렬은 직접 만들지 말 것
   - 영상
-    - [Inverse matrices, column space and null space | Chapter 7, Essence of linear algebra](https://www.youtube.com/watch?v=uQhTuRlWMxw) (앱에서 재생) · 2B단계(10–13주)
+    - [Inverse matrices, column space and null space | Chapter 7, Essence of linear algebra](https://www.youtube.com/watch?v=uQhTuRlWMxw) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **선형 사상 vs 아핀(편향)** · 수준 ① · v1 판정 일부
   - 왜 필요한가: 편향이 하는 일: 원점 강제를 풀어 줌(d2l 3.1.1.1)
   - 영상
-    - [But what is a neural network? | Deep learning chapter 1](https://www.youtube.com/watch?v=aircAruvnKk) (앱에서 재생) · 5B단계(30–33주)
+    - [But what is a neural network? | Deep learning chapter 1](https://www.youtube.com/watch?v=aircAruvnKk) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [MLCC — Linear regression](https://developers.google.com/machine-learning/crash-course/linear-regression) (읽기) · 3단계(14–17주)
 - [ ] **비선형 없이 쌓으면 선형** · 수준 ① · v1 판정 없음
@@ -227,8 +227,8 @@
 - [ ] **기저·차원·랭크** · 수준 ② · v1 판정 일부
   - 왜 필요한가: 임베딩 크기, 병목, 랭크 붕괴 진단
   - 영상
-    - [Linear combinations, span, and basis vectors | Chapter 2, Essence of linear algebra](https://www.youtube.com/watch?v=k7RM-ot2NWY) (앱에서 재생) · 2단계(6–9주)
-    - [Inverse matrices, column space and null space | Chapter 7, Essence of linear algebra](https://www.youtube.com/watch?v=uQhTuRlWMxw) (앱에서 재생) · 2B단계(10–13주)
+    - [Linear combinations, span, and basis vectors | Chapter 2, Essence of linear algebra](https://www.youtube.com/watch?v=k7RM-ot2NWY) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
+    - [Inverse matrices, column space and null space | Chapter 7, Essence of linear algebra](https://www.youtube.com/watch?v=uQhTuRlWMxw) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **브로드캐스팅** · 수준 ① · v1 판정 일부
   - 왜 필요한가: 조용한 shape 버그(B,N,1)+(B,N)→(B,N,N); 마스크 `mask[:,None,None,:]`(AE:56)
   - 영상
@@ -251,14 +251,14 @@
 - [ ] **√d 스케일** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 우리 코드 d=32(128/4헤드); 이유는 softmax 포화로 기울기가 사라지는 것(Vaswani 3.2.1)
   - 영상
-    - [Attention in transformers, step-by-step | Deep Learning Chapter 6](https://www.youtube.com/watch?v=eMlx5fFNoYc) (앱에서 재생) · 5C단계(34–37주)
+    - [Attention in transformers, step-by-step | Deep Learning Chapter 6](https://www.youtube.com/watch?v=eMlx5fFNoYc) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [d2l 11.1 — Queries, Keys, and Values](https://d2l.ai/chapter_attention-mechanisms-and-transformers/queries-keys-values.html) (읽기) · 5C단계(34–37주)
 - [ ] **임베딩 두 가지** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 우리 embed/qembed는 (b)(AE:90,93), 언어 모델은 (a)
   - 영상
     - [Building makemore Part 2: MLP](https://www.youtube.com/watch?v=TCH_1BHY58I) (앱에서 재생) · 5B단계(30–33주)
-    - [Transformers, the tech behind LLMs | Deep Learning Chapter 5](https://www.youtube.com/watch?v=wjZofJX0v4M) (앱에서 재생) · 5C단계(34–37주)
+    - [Transformers, the tech behind LLMs | Deep Learning Chapter 5](https://www.youtube.com/watch?v=wjZofJX0v4M) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **최소제곱 = 직교사영, 의사역행렬** · 수준 ① · v1 판정 일부
   - 왜 필요한가: 공식 상수 맞추기; 직접 역행렬 대신 lstsq
   - 영상
@@ -278,7 +278,7 @@
 - [ ] **고유값·고유벡터** · 수준 ② · v1 판정 없음
   - 왜 필요한가: 곡률, 반복 안정성, PCA
   - 영상
-    - [Eigenvectors and eigenvalues | Chapter 14, Essence of linear algebra](https://www.youtube.com/watch?v=PFDu9oVAE-g) (앱에서 재생) · 2B단계(10–13주)
+    - [Eigenvectors and eigenvalues | Chapter 14, Essence of linear algebra](https://www.youtube.com/watch?v=PFDu9oVAE-g) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **직교성·PCA·고차원 기하** · 수준 ② · v1 판정 없음
   - 왜 필요한가: 잠재 표현 진단
   - 영상
@@ -287,45 +287,45 @@
   - 왜 필요한가: 이 프로젝트 코드에는 SVD 호출 0회
   - 영상
     - [Singular Value Decomposition (SVD): Overview](https://www.youtube.com/watch?v=gXbThCXjZFM) (앱에서 재생) · 2B단계(10–13주)
-    - [The determinant | Chapter 6, Essence of linear algebra](https://www.youtube.com/watch?v=Ip3X9LOh2dk) (앱에서 재생) · 2B단계(10–13주)
+    - [The determinant | Chapter 6, Essence of linear algebra](https://www.youtube.com/watch?v=Ip3X9LOh2dk) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 
 ## 확률·통계·정보이론
 
 - [ ] **빈도 확률 vs 믿음의 정도** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 공식·가중치에 확률을 붙이는 근거
   - 영상
-    - [Bayes theorem, the geometry of changing beliefs](https://www.youtube.com/watch?v=HZGCoVF3YvM) (앱에서 재생) · 2B단계(10–13주)
+    - [Bayes theorem, the geometry of changing beliefs](https://www.youtube.com/watch?v=HZGCoVF3YvM) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [Think Bayes 1. Probability](https://allendowney.github.io/ThinkBayes2/chap01.html) (읽기) · 2단계(6–9주)
 - [ ] **조건부확률·독립** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 우도를 데이터 점별 합으로 쓰는 i.i.d. 가정
   - 영상
-    - [Bayes theorem, the geometry of changing beliefs](https://www.youtube.com/watch?v=HZGCoVF3YvM) (앱에서 재생) · 2B단계(10–13주)
+    - [Bayes theorem, the geometry of changing beliefs](https://www.youtube.com/watch?v=HZGCoVF3YvM) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [Think Bayes 1. Probability](https://allendowney.github.io/ThinkBayes2/chap01.html) (읽기) · 2단계(6–9주)
 - [ ] **베이즈 정리** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 사후분포·BMA 가중치의 뿌리
   - 영상
-    - [Bayes theorem, the geometry of changing beliefs](https://www.youtube.com/watch?v=HZGCoVF3YvM) (앱에서 재생) · 2B단계(10–13주)
+    - [Bayes theorem, the geometry of changing beliefs](https://www.youtube.com/watch?v=HZGCoVF3YvM) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [Think Bayes 2. Bayes’s Theorem](https://allendowney.github.io/ThinkBayes2/chap02.html) (읽기) · 2단계(6–9주)
 - [ ] **확률변수·밀도** · 수준 ① · v1 판정 일부
   - 왜 필요한가: 회귀 NLL이 음수일 수 있는 이유
   - 영상
-    - [Why π is in the normal distribution (beyond integral tricks)](https://www.youtube.com/watch?v=cy8r7WSuT1I) (앱에서 재생) · 2B단계(10–13주)
+    - [Why π is in the normal distribution (beyond integral tricks)](https://www.youtube.com/watch?v=cy8r7WSuT1I) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [Think Bayes 3. Distributions](https://allendowney.github.io/ThinkBayes2/chap03.html) (읽기) · 2단계(6–9주)
 - [ ] **베르누이·범주형·가우스 분포** · 수준 ① · v1 판정 일부
   - 왜 필요한가: 출력 분포를 고르는 것 = 손실을 고르는 것
   - 영상
-    - [Why π is in the normal distribution (beyond integral tricks)](https://www.youtube.com/watch?v=cy8r7WSuT1I) (앱에서 재생) · 2B단계(10–13주)
+    - [Why π is in the normal distribution (beyond integral tricks)](https://www.youtube.com/watch?v=cy8r7WSuT1I) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [Think Bayes 3. Distributions](https://allendowney.github.io/ThinkBayes2/chap03.html) (읽기) · 2단계(6–9주)
     - [Think Bayes 4. Estimating Proportions](https://allendowney.github.io/ThinkBayes2/chap04.html) (읽기) · 2단계(6–9주)
 - [ ] **기댓값·분산·표준편차** · 수준 ① · v1 판정 일부
   - 왜 필요한가: 앙상블 평균과 퍼짐, 미니배치 = 기댓값 추정
   - 영상
-    - [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) (앱에서 재생) · 2B단계(10–13주)
+    - [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [Think Bayes 3. Distributions](https://allendowney.github.io/ThinkBayes2/chap03.html) (읽기) · 2단계(6–9주)
 - [ ] **공분산·상관** · 수준 ② · v1 판정 없음
@@ -335,12 +335,12 @@
 - [ ] **큰수의 법칙·중심극한정리** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 실험·샘플 수 계획, 오차 막대
   - 영상
-    - [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) (앱에서 재생) · 2B단계(10–13주)
+    - [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **몬테카를로** · 수준 ② · v1 판정 일부
   - 왜 필요한가: 사후예측·정보 이득 추정, 앙상블 구성원 = 표본
   - 영상
-    - [RL Course by David Silver - Lecture 4: Model-Free Prediction](https://www.youtube.com/watch?v=PnHCvfgC_ZA) (앱에서 재생) · 6단계(42–45주)
-    - [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) (앱에서 재생) · 2B단계(10–13주)
+    - [RL Course by David Silver - Lecture 4: Model-Free Prediction](https://www.youtube.com/watch?v=PnHCvfgC_ZA) (앱에서 재생) · 6단계(42–47주)
+    - [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **우도·최대우도(MLE)** · 수준 ① · v1 판정 일부
   - 왜 필요한가: 모든 손실의 공통 정의
   - 영상
@@ -363,14 +363,14 @@
     - [The spelled-out intro to language modeling: building makemore](https://www.youtube.com/watch?v=PaCmpygFfXo) (앱에서 재생) · 5단계(26–29주)
     - [Entropy (for data science) Clearly Explained!!!](https://www.youtube.com/watch?v=YtebGVx-Fxw) (앱에서 재생) · 2B단계(10–13주)
     - [Neural Networks Part 6: Cross Entropy](https://www.youtube.com/watch?v=6ArSys5qHAU) (앱에서 재생) · 3B단계(18–21주)
-    - [Solving Wordle using information theory](https://www.youtube.com/watch?v=v68zYyaEmEA) (앱에서 재생) · 2B단계(10–13주)
+    - [Solving Wordle using information theory](https://www.youtube.com/watch?v=v68zYyaEmEA) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [d2l 22.11 — Information Theory](https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/information-theory.html) (읽기) · 2B단계(10–13주)
   - 직접 해 보기: 4단계(22–25주)의 과제 — 4단계 실습(entropy·포함률·Brier)
 - [ ] **상호정보량·기대 정보 이득(BALD)** · 수준 ② · v1 판정 일부
   - 왜 필요한가: 다음 실험 선택 점수
   - 영상
-    - [Solving Wordle using information theory](https://www.youtube.com/watch?v=v68zYyaEmEA) (앱에서 재생) · 2B단계(10–13주)
+    - [Solving Wordle using information theory](https://www.youtube.com/watch?v=v68zYyaEmEA) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [Think Bayes 9. Decision Analysis](https://allendowney.github.io/ThinkBayes2/chap09.html) (읽기) · 4단계(22–25주)
     - [Rainforth 외 — Modern Bayesian Experimental Design](https://arxiv.org/abs/2302.14545) (읽기) · 5D단계(38–41주)
@@ -437,7 +437,7 @@
   - Brady Neal 인과추론 1–6장 · 4단계(22–25주): [1](https://www.youtube.com/watch?v=CfzO4IEMVUk) [2](https://www.youtube.com/watch?v=q8x9aetyok0) [3](https://www.youtube.com/watch?v=Go4EkHN_PcA) [4](https://www.youtube.com/watch?v=dQeRqb0N6gs) [5](https://www.youtube.com/watch?v=z91LnTDyhtI) [6](https://www.bradyneal.com/Introduction_to_Causal_Inference-Dec17_2020-Neal.pdf)
   - 읽기·실습
     - [MacKay — ITILA 28장 Model Comparison and Occam's Razor](https://www.inference.org.uk/mackay/itprnn/ps/343.355.pdf) (읽기) · 5D단계(38–41주)
-  - 직접 해 보기: 7단계(46–49주)의 과제 — 7단계 실습(단위·판별 범위)
+  - 직접 해 보기: 7단계(48–51주)의 과제 — 7단계 실습(단위·판별 범위)
 - [ ] **후보 중 정답이 없을 때(오지정 모델)** · 수준 ① · v1 판정 없음
   - 왜 필요한가: EXP-062의 실패 원인
   - 영상
@@ -496,7 +496,7 @@
   - 영상
     - [Design Better Experiments with Expected Information Gain](https://www.youtube.com/watch?v=wm1YSf45KVM) (앱에서 재생, 5:43) · 5D단계(38–41주) · **신규**
     - [Tom Rainforth - Modern Bayesian Experimental Design | ML in PL 2024](https://www.youtube.com/watch?v=pgS0-xK6tIs) (앱에서 재생, 53:29) · 5D단계(38–41주) · **신규**
-    - [RL Course by David Silver - Lecture 9: Exploration and Exploitation](https://www.youtube.com/watch?v=sGuiWX07sKw) (앱에서 재생) · 6단계(42–45주)
+    - [RL Course by David Silver - Lecture 9: Exploration and Exploitation](https://www.youtube.com/watch?v=sGuiWX07sKw) (앱에서 재생) · 6단계(42–47주)
   - 읽기·실습
     - [Think Bayes 9. Decision Analysis](https://allendowney.github.io/ThinkBayes2/chap09.html) (읽기) · 4단계(22–25주)
     - [Rainforth 외 — Modern Bayesian Experimental Design](https://arxiv.org/abs/2302.14545) (읽기) · 5D단계(38–41주)
@@ -520,11 +520,11 @@
 - [ ] **가상환경·uv·PyTorch CUDA 설치** · 수준 ① · v1 판정 없음
   - 왜 필요한가: CPU용 설치는 GPU를 안 씀; 재현의 시작
   - 영상
-    - [Python Tutorial: VENV (Windows) - How to Use Virtual Environments with the Built-In venv Module](https://www.youtube.com/watch?v=APOPm01BVrk) (앱에서 재생, 17:10) · 5B단계(30–33주) · **신규**
-    - [Python Tutorial: UV - A Faster, All-in-One Package Manager to Replace Pip and Venv](https://www.youtube.com/watch?v=AMdG7IjgSPM) (앱에서 재생, 27:02) · 5B단계(30–33주) · **신규**
+    - [Python Tutorial: VENV (Windows) - How to Use Virtual Environments with the Built-In venv Module](https://www.youtube.com/watch?v=APOPm01BVrk) (앱에서 재생, 17:10) · 5단계(26–29주) · **신규**
+    - [Python Tutorial: UV - A Faster, All-in-One Package Manager to Replace Pip and Venv](https://www.youtube.com/watch?v=AMdG7IjgSPM) (앱에서 재생, 27:02) · 5단계(26–29주) · **신규**
   - 읽기·실습
-    - [Python Tutorial 12 — Virtual Environments and Packages](https://docs.python.org/3/tutorial/venv.html) (읽기) · 5B단계(30–33주)
-    - [PyTorch — Get Started (설치 선택기)](https://pytorch.org/get-started/locally/) (읽기) · 5B단계(30–33주)
+    - [Python Tutorial 12 — Virtual Environments and Packages](https://docs.python.org/3/tutorial/venv.html) (읽기) · 5단계(26–29주)
+    - [PyTorch — Get Started (설치 선택기)](https://pytorch.org/get-started/locally/) (읽기) · 5단계(26–29주)
 - [ ] **NumPy 배열·인덱싱·벡터화·브로드캐스팅·복사 vs 뷰** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 텐서 연산의 원형; 뷰 수정이 원본을 바꿈
   - 영상
@@ -579,7 +579,7 @@
   - 왜 필요한가: 구조 비교의 공정성; 우리 코드는 시드가 편향 초기값을 고정 못 함(후속 과제)
   - 영상
     - [Pytorch Quick Tip: Reproducible Results and Deterministic Behavior](https://www.youtube.com/watch?v=1SZocGaCAr8) (앱에서 재생, 3:06) · 5B단계(30–33주) · **신규**
-  - 8단계 Glorious 문서 · 8단계(50–53주): [1](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/10_RESEARCH/DATA_AND_DISCOVERY_LIMITS.md) [2](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/PLAN.md) [3](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/RESULT.md) [4](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/PLAN.md) [5](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/RESULT.md) [6](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/PLAN.md) [7](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/RESULT.md)
+  - 8단계 Glorious 문서 · 8단계(52–55주): [1](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/10_RESEARCH/DATA_AND_DISCOVERY_LIMITS.md) [2](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/PLAN.md) [3](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/RESULT.md) [4](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/PLAN.md) [5](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/RESULT.md) [6](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/PLAN.md) [7](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/RESULT.md)
   - 읽기·실습
     - [PyTorch — Reproducibility](https://docs.pytorch.org/docs/stable/notes/randomness.html) (읽기) · 5B단계(30–33주)
   - 직접 해 보기: 3단계(14–17주)의 과제 — 3단계 실습(세계 단위 분할·seed 변동)
@@ -587,7 +587,7 @@
   - 왜 필요한가: 우리 캐시는 가중치만, 파일명에 설정 없음(후속 과제)
   - 영상
     - [PyTorch Tutorial 17 - Saving and Loading Models](https://www.youtube.com/watch?v=9L9jEOwRrCg) (앱에서 재생, 18:24) · 5B단계(30–33주) · **신규**
-  - 8단계 Glorious 문서 · 8단계(50–53주): [1](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/10_RESEARCH/DATA_AND_DISCOVERY_LIMITS.md) [2](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/PLAN.md) [3](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/RESULT.md) [4](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/PLAN.md) [5](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/RESULT.md) [6](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/PLAN.md) [7](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/RESULT.md)
+  - 8단계 Glorious 문서 · 8단계(52–55주): [1](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/10_RESEARCH/DATA_AND_DISCOVERY_LIMITS.md) [2](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/PLAN.md) [3](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/RESULT.md) [4](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/PLAN.md) [5](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/RESULT.md) [6](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/PLAN.md) [7](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/RESULT.md)
   - 읽기·실습
     - [PyTorch — Save and Load the Model](https://docs.pytorch.org/tutorials/beginner/basics/saveloadrun_tutorial.html) (읽기) · 5B단계(30–33주)
 - [ ] **GPU 비동기·수치 정밀도·프로파일링** · 수준 ② · v1 판정 없음
@@ -596,7 +596,7 @@
     - [Five Ways To Increase Your Model Performance Using PyTorch Profiler](https://www.youtube.com/watch?v=Dicw8GDuEc8) (앱에서 재생, 3:01) · 5B단계(30–33주) · **신규**
     - [Mixed Precision Training - Explained](https://www.youtube.com/watch?v=87GhCIQudEA) (앱에서 재생, 10:38) · 5B단계(30–33주) · **신규**
   - 읽기·실습
-    - [PyTorch — Get Started (설치 선택기)](https://pytorch.org/get-started/locally/) (읽기) · 5B단계(30–33주)
+    - [PyTorch — Get Started (설치 선택기)](https://pytorch.org/get-started/locally/) (읽기) · 5단계(26–29주)
 - [ ] **실험 추적·git·pytest·타입 힌트** · 수준 ① · v1 판정 일부
   - 왜 필요한가: AI가 만든 diff를 검토하고 결과를 코드에 묶기
   - 영상
@@ -621,7 +621,7 @@
 - [ ] **모델·학습·데이터(특징·레이블)·학습 방식** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 구조(함수 족)와 학습(탐색)을 나눠 생각
   - 영상
-    - [But what is a neural network? | Deep learning chapter 1](https://www.youtube.com/watch?v=aircAruvnKk) (앱에서 재생) · 5B단계(30–33주)
+    - [But what is a neural network? | Deep learning chapter 1](https://www.youtube.com/watch?v=aircAruvnKk) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [MLCC — Linear regression](https://developers.google.com/machine-learning/crash-course/linear-regression) (읽기) · 3단계(14–17주)
 - [ ] **선형 회귀·최소제곱, 로지스틱·소프트맥스 회귀** · 수준 ① · v1 판정 일부
@@ -646,7 +646,7 @@
 - [ ] **경사하강법·학습률** · 수준 ① · v1 판정 커버
   - 왜 필요한가: 처음 맞춰야 할 손잡이; "기울기 한 걸음"은 역전파보다 먼저
   - 영상
-    - [Gradient descent, how neural networks learn | Deep Learning Chapter 2](https://www.youtube.com/watch?v=IHZwWFHWa-w) (앱에서 재생) · 5B단계(30–33주)
+    - [Gradient descent, how neural networks learn | Deep Learning Chapter 2](https://www.youtube.com/watch?v=IHZwWFHWa-w) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [MLCC — Gradient descent](https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent) (읽기) · 3단계(14–17주)
 - [ ] **미니배치 SGD·배치 크기** · 수준 ① · v1 판정 없음
@@ -734,11 +734,11 @@
 - [ ] **기호 회귀·버킹엄 π·모델 선택 vs 평균** · 수준 ① · v1 판정 일부
   - 왜 필요한가: 이 프로젝트의 기호 쪽 절반
   - 영상
-    - [Miles Cranmer - The Next Great Scientific Theory is Hiding Inside a Neural Network (April 3, 2024)](https://www.youtube.com/watch?v=fk2r8y5TfNY) (앱에서 재생) · 7단계(46–49주)
+    - [Miles Cranmer - The Next Great Scientific Theory is Hiding Inside a Neural Network (April 3, 2024)](https://www.youtube.com/watch?v=fk2r8y5TfNY) (앱에서 재생) · 7단계(48–51주)
   - 읽기·실습
-    - [AI Feynman — 방법 부분](https://arxiv.org/abs/1905.11481) (읽기) · 7단계(46–49주)
-    - [Cranmer — PySR: Interpretable Machine Learning for Science](https://arxiv.org/abs/2305.01582) (읽기) · 7단계(46–49주)
-  - 직접 해 보기: 7단계(46–49주)의 과제 — 7단계 실습(단위·판별 범위)
+    - [AI Feynman — 방법 부분](https://arxiv.org/abs/1905.11481) (읽기) · 7단계(48–51주)
+    - [Cranmer — PySR: Interpretable Machine Learning for Science](https://arxiv.org/abs/2305.01582) (읽기) · 7단계(48–51주)
+  - 직접 해 보기: 7단계(48–51주)의 과제 — 7단계 실습(단위·판별 범위)
 - [ ] **스케일링 법칙** · 수준 ③ · v1 판정 없음
   - 왜 필요한가: 언어 모델 결과라 우리 규모에는 숫자가 아닌 질문만 옮김
   - 영상
@@ -753,7 +753,7 @@
   - 왜 필요한가: 학습이 바꾸는 것은 가중치뿐; 구조를 바꾼다는 것은 가중치가 몇 개이고 무엇을 잇는지 정하는 일. 우리 캐시가 state_dict(가중치)만 저장해도 동작이 복원됨(AE:219-224)
   - 영상
     - [The spelled-out intro to neural networks and backpropagation: building micrograd](https://www.youtube.com/watch?v=VMj-3S1tku0) (앱에서 재생) · 5단계(26–29주)
-    - [But what is a neural network? | Deep learning chapter 1](https://www.youtube.com/watch?v=aircAruvnKk) (앱에서 재생) · 5B단계(30–33주)
+    - [But what is a neural network? | Deep learning chapter 1](https://www.youtube.com/watch?v=aircAruvnKk) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [MLCC — Linear regression](https://developers.google.com/machine-learning/crash-course/linear-regression) (읽기) · 3단계(14–17주)
 - [ ] **편향** · 수준 ① · v1 판정 커버
@@ -776,7 +776,7 @@
   - 왜 필요한가: 비선형이 없으면 깊이가 무의미; 포화하면 기울기 소실
   - 영상
     - [The spelled-out intro to neural networks and backpropagation: building micrograd](https://www.youtube.com/watch?v=VMj-3S1tku0) (앱에서 재생) · 5단계(26–29주)
-    - [But what is a neural network? | Deep learning chapter 1](https://www.youtube.com/watch?v=aircAruvnKk) (앱에서 재생) · 5B단계(30–33주)
+    - [But what is a neural network? | Deep learning chapter 1](https://www.youtube.com/watch?v=aircAruvnKk) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
     - [Building makemore Part 3: Activations & Gradients, BatchNorm](https://www.youtube.com/watch?v=P6sfmUTpUmc) (앱에서 재생) · 5B단계(30–33주)
 - [ ] **MLP·은닉층·폭·깊이** · 수준 ① · v1 판정 일부
   - 왜 필요한가: 첫 설계 손잡이; 우리 블록의 MLP는 2배 확장(AE:71-72,80-81)
@@ -797,9 +797,9 @@
   - 왜 필요한가: 옵티마이저가 쓰는 "기울기"가 정확히 이 숫자; 갈래에서는 기울기를 더함
   - 영상
     - [The spelled-out intro to neural networks and backpropagation: building micrograd](https://www.youtube.com/watch?v=VMj-3S1tku0) (앱에서 재생) · 5단계(26–29주)
-    - [Visualizing the chain rule and product rule | Chapter 4, Essence of calculus](https://www.youtube.com/watch?v=YG15m2VwSjA) (앱에서 재생) · 2단계(6–9주)
-    - [Backpropagation, intuitively | Deep Learning Chapter 3](https://www.youtube.com/watch?v=Ilg3gGewQ5U) (앱에서 재생) · 5B단계(30–33주)
-    - [Backpropagation calculus | Deep Learning Chapter 4](https://www.youtube.com/watch?v=tIeHLnjs5U8) (앱에서 재생) · 5B단계(30–33주)
+    - [Visualizing the chain rule and product rule | Chapter 4, Essence of calculus](https://www.youtube.com/watch?v=YG15m2VwSjA) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
+    - [Backpropagation, intuitively | Deep Learning Chapter 3](https://www.youtube.com/watch?v=Ilg3gGewQ5U) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
+    - [Backpropagation calculus | Deep Learning Chapter 4](https://www.youtube.com/watch?v=tIeHLnjs5U8) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
 - [ ] **역방향 자동 미분·위상 순서** · 수준 ② · v1 판정 커버
   - 왜 필요한가: 160만 개 가중치 학습이 가능한 이유
   - 영상
@@ -868,13 +868,13 @@
 - [ ] **귀납 편향** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 모든 설계의 첫 질문; 작은 데이터에서는 크기보다 중요
   - 영상
-    - [ICLR 2021 Keynote - "Geometric Deep Learning: The Erlangen Programme of ML" - M Bronstein](https://www.youtube.com/watch?v=w6Pw4MOzMuo) (앱에서 재생) · 7단계(46–49주)
+    - [ICLR 2021 Keynote - "Geometric Deep Learning: The Erlangen Programme of ML" - M Bronstein](https://www.youtube.com/watch?v=w6Pw4MOzMuo) (앱에서 재생) · 7단계(48–51주)
   - 읽기·실습
     - [d2l 7.1 — From Fully Connected Layers to Convolutions](https://d2l.ai/chapter_convolutional-neural-networks/why-conv.html) (읽기) · 5C단계(34–37주)
 - [ ] **불변 vs 등변** · 수준 ① · v1 판정 없음
   - 왜 필요한가: "중간 층은 등변, 마지막 읽기는 불변"; 우리 모델은 측정 순서를 바꿔도 출력 변화 3.9e-07
   - 영상
-    - [ICLR 2021 Keynote - "Geometric Deep Learning: The Erlangen Programme of ML" - M Bronstein](https://www.youtube.com/watch?v=w6Pw4MOzMuo) (앱에서 재생) · 7단계(46–49주)
+    - [ICLR 2021 Keynote - "Geometric Deep Learning: The Erlangen Programme of ML" - M Bronstein](https://www.youtube.com/watch?v=w6Pw4MOzMuo) (앱에서 재생) · 7단계(48–51주)
 - [ ] **순열 불변·Deep Sets** · 수준 ① · v1 판정 없음
   - 왜 필요한가: NP 맥락 인코더의 원형; 위치 정보를 넣으면 안 됨
   - 영상
@@ -884,19 +884,19 @@
 - [ ] **Q·K·V Attention** · 수준 ① · v1 판정 일부
   - 왜 필요한가: ANP에서 목표 x가 질의, 측정이 열쇠·값
   - 영상
-    - [Attention in transformers, step-by-step | Deep Learning Chapter 6](https://www.youtube.com/watch?v=eMlx5fFNoYc) (앱에서 재생) · 5C단계(34–37주)
+    - [Attention in transformers, step-by-step | Deep Learning Chapter 6](https://www.youtube.com/watch?v=eMlx5fFNoYc) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [d2l 11.1 — Queries, Keys, and Values](https://d2l.ai/chapter_attention-mechanisms-and-transformers/queries-keys-values.html) (읽기) · 5C단계(34–37주)
   - 직접 해 보기: 5단계(26–29주)의 과제 — 5단계 목표 문구(3-token attention 손계산, 자료 없음)
 - [ ] **자기 vs 교차 Attention, 멀티헤드** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 누가 누구를 보는지가 배선 결정
   - 영상
-    - [Attention in transformers, step-by-step | Deep Learning Chapter 6](https://www.youtube.com/watch?v=eMlx5fFNoYc) (앱에서 재생) · 5C단계(34–37주)
+    - [Attention in transformers, step-by-step | Deep Learning Chapter 6](https://www.youtube.com/watch?v=eMlx5fFNoYc) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
     - [Let's build GPT: from scratch, in code, spelled out.](https://www.youtube.com/watch?v=kCc8FmEb1nY) (앱에서 재생) · 5C단계(34–37주)
 - [ ] **위치 인코딩** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 시퀀스에는 필요, 집합에는 넣으면 안 됨
   - 영상
-    - [Transformers, the tech behind LLMs | Deep Learning Chapter 5](https://www.youtube.com/watch?v=wjZofJX0v4M) (앱에서 재생) · 5C단계(34–37주)
+    - [Transformers, the tech behind LLMs | Deep Learning Chapter 5](https://www.youtube.com/watch?v=wjZofJX0v4M) (앱에서 재생) · 0단계(1–12주(1·2단계와 병행, 주 1.5–2시간))
   - 읽기·실습
     - [d2l 11.7 — The Transformer Architecture](https://d2l.ai/chapter_attention-mechanisms-and-transformers/transformer.html) (읽기) · 5C단계(34–37주)
 - [ ] **Transformer 블록과 정규화 위치** · 수준 ① · v1 판정 없음
@@ -923,21 +923,21 @@
 - [ ] **강화학습 기초·MDP** · 수준 ② · v1 판정 커버
   - 왜 필요한가: 실험 선택은 의사결정 문제
   - 영상
-    - [RL Course by David Silver - Lecture 1: Introduction to Reinforcement Learning](https://www.youtube.com/watch?v=2pWv7GOvuf0) (앱에서 재생) · 6단계(42–45주)
-    - [RL Course by David Silver - Lecture 2: Markov Decision Process](https://www.youtube.com/watch?v=lfHX2hHRMVQ) (앱에서 재생) · 6단계(42–45주)
-    - [RL Course by David Silver - Lecture 3: Planning by Dynamic Programming](https://www.youtube.com/watch?v=Nd1-UUMVfz4) (앱에서 재생) · 6단계(42–45주)
+    - [RL Course by David Silver - Lecture 1: Introduction to Reinforcement Learning](https://www.youtube.com/watch?v=2pWv7GOvuf0) (앱에서 재생) · 6단계(42–47주)
+    - [RL Course by David Silver - Lecture 2: Markov Decision Process](https://www.youtube.com/watch?v=lfHX2hHRMVQ) (앱에서 재생) · 6단계(42–47주)
+    - [RL Course by David Silver - Lecture 3: Planning by Dynamic Programming](https://www.youtube.com/watch?v=Nd1-UUMVfz4) (앱에서 재생) · 6단계(42–47주)
   - 읽기·실습
-    - [Sutton·Barto — Reinforcement Learning: An Introduction (2판)](https://web.stanford.edu/class/psych209/Readings/SuttonBartoIPRLBook2ndEd.pdf) (읽기) · 6단계(42–45주)
+    - [Sutton·Barto — Reinforcement Learning: An Introduction (2판)](https://web.stanford.edu/class/psych209/Readings/SuttonBartoIPRLBook2ndEd.pdf) (읽기) · 6단계(42–47주)
 - [ ] **Era of Experience** · 수준 ① · v1 판정 없음
   - 왜 필요한가: 프로젝트의 방향(입장문이지 구조 명세 아님)
   - 영상
-    - [Is human data enough? | David Silver](https://www.youtube.com/watch?v=zzXyPGEtseI) (앱에서 재생, 49:31) · 6단계(42–45주) · **신규**
+    - [Is human data enough? | David Silver](https://www.youtube.com/watch?v=zzXyPGEtseI) (앱에서 재생, 49:31) · 6단계(42–47주) · **신규**
   - 읽기·실습
-    - [Silver·Sutton — Welcome to the Era of Experience](https://storage.googleapis.com/deepmind-media/Era-of-Experience%20/The%20Era%20of%20Experience%20Paper.pdf) (읽기) · 6단계(42–45주)
+    - [Silver·Sutton — Welcome to the Era of Experience](https://storage.googleapis.com/deepmind-media/Era-of-Experience%20/The%20Era%20of%20Experience%20Paper.pdf) (읽기) · 6단계(42–47주)
 - [ ] **월드 모델·모델 기반 계획** · 수준 ② · v1 판정 커버
   - 왜 필요한가: 우리 NP는 "실험실의 월드 모델"; LeCun의 JEPA와 구분
   - 영상
-    - [RL Course by David Silver - Lecture 8: Integrating Learning and Planning](https://www.youtube.com/watch?v=ItMutbeOHtc) (앱에서 재생) · 6단계(42–45주)
+    - [RL Course by David Silver - Lecture 8: Integrating Learning and Planning](https://www.youtube.com/watch?v=ItMutbeOHtc) (앱에서 재생) · 6단계(42–47주)
 - [ ] **설계 방법: 가설 → 부품 변경 → 절제 → 규모 확인** · 수준 ① · v1 판정 없음
   - 왜 필요한가: AI와 함께 쓰는 방법 그 자체
   - 영상
@@ -947,16 +947,16 @@
 - [ ] **버킹엄 π·기호 회귀·신경-기호 혼합·PINN** · 수준 ① / ② · v1 판정 일부
   - 왜 필요한가: 이 프로젝트의 기호 쪽
   - 영상
-    - [Miles Cranmer - The Next Great Scientific Theory is Hiding Inside a Neural Network (April 3, 2024)](https://www.youtube.com/watch?v=fk2r8y5TfNY) (앱에서 재생) · 7단계(46–49주)
+    - [Miles Cranmer - The Next Great Scientific Theory is Hiding Inside a Neural Network (April 3, 2024)](https://www.youtube.com/watch?v=fk2r8y5TfNY) (앱에서 재생) · 7단계(48–51주)
   - 읽기·실습
-    - [AI Feynman — 방법 부분](https://arxiv.org/abs/1905.11481) (읽기) · 7단계(46–49주)
-    - [Cranmer — PySR: Interpretable Machine Learning for Science](https://arxiv.org/abs/2305.01582) (읽기) · 7단계(46–49주)
+    - [AI Feynman — 방법 부분](https://arxiv.org/abs/1905.11481) (읽기) · 7단계(48–51주)
+    - [Cranmer — PySR: Interpretable Machine Learning for Science](https://arxiv.org/abs/2305.01582) (읽기) · 7단계(48–51주)
 - [ ] **Bitter Lesson vs 대칭 내장** · 수준 ② · v1 판정 없음
   - 왜 필요한가: 쟁점(아래): (a) 데이터 형식의 대칭과 (b) 답에 대한 지식을 나눠 판단
   - 영상
-    - [ICLR 2021 Keynote - "Geometric Deep Learning: The Erlangen Programme of ML" - M Bronstein](https://www.youtube.com/watch?v=w6Pw4MOzMuo) (앱에서 재생) · 7단계(46–49주)
+    - [ICLR 2021 Keynote - "Geometric Deep Learning: The Erlangen Programme of ML" - M Bronstein](https://www.youtube.com/watch?v=w6Pw4MOzMuo) (앱에서 재생) · 7단계(48–51주)
   - 읽기·실습
-    - [Sutton — The Bitter Lesson (PDF 사본)](https://www.cs.utexas.edu/~eunsol/courses/data/bitter_lesson.pdf) (읽기) · 6단계(42–45주)
+    - [Sutton — The Bitter Lesson (PDF 사본)](https://www.cs.utexas.edu/~eunsol/courses/data/bitter_lesson.pdf) (읽기) · 6단계(42–47주)
 - [ ] **곁가지: CNN·풀링, RNN·LSTM, 인코더-디코더** · 수준 ② · v1 판정 없음
   - 왜 필요한가: 우리 코드엔 없음. RNN은 Attention의 필수 선수가 아님(Karpathy는 RNN 없이 GPT로 감)
   - 영상
@@ -1004,7 +1004,7 @@
   - 왜 필요한가: 같은 데이터·예산·튜닝·시드 여러 개, 검증에서 결정, 시험은 한 번
   - 영상
     - [Troubling Trends in ML Scholarship - Zachary Lipton](https://www.youtube.com/watch?v=A2Jtqi_oa2Y) (앱에서 재생, 40:03) · 3B단계(18–21주) · **신규**
-  - 8단계 Glorious 문서 · 8단계(50–53주): [1](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/10_RESEARCH/DATA_AND_DISCOVERY_LIMITS.md) [2](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/PLAN.md) [3](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/RESULT.md) [4](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/PLAN.md) [5](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/RESULT.md) [6](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/PLAN.md) [7](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/RESULT.md)
+  - 8단계 Glorious 문서 · 8단계(52–55주): [1](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/10_RESEARCH/DATA_AND_DISCOVERY_LIMITS.md) [2](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/PLAN.md) [3](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-054/RESULT.md) [4](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/PLAN.md) [5](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-055/RESULT.md) [6](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/PLAN.md) [7](https://github.com/hyperdrivebeep/glorious-purpose/blob/a42be23ebd99a511e8ddcfd6baac5c592cbe0aa4/PROJECT_WIKI/30_EXPERIMENTS/EXP-056/RESULT.md)
   - 읽기·실습
     - [Lipton·Steinhardt — Troubling Trends in ML Scholarship](https://arxiv.org/abs/1807.03341) (읽기) · 3B단계(18–21주)
     - [Google Deep Learning Tuning Playbook](https://github.com/google-research/tuning_playbook) (읽기) · 3B단계(18–21주)
