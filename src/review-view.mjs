@@ -5,6 +5,8 @@ import {sourceChip} from './quiz-view.mjs';
 
 // 돌아보기: what I marked myself (left) kept apart from what my records show (right), then one time-ordered evidence log.
 // A missing kind of evidence reads '아직 증거 없음', never a 0 that looks like progress.
+/** A linked resource outside Duvi by kind: its label in the next-task line and the button that opens it. */
+const LINKED={video:['· 외부 영상','영상 열기'],reading:['· 읽기 자료','자료 열기'],exercise:['· 실습','실습 열기']};
 export const SELF_MARK_NOTE='자기 표시입니다. 이해나 숙달을 뜻하지 않습니다.';
 const GROUPS=[['all','전체'],['records','질문·설명'],['quiz','확인 문제'],['repo','커밋·테스트']];
 function linkButton(text,action){return button(text,action,'review-link');}
@@ -65,13 +67,14 @@ export function renderReviewScreen(root,api,{now=Date.now}={}){
   }
   function nextStep(){
     const next=nextResource(view.roadmap,view.state.progress),open=(view.state.records||[]).filter(isOpenQuestion).length,text=el('div','review-next');
-    // A lecture is continued, an in-app task opens on its own roadmap row, and a reading opens its original in a new tab.
-    const kind=next&&(inAppTask(next)?'task':next.lectureId?'lecture':'reading');
+    // A lecture is continued and an in-app task opens on its own roadmap row. Anything else is a link outside Duvi, named by
+    // its kind and opened in a new tab; one whose public address is known to fail opens its roadmap row, which shows why.
+    const kind=next&&(inAppTask(next)?'task':next.lectureId?'lecture':'linked');
+    const [tag,opener]=kind==='linked'?LINKED[next.kind]:[];
     text.append(el('p','review-muted','다음 할 일'));
-    const line=el('p','review-cut');line.append(el('strong','',next?`${next.title} ${{task:'· 앱 안 과제',reading:'· 읽기 자료',lecture:'이어 보기'}[kind]}`:'로드맵 자료를 모두 완료로 표시했습니다 · 복습하기'));if(open)line.append(el('span','review-muted',` · 열린 질문 ${open}개`));text.append(line);
-    if(kind==='reading'&&!next.unavailable){const original=link('자료 열기',next.url);original.className='review-primary';bar.append(text,original);return;}
-    // A reading whose public address is known to fail opens its roadmap row, which shows why.
-    bar.append(text,button(next?{task:'과제 열기',lecture:'이어 보기',reading:'로드맵에서 보기'}[kind]:'복습하기',()=>api.open(next?{kind:'resource',resource:next}:{kind:'review'}),'review-primary'));
+    const line=el('p','review-cut');line.append(el('strong','',next?`${next.title} ${{task:'· 앱 안 과제',lecture:'이어 보기',linked:tag}[kind]}`:'로드맵 자료를 모두 완료로 표시했습니다 · 복습하기'));if(open)line.append(el('span','review-muted',` · 열린 질문 ${open}개`));text.append(line);
+    if(kind==='linked'&&!next.unavailable){const original=link(opener,next.url);original.className='review-primary';bar.append(text,original);return;}
+    bar.append(text,button(next?{task:'과제 열기',lecture:'이어 보기',linked:'로드맵에서 보기'}[kind]:'복습하기',()=>api.open(next?{kind:'resource',resource:next}:{kind:'review'}),'review-primary'));
   }
   function render(){
     page.replaceChildren();bar.replaceChildren();
