@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {revealsControls,holdsControls,hideControls,setupStudyView} from '../src/study-view.mjs';
+import {revealsControls,holdsControls,hideControls,setupStudyView,captionFollowLine} from '../src/study-view.mjs';
 
 function studyFixture(t,heights=[]){
   const nodes=new Map();
@@ -12,7 +12,8 @@ function studyFixture(t,heights=[]){
       addEventListener(){},selectedOptions:[]});
     return nodes.get(id);
   };
-  const rows=heights.map((_,index)=>({getBoundingClientRect:()=>({height:heights[index]})}));
+  const rows=heights.map((_,index)=>({getBoundingClientRect:()=>({height:heights[index]}),listeners:{},
+    addEventListener(type,listener){(this.listeners[type]??=[]).push(listener);}}));
   const dock=$('captionDock'),dockProperties=new Map();
   dock.style.setProperty=(key,value)=>dockProperties.set(key,value);
   $('stage').querySelectorAll=()=>rows;
@@ -21,14 +22,68 @@ function studyFixture(t,heights=[]){
   $('studySettingsPanel').parentElement=$('studySettingsParent');
   const prefs=new Map([['duvi-caption-placement','"top"']]);
   for(const [key,value] of Object.entries({document:{getElementById:$,documentElement:{scrollHeight:800},querySelectorAll:()=>[],addEventListener(){}},innerHeight:800,
-    ResizeObserver:class {constructor(callback){observers.push(callback);}observe(){}},matchMedia:()=>({matches:true}),addEventListener(){},requestAnimationFrame(){},
+    ResizeObserver:class {constructor(callback){observers.push(callback);}observe(){}},getComputedStyle:node=>({lineHeight:node.lineHeight}),matchMedia:()=>({matches:true}),addEventListener(){},requestAnimationFrame(){},
     localStorage:{getItem:key=>prefs.get(key)??null,setItem:(key,value)=>prefs.set(key,value)}})){
     const original=Object.getOwnPropertyDescriptor(globalThis,key);
     Object.defineProperty(globalThis,key,{value,configurable:true,writable:true});
     t.after(()=>original?Object.defineProperty(globalThis,key,original):delete globalThis[key]);
   }
-  return {$,view:setupStudyView({}),dockProperties,observers};
+  return {$,view:setupStudyView({}),dockProperties,observers,rows};
 }
+test('a capped caption shows the spoken line by elapsed time, one line of context when three fit, never past its end',()=>{
+  assert.deepEqual([0,0.3,0.6,0.99,1.2].map(progress=>captionFollowLine({lines:4,shown:2,progress})),[0,1,2,2,2]);
+  assert.deepEqual([0,0.4,0.5,1].map(progress=>captionFollowLine({lines:5,shown:3,progress})),[0,1,1,2]);
+  assert.equal(captionFollowLine({lines:3,shown:3,progress:0.9}),0);
+  assert.equal(captionFollowLine({lines:2,shown:3,progress:0.9}),0);
+});
+test('scrolling a caption row by hand holds both rows for the rest of the sentence; the next sentence starts at the top and follows',t=>{
+  const {view,rows}=studyFixture(t,[57,66]);
+  Object.assign(rows[0],{clientHeight:57,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  Object.assign(rows[1],{clientHeight:66,scrollTop:0,lastElementChild:{lineHeight:'33px',offsetHeight:99}});
+  const tops=()=>rows.map(row=>row.scrollTop);
+  view.followCaptions(0.6);assert.deepEqual(tops(),[57,33]);
+  rows[1].listeners.keydown[0]({key:'a'});view.followCaptions(0.2);assert.deepEqual(tops(),[0,0]);
+  rows[0].listeners.wheel[0]();rows[0].scrollTop=28.5;view.followCaptions(0.9);assert.deepEqual(tops(),[28.5,0]);
+  view.startSentence();assert.deepEqual(tops(),[0,0]);
+  view.followCaptions(0.6);assert.deepEqual(tops(),[57,33]);
+  rows[1].listeners.keydown[0]({key:'PageDown'});view.followCaptions(0.2);assert.deepEqual(tops(),[57,33]);
+  rows[0].clientWidth=760;view.startSentence();rows[0].listeners.pointerdown[0]({offsetX:765});view.followCaptions(0.6);assert.deepEqual(tops(),[0,0]);
+});
+test('a plain click or tap on a row, or a wheel or Space over a row that fits, keeps following; a wheel over an overflowing row holds',t=>{
+  const {view,rows}=studyFixture(t,[57,66]);
+  Object.assign(rows[0],{clientHeight:57,clientWidth:760,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  Object.assign(rows[1],{clientHeight:66,clientWidth:760,scrollTop:0,lastElementChild:{lineHeight:'33px',offsetHeight:66}});
+  const tops=()=>rows.map(row=>row.scrollTop);
+  rows[0].listeners.pointerdown[0]({offsetX:300});rows[1].listeners.pointerdown[0]({offsetX:300});
+  rows[1].listeners.wheel[0]();rows[1].listeners.keydown[0]({key:' '});
+  view.followCaptions(0.6);assert.deepEqual(tops(),[57,0]);
+  rows[0].listeners.wheel[0]();view.followCaptions(0.2);assert.deepEqual(tops(),[57,0]);
+});
+test('a touch drag, ArrowDown, Home, End and Space on an overflowing caption row hold it for the sentence like the wheel does',t=>{
+  const {view,rows}=studyFixture(t,[57,66]);
+  Object.assign(rows[0],{clientHeight:57,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  Object.assign(rows[1],{clientHeight:66,scrollTop:0,lastElementChild:{lineHeight:'33px',offsetHeight:99}});
+  const tops=()=>rows.map(row=>row.scrollTop);
+  const holds=[()=>rows[0].listeners.touchmove[0](),...['ArrowDown','Home','End',' '].map(key=>()=>rows[1].listeners.keydown[0]({key}))];
+  for(const hold of holds){view.startSentence();hold();view.followCaptions(0.6);assert.deepEqual(tops(),[0,0]);}
+  view.startSentence();view.followCaptions(0.6);assert.deepEqual(tops(),[57,33]);
+});
+test('a partly shown line does not count as visible and rounded heights still count whole lines, so the last line is reached',t=>{
+  const {view,rows}=studyFixture(t,[72,85]);
+  // 72px shows 2.5 of 4 lines: the sentence end scrolls to the row's real bottom instead of stopping one line short.
+  Object.assign(rows[0],{clientHeight:72,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  // A three-line row rounded down to 85px still shows three lines, and 113px of text (subpixel rounding) is four lines.
+  Object.assign(rows[1],{clientHeight:85,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:113}});
+  view.followCaptions(0.3);assert.deepEqual(rows.map(row=>row.scrollTop),[28.5,0]);
+  view.followCaptions(0.99);assert.deepEqual(rows.map(row=>row.scrollTop),[42,28]);
+});
+test('each caption row longer than its cap scrolls by whole lines to the spoken part, a fitting row stays at the top',t=>{
+  const {view,rows}=studyFixture(t,[57,99]);
+  Object.assign(rows[0],{clientHeight:57,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  Object.assign(rows[1],{clientHeight:99,scrollTop:33,lastElementChild:{lineHeight:'33px',offsetHeight:99}});
+  view.followCaptions(0.6);
+  assert.deepEqual(rows.map(row=>row.scrollTop),[57,0]);
+});
 test('dock holds the tallest caption heights as spare space after both captions and status',t=>{
   const heights=[57,66],{dockProperties,observers}=studyFixture(t,heights);
   const [holdCaptions]=observers;

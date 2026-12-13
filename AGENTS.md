@@ -107,6 +107,13 @@ its question and saved apart from the AI answer, the question time captured when
 "보낼 자료" checks that change what the server sends. (The library sidebar and on-demand panel of B+ were replaced by
 shell A on 2026-11-24.)
 
+On 2026-12-13 the user chose A for captions longer than the line cap: while playing, an overflowing caption
+row follows the sentence one whole line at a time. Scrolling an overflowing row by hand (wheel, touch drag, its
+scrollbar, PageUp/PageDown/Home/End/arrow keys or Space on the focused row) pauses following for both rows until
+the sentence changes or restarts (repeat loop, 다시, 이전 on the first sentence, its 대본 line, or a jump back within
+it); a plain click or tap does not pause it. Paused video keeps the learner's position. Font size, video size and
+the 3/2-line cap are unchanged.
+
 ## App shell A and automatic question records (2026-11-24)
 
 On 2026-11-24 the user chose alternative A of docs/design/2026-11-24-app-redesign (branch

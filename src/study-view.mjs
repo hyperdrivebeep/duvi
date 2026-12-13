@@ -8,6 +8,14 @@ export function hideControls(stage,toolbar,handle){
   stage.classList.add('controls-hidden');handle.setAttribute('aria-expanded','false');
 }
 /**
+ * The first line a capped caption row shows while its sentence plays: the line being spoken by elapsed time, with one
+ * line above it when three lines fit, never scrolled past the sentence's last lines.
+ */
+export function captionFollowLine({lines,shown,progress}){
+  const spoken=Math.min(lines-1,Math.floor(Math.max(0,progress)*lines));
+  return Math.max(0,Math.min(lines-shown,spoken-Math.floor((shown-1)/2)));
+}
+/**
  * The lecture stage: one media instance, captions, the side panel (질문 / 개념 / 확인 문제 / 대본) and fullscreen.
  * The panel is always beside the lecture in the normal view; only fullscreen can close it.
  */
@@ -62,6 +70,30 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
     fullHeight=undefined;tallest.fill(0);topSpace=0;delete dock.dataset.tight;
     dock.style.removeProperty('--caption-spare');stage.style.removeProperty('--media-fit');stage.style.removeProperty('--top-caption-space');
     requestAnimationFrame(holdCaptions);
+  }
+  // A sentence longer than its capped row follows playback by whole lines, so the learner need not scroll a caption while
+  // the video plays. As in the 대본 panel, scrolling an overflowing row by hand (wheel, touch drag, its scrollbar, scroll
+  // keys) hands the rest of that sentence to the learner; a plain click or tap, or input on a row that fits, does not.
+  // The next sentence, or the same one restarted, starts at the top and follows again. Space on a focused row is the
+  // browser's page-scroll key there (play/pause is K), so it counts as a scroll.
+  let heldByLearner=false;
+  for(const row of captionRows){
+    const hold=()=>{if(row.lastElementChild.offsetHeight>row.clientHeight+1)heldByLearner=true;};
+    for(const event of ['wheel','touchmove'])row.addEventListener(event,hold,{passive:true});
+    row.addEventListener('pointerdown',event=>{if(event.offsetX>=row.clientWidth)hold();},{passive:true});
+    row.addEventListener('keydown',event=>{if(['PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(event.key))hold();});
+  }
+  function startSentence(){heldByLearner=false;for(const row of captionRows)row.scrollTop=0;}
+  function followCaptions(progress){
+    if(heldByLearner)return;
+    for(const row of captionRows){
+      const text=row.lastElementChild,line=parseFloat(getComputedStyle(text).lineHeight);
+      // A partly visible last line does not count as shown, and the row never scrolls past its end, so a row 2.5 lines
+      // tall still reaches the sentence's last line.
+      const shown=Math.max(1,Math.floor(row.clientHeight/line+0.05));
+      const top=Math.min(captionFollowLine({lines:Math.round(text.offsetHeight/line),shown,progress})*line,Math.max(0,text.offsetHeight-row.clientHeight));
+      if(row.scrollTop!==top)row.scrollTop=top;
+    }
   }
   const captionSizes=new ResizeObserver(holdCaptions);
   captionSizes.observe(captions);
@@ -189,5 +221,5 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   $('openQuestion').onclick=()=>openPanel('chat');
   $('studyTranscript').onclick=()=>{if($('transcriptPanel').hidden)openPanel('transcript');else showPanel(false);};
   $('closeTranscript').onclick=()=>{showPanel(false);showControls();$('studyTranscript').focus();};
-  return {openPanel,exit,setMedia,selectedTab:()=>document.querySelector('[data-stage-tab][aria-selected=true]')?.dataset.stageTab};
+  return {openPanel,exit,setMedia,startSentence,followCaptions,selectedTab:()=>document.querySelector('[data-stage-tab][aria-selected=true]')?.dataset.stageTab};
 }

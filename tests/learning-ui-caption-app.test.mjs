@@ -16,7 +16,7 @@ async function until(check){for(let i=0;i<20;i++){if(check())return;await settle
 
 // Load the actual app entry; replace only unrelated views, the media transport and browser globals.
 async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]}={}){
-  const learning={},nodes=new Map(),writes=new Map(),storage=new Map(chrome?[['mit6100-provider','chrome']]:[]);
+  const learning={},followed=[],nodes=new Map(),writes=new Map(),storage=new Map(chrome?[['mit6100-provider','chrome']]:[]);
   for(const [,id] of html.matchAll(/\bid="([^"]+)"/g)){
     const node=createRoot(),text=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(node),'textContent');
     Object.defineProperty(node,'textContent',{get:()=>text.get.call(node),set:value=>{writes.get(id)?.push(value);text.set.call(node,value);}});
@@ -65,7 +65,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     './media.mjs':{MediaPlayer:class {constructor(){return media;}},youtubeStallURL},
     './local-asr-ui.mjs':{setupLocalASR:options=>{learning.asr=options;return setupLocalASR(options);}},
     './library-ui.mjs':{LibraryUI:class {refresh(id){$('lecture').value=id;}render(){}}},
-    './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},selectedTab:()=> 'chat'})},
+    './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},startSentence:()=>followed.push('start'),followCaptions:progress=>followed.push(progress),selectedTab:()=> 'chat'})},
     './app-shell.mjs':{setupShell:()=>({}),installLectureKeys(){},setupWelcome:()=>({update(){}}),accountStatusText:()=>''},
     './learning-ui.mjs':{LearningUI:class {
       constructor({onTimelineMarkers,cueAt,capture}){this.onTimelineMarkers=onTimelineMarkers;Object.assign(learning,{cueAt,capture});}
@@ -86,7 +86,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(`/* ${url.search} ${specifier} */\n${source}`)};
   }});
   try{await import(url.href);}finally{hook.deregister();}
-  return {$,calls,media,writes,storage,document,learning,load:id=>{$('lecture').value=id;return $('lecture').onchange();},
+  return {$,calls,media,writes,storage,document,learning,followed,load:id=>{$('lecture').value=id;return $('lecture').onchange();},
     mode:value=>{$('provider').value=value;$('provider').onchange();},poll:(next,cache)=>{job=next;translations=cache;return poll();}};
 }
 
@@ -362,6 +362,51 @@ test('a caption reload rebuilds the transcript with Korean shown without LaTeX d
   const rebuilt=a.$('transcript').children[0];
   assert.notEqual(rebuilt,before);
   assert.equal(rebuilt.children[2].textContent,'새 함수 f+g를 만듭니다.');
+});
+
+test('a new sentence starts its captions over, and they follow its elapsed part only while the video plays',async t=>{
+  const a=await app(t);
+  await until(()=>!a.$('playToggle').disabled);
+  a.followed.length=0;
+  a.media.currentTime=11;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.deepEqual(a.followed,['start']);
+  a.media.paused=false;a.media.currentTime=12.5;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.deepEqual(a.followed,['start',0.5]);
+});
+
+test('repeat restarting the same sentence starts its captions over, which releases a manual-scroll hold',async t=>{
+  const a=await app(t);
+  await until(()=>!a.$('playToggle').disabled);
+  a.media.paused=false;a.media.currentTime=12;a.media.dispatchEvent(new Event('timeupdate'));
+  a.$('repeat').click();
+  a.media.currentTime=14.6;a.media.dispatchEvent(new Event('timeupdate'));
+  a.followed.length=0;
+  a.media.currentTime=15.05;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(a.media.currentTime,10.02);
+  assert.deepEqual(a.followed,['start']);
+});
+
+test('going back within the shown sentence (다시, its 대본 line, 이전 on the first, J) starts its captions over; going forward does not',async t=>{
+  const a=await app(t,{lecture:{...ready(A,[{start:0,end:30,en:'Long'},{start:40,end:45,en:'Second'}]),duration:60}});
+  await until(()=>!a.$('playToggle').disabled);
+  a.media.paused=false;a.media.currentTime=25;a.media.dispatchEvent(new Event('timeupdate'));
+  const restarts=action=>{a.followed.length=0;action();return a.followed[0]==='start';};
+  assert.ok(restarts(()=>a.$('skipBack').click()));
+  assert.ok(restarts(()=>a.$('back').click()));
+  assert.ok(restarts(()=>a.$('transcript').children[0].onclick()));
+  assert.ok(restarts(()=>a.$('repeat').click()));
+  a.media.currentTime=10;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(restarts(()=>a.$('skipAhead').click()),false);
+  assert.equal(a.media.currentTime,20);
+});
+
+test('a zero-length current sentence is shown but not followed',async t=>{
+  const a=await app(t,{lecture:ready(A,[{start:2,end:2,en:'Blip'},{start:10,end:15,en:'Second'}])});
+  await until(()=>!a.$('playToggle').disabled);
+  a.followed.length=0;
+  a.media.paused=false;a.media.currentTime=1;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(a.$('english').textContent,'Blip');
+  assert.deepEqual(a.followed.filter(entry=>entry!=='start'),[]);
 });
 
 test('a Chrome translation with LaTeX delimiters is shown without them and stored as returned',async t=>{

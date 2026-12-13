@@ -180,8 +180,10 @@ $('captionFile').onchange=async()=>{
   if(file.size>2*1024*1024){$('captionNoticeText').textContent='자막 파일은 2MB 이하로 넣어주세요.';return;}
   const version=generation,text=await file.text();if(version===generation)await prepareCaptions(text);$('captionFile').value='';
 };
-function seekTime(seconds){if(!lecture)return;positionState.allowWrite(lecture.number);lastTime=seconds;video.currentTime=seconds;update();}
-function seek(i){if(!lecture?.cues.length)return;positionState.allowWrite(lecture.number);i=Math.max(0,Math.min(i,lecture.cues.length-1));lastTime=lecture.cues[i].start+0.02;video.currentTime=lastTime;update();void translateAhead();}
+// Going back within the shown sentence (다시, 이전 on the first sentence, its own 대본 line, J, the timeline) restarts its
+// captions like the repeat loop: rows to the top and a manual-scroll hold released.
+function seekTime(seconds){if(!lecture)return;positionState.allowWrite(lecture.number);const restart=current>=0&&seconds<video.currentTime&&cueAt(lecture.cues,seconds)===current;lastTime=seconds;video.currentTime=seconds;if(restart)studyView.startSentence();update();}
+function seek(i){if(!lecture?.cues.length)return;positionState.allowWrite(lecture.number);i=Math.max(0,Math.min(i,lecture.cues.length-1));lastTime=lecture.cues[i].start+0.02;video.currentTime=lastTime;if(i===current)studyView.startSentence();update();void translateAhead();}
 function update(){
   if(!lecture)return;
   learningUI.tick(video.currentTime);
@@ -189,7 +191,7 @@ function update(){
   if(!lecture.cues.length){if(Date.now()-resumeSaved>4000)savePosition();return;}
   const t=video.currentTime,next=t<lecture.cues[0].start?0:cueAt(lecture.cues,t),old=current;
   if(!video.seeking&&current>=0&&t>=lecture.cues[current].end&&t-lastTime<1&&t>=lastTime){
-    if(repeat){video.currentTime=lecture.cues[current].start+0.02;lastTime=video.currentTime;return;}
+    if(repeat){video.currentTime=lecture.cues[current].start+0.02;lastTime=video.currentTime;studyView.startSentence();return;}
     if($('autoPause').checked&&!video.paused)video.pause();
   }
   lastTime=t;
@@ -198,7 +200,9 @@ function update(){
   const missing=lecture.player==='youtube'?'이 구간의 한국어 번역이 없습니다.':chromeMode()?(translator?'한국어 번역 중…':'재생·자막 정보에서 자막 시작을 눌러주세요.'):'아직 번역하지 않은 구간입니다. 아래 번역 상태에서 번역을 시작하세요.';
   setText('korean',current>=0?(shownKorean(current)||missing):'…');
   if(Date.now()-resumeSaved>4000)savePosition();
-  if(next!==old){document.querySelectorAll('.caption-row').forEach(row=>row.scrollTop=0);progress();if(chromeMode())void translateAhead();}
+  if(next!==old){studyView.startSentence();progress();if(chromeMode())void translateAhead();}
+  const cue=lecture.cues[current];
+  if(cue&&cue.end>cue.start&&!video.paused)studyView.followCaptions((t-cue.start)/(cue.end-cue.start));
 }
 async function translateAhead(section){
   if(working||!translator||!lecture||!chromeMode()||(!section&&!autoTranslate))return;working=true;
