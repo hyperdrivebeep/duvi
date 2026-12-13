@@ -17,6 +17,12 @@ export function parseVtt(text) {
   });
 }
 
+// Some saved Korean translations wrap math in LaTeX delimiters, \( \) or \[ \]. Duvi renders no math, so the shown
+// caption drops each paired delimiter and keeps the inner text as written; stored translations stay unchanged.
+export function koreanCaptionText(text) {
+  return text.replace(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g, (_, inline, block) => inline ?? block);
+}
+
 export function sentences(cues) {
   const result = [];
   for (const cue of cues) {

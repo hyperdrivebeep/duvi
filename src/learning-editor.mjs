@@ -1,6 +1,7 @@
 import {RECORD_FIELDS,HELP,validateRecord,recordMarkdown,formatTime,apiErrorMessage,QUESTION_AUTOPAUSE_KEY,questionAutoPause} from './learning-model.mjs';
 import {el,button,field,describe,download,busy} from './learning-dom.mjs';
 import {prepareTutorContext,tutorRequest} from './learning-tutor-context.mjs';
+import {koreanCaptionText} from './core.mjs';
 const DRAFTS_KEY='duvi-learning-drafts-v1';
 const labels={title:'제목 (선택)',question:'막힌 점 · 질문 한 줄',explanation:'내 설명 (선택)',observation:'관측 · 원자료 · 단위 · 선택/결측 규칙',assumptions:'가정 · 변수/대리 지표 · 내 해석',alternative:'대안 · 측정 오류 · 구별할 조건',prediction:'실행 전 예측 · 판별 조건 · 비용/실패 기준',result:'실제 결과 · 코드/노트북 경로 · seed · 한계',revisionNote:'바뀐 생각 · 바꾼 증거 · 아직 보류할 점'};
 export class LearningEditor{
@@ -61,7 +62,7 @@ export class LearningEditor{
     this.stash();this.key=record.id||`${record.anchor?.lectureId}:${record.anchor?.cueStart??record.anchor?.seconds}`;
     const draft=this.readDrafts()[this.key];this.draftVersion=JSON.stringify(draft);this.savedRecord=record.id?structuredClone(record):null;this.record={...(draft?.record||record)};this.baseRevision=draft?(draft.baseRevision??draft.record.revision):record.revision;this.draftConflict=!!(record.id&&draft&&this.baseRevision!==record.revision);
     for(const name of RECORD_FIELDS)this.inputs[name].value=this.record[name]||'';this.inputs.help.value=this.record.help||'none';this.inputs.reviewDays.value=draft?.reviewDays||(record.id?'keep':'1');
-    const a=this.record.anchor||{};this.anchorSummary.textContent=`${a.lectureId?this.lectureName(a.lectureId):'강의 미선택'} · ${formatTime(a.seconds)} · 원문 자막 기준`;this.aiAnswer.hidden=!this.record.aiAnswer;this.aiAnswerText.textContent=this.record.aiAnswer||'';this.anchorText.textContent=`기록 당시 원문: ${a.sourceText||'자막 없음'}${a.translation?'\n당시 번역: '+a.translation:''}`;
+    const a=this.record.anchor||{};this.anchorSummary.textContent=`${a.lectureId?this.lectureName(a.lectureId):'강의 미선택'} · ${formatTime(a.seconds)} · 원문 자막 기준`;this.aiAnswer.hidden=!this.record.aiAnswer;this.aiAnswerText.textContent=this.record.aiAnswer||'';this.anchorText.textContent=`기록 당시 원문: ${a.sourceText||'자막 없음'}${a.translation?'\n당시 번역: '+koreanCaptionText(a.translation):''}`;
     this.notice.textContent=this.draftConflict?'초안 이후 서버 기록이 바뀌었습니다. 초안은 유지합니다. 최신 설명을 확인하고 반영 여부를 선택하세요.':draft?'저장하지 않은 초안을 복원했습니다.':fresh?'질문 한 줄만 적어도 저장할 수 있습니다.':'';this.conflictButton.hidden=!this.draftConflict;this.reconcileButton.hidden=true;this.tutorSend.hidden=true;this.tutorAnswer.textContent='';this.tutorPreview.textContent='';this.preview.textContent='';this.showHistory(record);this.inputs.question.focus();
   }
   showHistory(record){this.historyBody.replaceChildren(el('h4','','최초 내 설명'),el('p','learning-preserve',(record.originalExplanation??record.initialExplanation??record.explanation)||'최초 저장에는 설명이 없습니다.'));

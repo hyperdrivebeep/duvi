@@ -4,6 +4,8 @@ import {registerHooks} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import {createRoot,settle} from './fake-dom.mjs';
 import {youtubeStallURL} from '../src/media.mjs';
+import {koreanCaptionText} from '../src/core.mjs';
+import {setupLocalASR} from '../src/local-asr-ui.mjs';
 
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const A='yt_AAAAAAAAAAA',B='yt_BBBBBBBBBBB';
@@ -14,7 +16,7 @@ async function until(check){for(let i=0;i<20;i++){if(check())return;await settle
 
 // Load the actual app entry; replace only unrelated views, the media transport and browser globals.
 async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]}={}){
-  const nodes=new Map(),writes=new Map(),storage=new Map(chrome?[['mit6100-provider','chrome']]:[]);
+  const learning={},nodes=new Map(),writes=new Map(),storage=new Map(chrome?[['mit6100-provider','chrome']]:[]);
   for(const [,id] of html.matchAll(/\bid="([^"]+)"/g)){
     const node=createRoot(),text=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(node),'textContent');
     Object.defineProperty(node,'textContent',{get:()=>text.get.call(node),set:value=>{writes.get(id)?.push(value);text.set.call(node,value);}});
@@ -61,11 +63,12 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
   }
   const stubModules={
     './media.mjs':{MediaPlayer:class {constructor(){return media;}},youtubeStallURL},
+    './local-asr-ui.mjs':{setupLocalASR:options=>{learning.asr=options;return setupLocalASR(options);}},
     './library-ui.mjs':{LibraryUI:class {refresh(id){$('lecture').value=id;}render(){}}},
     './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},selectedTab:()=> 'chat'})},
     './app-shell.mjs':{setupShell:()=>({}),installLectureKeys(){},setupWelcome:()=>({update(){}}),accountStatusText:()=>''},
     './learning-ui.mjs':{LearningUI:class {
-      constructor({onTimelineMarkers}){this.onTimelineMarkers=onTimelineMarkers;}
+      constructor({onTimelineMarkers,cueAt,capture}){this.onTimelineMarkers=onTimelineMarkers;Object.assign(learning,{cueAt,capture});}
       chat={setConnectionNotice(){}};tick(){}lectureChanged(){this.onTimelineMarkers($('lecture').value===lecture.number?markers:[]);}init(){}
     }},
     './quiz-api.mjs':{createLearningViewApi:()=>({quizzes:async()=>({sets:[]})})},
@@ -83,7 +86,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(`/* ${url.search} ${specifier} */\n${source}`)};
   }});
   try{await import(url.href);}finally{hook.deregister();}
-  return {$,calls,media,writes,storage,document,load:id=>{$('lecture').value=id;return $('lecture').onchange();},
+  return {$,calls,media,writes,storage,document,learning,load:id=>{$('lecture').value=id;return $('lecture').onchange();},
     mode:value=>{$('provider').value=value;$('provider').onchange();},poll:(next,cache)=>{job=next;translations=cache;return poll();}};
 }
 
@@ -313,6 +316,62 @@ test('switching away from Chrome clears its prior error when returning to the sa
   a.mode('chatgpt');a.mode('chrome');
   assert.doesNotMatch(a.$('subtitleInfo').textContent,/fixture failure/);
   assert.doesNotMatch(a.$('subtitleStatus').textContent,/오류/);
+});
+
+test('Korean caption display drops only paired LaTeX delimiters and keeps the inner text',()=>{
+  assert.equal(koreanCaptionText('\\(f+g\\)를'),'f+g를');
+  assert.equal(koreanCaptionText('식 \\[x^2\\]을 봅니다'),'식 x^2을 봅니다');
+  assert.equal(koreanCaptionText('두 함수 \\(f\\)와 \\(g\\)를 더합니다'),'두 함수 f와 g를 더합니다');
+  assert.equal(koreanCaptionText('\\(\\frac{1}{2}\\)입니다'),'\\frac{1}{2}입니다');
+  for(const kept of ['구분자 없는 문장입니다.','여기서 \\(f+g를 더합니다','\\[x^2 끝이 없습니다','섞인 \\(a\\] 구분자'])assert.equal(koreanCaptionText(kept),kept);
+});
+
+test('saved Korean captions show without LaTeX delimiters in the caption line, transcript and citation, leaving English and the cache as stored',async t=>{
+  const translations={0:{ko:'두 함수 \\(f\\)와 \\(g\\)를 더해 새 함수 \\(f+g\\)를 만듭니다.'},1:{ko:'식 \\[x^2\\]'}},stored=structuredClone(translations);
+  const a=await app(t,{lecture:ready(A,[{start:0,end:5,en:'Add \\(f\\) and \\(g\\).'},{start:10,end:15,en:'Second'}]),
+    fetchOverride:path=>path==='/api/translations/'+A?{translations}:undefined});
+  await until(()=>a.$('transcript').children[1]?.children[2].textContent==='식 x^2');
+  a.media.currentTime=1;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(a.$('korean').textContent,'두 함수 f와 g를 더해 새 함수 f+g를 만듭니다.');
+  assert.equal(a.$('english').textContent,'Add \\(f\\) and \\(g\\).');
+  const [,en,ko]=a.$('transcript').children[0].children;
+  assert.equal(en.textContent,'Add \\(f\\) and \\(g\\).');
+  assert.equal(ko.textContent,'두 함수 f와 g를 더해 새 함수 f+g를 만듭니다.');
+  assert.deepEqual(a.learning.cueAt(11),{en:'Second',ko:'식 x^2'});
+  assert.deepEqual(translations,stored);
+});
+
+test('a record captured on a LaTeX sentence keeps the stored translation raw while the screen shows it without delimiters',async t=>{
+  const raw='새 함수 \\(f+g\\)를 만듭니다.';
+  const a=await app(t,{fetchOverride:path=>path==='/api/translations/'+A?{translations:{0:{ko:raw}}}:undefined});
+  await until(()=>a.$('transcript').children[0]?.children[2].textContent==='새 함수 f+g를 만듭니다.');
+  a.media.currentTime=1;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(a.$('korean').textContent,'새 함수 f+g를 만듭니다.');
+  assert.equal(a.learning.capture().anchor.translation,raw);
+});
+
+test('a caption reload rebuilds the transcript with Korean shown without LaTeX delimiters, even when the cache re-read fails',async t=>{
+  let reread=false;
+  const translations={0:{ko:'새 함수 \\(f+g\\)를 만듭니다.'}};
+  const a=await app(t,{fetchOverride:path=>path==='/api/translations/'+A?(reread?Promise.reject(Error('fixture offline')):{translations}):undefined});
+  await until(()=>a.$('transcript').children[0]?.children[2].textContent==='새 함수 f+g를 만듭니다.');
+  const before=a.$('transcript').children[0];
+  reread=true;
+  await a.learning.asr.onSaved(A);
+  assert.ok(a.calls.filter(call=>call.path==='/api/translations/'+A).length>=2);
+  const rebuilt=a.$('transcript').children[0];
+  assert.notEqual(rebuilt,before);
+  assert.equal(rebuilt.children[2].textContent,'새 함수 f+g를 만듭니다.');
+});
+
+test('a Chrome translation with LaTeX delimiters is shown without them and stored as returned',async t=>{
+  const raw='새 함수 \\(f+g\\)를 만듭니다.';
+  const a=await app(t,{chrome:{availability:async()=> 'available',create:async()=>({translate:async()=>raw})}});
+  a.media.currentTime=1;a.media.dispatchEvent(new Event('timeupdate'));
+  await a.$('translateSection').click();
+  assert.equal(a.$('korean').textContent,'새 함수 f+g를 만듭니다.');
+  assert.equal(a.$('transcript').children[0].children[2].textContent,'새 함수 f+g를 만듭니다.');
+  assert.equal(JSON.parse(a.storage.get('mit6100-ko-'+A))[0],raw);
 });
 
 test('the polite region announces translation transitions without updating as cache counts change',async t=>{
