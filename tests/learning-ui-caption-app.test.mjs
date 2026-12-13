@@ -65,7 +65,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     './media.mjs':{MediaPlayer:class {constructor(){return media;}},youtubeStallURL},
     './local-asr-ui.mjs':{setupLocalASR:options=>{learning.asr=options;return setupLocalASR(options);}},
     './library-ui.mjs':{LibraryUI:class {refresh(id){$('lecture').value=id;}render(){}}},
-    './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},followCaptions:progress=>followed.push(progress),selectedTab:()=> 'chat'})},
+    './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},startSentence:()=>followed.push('start'),followCaptions:progress=>followed.push(progress),selectedTab:()=> 'chat'})},
     './app-shell.mjs':{setupShell:()=>({}),installLectureKeys(){},setupWelcome:()=>({update(){}}),accountStatusText:()=>''},
     './learning-ui.mjs':{LearningUI:class {
       constructor({onTimelineMarkers,cueAt,capture}){this.onTimelineMarkers=onTimelineMarkers;Object.assign(learning,{cueAt,capture});}
@@ -364,13 +364,23 @@ test('a caption reload rebuilds the transcript with Korean shown without LaTeX d
   assert.equal(rebuilt.children[2].textContent,'새 함수 f+g를 만듭니다.');
 });
 
-test('captions follow the elapsed part of the current sentence only while the video plays',async t=>{
+test('a new sentence starts its captions over, and they follow its elapsed part only while the video plays',async t=>{
   const a=await app(t);
   await until(()=>!a.$('playToggle').disabled);
+  a.followed.length=0;
   a.media.currentTime=11;a.media.dispatchEvent(new Event('timeupdate'));
-  assert.deepEqual(a.followed,[]);
+  assert.deepEqual(a.followed,['start']);
   a.media.paused=false;a.media.currentTime=12.5;a.media.dispatchEvent(new Event('timeupdate'));
-  assert.deepEqual(a.followed,[0.5]);
+  assert.deepEqual(a.followed,['start',0.5]);
+});
+
+test('a zero-length current sentence is shown but not followed',async t=>{
+  const a=await app(t,{lecture:ready(A,[{start:2,end:2,en:'Blip'},{start:10,end:15,en:'Second'}])});
+  await until(()=>!a.$('playToggle').disabled);
+  a.followed.length=0;
+  a.media.paused=false;a.media.currentTime=1;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(a.$('english').textContent,'Blip');
+  assert.deepEqual(a.followed.filter(entry=>entry!=='start'),[]);
 });
 
 test('a Chrome translation with LaTeX delimiters is shown without them and stored as returned',async t=>{

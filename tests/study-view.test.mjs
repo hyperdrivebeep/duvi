@@ -12,7 +12,8 @@ function studyFixture(t,heights=[]){
       addEventListener(){},selectedOptions:[]});
     return nodes.get(id);
   };
-  const rows=heights.map((_,index)=>({getBoundingClientRect:()=>({height:heights[index]})}));
+  const rows=heights.map((_,index)=>({getBoundingClientRect:()=>({height:heights[index]}),listeners:{},
+    addEventListener(type,listener){(this.listeners[type]??=[]).push(listener);}}));
   const dock=$('captionDock'),dockProperties=new Map();
   dock.style.setProperty=(key,value)=>dockProperties.set(key,value);
   $('stage').querySelectorAll=()=>rows;
@@ -34,6 +35,19 @@ test('a capped caption shows the spoken line by elapsed time, one line of contex
   assert.deepEqual([0,0.4,0.5,1].map(progress=>captionFollowLine({lines:5,shown:3,progress})),[0,1,1,2]);
   assert.equal(captionFollowLine({lines:3,shown:3,progress:0.9}),0);
   assert.equal(captionFollowLine({lines:2,shown:3,progress:0.9}),0);
+});
+test('scrolling a caption row by hand holds both rows for the rest of the sentence; the next sentence starts at the top and follows',t=>{
+  const {view,rows}=studyFixture(t,[57,66]);
+  Object.assign(rows[0],{clientHeight:57,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  Object.assign(rows[1],{clientHeight:66,scrollTop:0,lastElementChild:{lineHeight:'33px',offsetHeight:99}});
+  const tops=()=>rows.map(row=>row.scrollTop);
+  view.followCaptions(0.6);assert.deepEqual(tops(),[57,33]);
+  rows[1].listeners.keydown[0]({key:'a'});view.followCaptions(0.2);assert.deepEqual(tops(),[0,0]);
+  rows[0].listeners.wheel[0]();rows[0].scrollTop=28.5;view.followCaptions(0.9);assert.deepEqual(tops(),[28.5,0]);
+  view.startSentence();assert.deepEqual(tops(),[0,0]);
+  view.followCaptions(0.6);assert.deepEqual(tops(),[57,33]);
+  rows[1].listeners.keydown[0]({key:'PageDown'});view.followCaptions(0.2);assert.deepEqual(tops(),[57,33]);
+  view.startSentence();rows[0].listeners.pointerdown[0]();view.followCaptions(0.6);assert.deepEqual(tops(),[0,0]);
 });
 test('each caption row longer than its cap scrolls by whole lines to the spoken part, a fitting row stays at the top',t=>{
   const {view,rows}=studyFixture(t,[57,99]);

@@ -198,8 +198,9 @@ function update(){
   const missing=lecture.player==='youtube'?'이 구간의 한국어 번역이 없습니다.':chromeMode()?(translator?'한국어 번역 중…':'재생·자막 정보에서 자막 시작을 눌러주세요.'):'아직 번역하지 않은 구간입니다. 아래 번역 상태에서 번역을 시작하세요.';
   setText('korean',current>=0?(shownKorean(current)||missing):'…');
   if(Date.now()-resumeSaved>4000)savePosition();
-  if(next!==old){document.querySelectorAll('.caption-row').forEach(row=>row.scrollTop=0);progress();if(chromeMode())void translateAhead();}
-  if(current>=0&&!video.paused){const cue=lecture.cues[current];studyView.followCaptions((t-cue.start)/(cue.end-cue.start));}
+  if(next!==old){studyView.startSentence();progress();if(chromeMode())void translateAhead();}
+  const cue=lecture.cues[current];
+  if(cue&&cue.end>cue.start&&!video.paused)studyView.followCaptions((t-cue.start)/(cue.end-cue.start));
 }
 async function translateAhead(section){
   if(working||!translator||!lecture||!chromeMode()||(!section&&!autoTranslate))return;working=true;
