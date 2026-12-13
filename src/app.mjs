@@ -1,4 +1,4 @@
-import {cueAt} from './core.mjs';
+import {cueAt,koreanCaptionText} from './core.mjs';
 import {MediaPlayer,youtubeStallURL} from './media.mjs';
 import {LibraryUI} from './library-ui.mjs';
 import {setupStudyView} from './study-view.mjs';
@@ -39,6 +39,7 @@ let session,modelKey='',polling=false,job=null,lastJobVersion='',accountBusy=fal
 const fmt=seconds=>{seconds=Math.max(0,Math.floor(seconds||0));return `${Math.floor(seconds/60).toString().padStart(2,'0')}:${(seconds%60).toString().padStart(2,'0')}`;};
 const chromeMode=()=>$('provider').value==='chrome';
 const translated=i=>chromeMode()?chromeTranslations[i]:aiTranslations[i]?.ko;
+const shownKorean=i=>koreanCaptionText(translated(i)||'');
 const canStartAI=()=>!!(session?.accounts?.find(a=>a.id===session.activeId)?.planEnabled&&$('model').value);
 function setText(id,text){const node=$(id);if(node.textContent!==text)node.textContent=text;}
 function chromeCacheKey(){return `mit6100-ko-${lecture.number}${lecture.alignmentRevision?'-'+lecture.alignmentRevision:''}`;}
@@ -112,7 +113,7 @@ async function loadAICache(number=lecture?.number){
   }
   paintTranslations();
 }
-function paintTranslations(){nodes.forEach((node,i)=>node.querySelector('.ko').textContent=translated(i)||'');update();progress();}
+function paintTranslations(){nodes.forEach((node,i)=>node.querySelector('.ko').textContent=shownKorean(i));update();progress();}
 async function load(number){
   savePosition();save();lectureReady=false;positionState.beginLecture();const requestGeneration=++generation;video.pause();lecture=null;current=-1;repeat=false;follow=true;translationError='';$('repeatLabel').textContent='다시';$('repeat').setAttribute('aria-pressed','false');
   timeline.setMarkers([]);
@@ -135,7 +136,7 @@ async function load(number){
   await loadAICache(number);await mediaLoading;if(requestGeneration!==generation)return;video.playbackRate=Number($('speed').value);const resume=Number(playPositions[number]);if(Number.isFinite(resume)&&resume>0)video.currentTime=Math.min(resume,lecture.duration||lecture.cues.at(-1)?.end||resume);lectureReady=true;renderPlayback();update();if(translator&&chromeMode())void translateAhead();renderAI();learningUI.lectureChanged();lectureQuizChanged();
 }
 function renderTranscript(){
-  $('transcript').replaceChildren();nodes=lecture.cues.map((cue,i)=>{const b=document.createElement('button');b.className='cue';const t=document.createElement('time');t.textContent=fmt(cue.start);const e=document.createElement('span');e.className='en';e.textContent=cue.en;const k=document.createElement('span');k.className='ko';k.textContent=translated(i)||'';b.append(t,e,k);b.onclick=()=>seek(i);$('transcript').append(b);return b;});
+  $('transcript').replaceChildren();nodes=lecture.cues.map((cue,i)=>{const b=document.createElement('button');b.className='cue';const t=document.createElement('time');t.textContent=fmt(cue.start);const e=document.createElement('span');e.className='en';e.textContent=cue.en;const k=document.createElement('span');k.className='ko';k.textContent=shownKorean(i);b.append(t,e,k);b.onclick=()=>seek(i);$('transcript').append(b);return b;});
 }
 function renderCaptionNotice(){
   const missing=lecture&&!lecture.cues.length,busy=String(lecture?.number)===captionLoadingKey;
@@ -195,7 +196,7 @@ function update(){
   if(next!==current){nodes[current]?.classList.remove('active');current=next;if(current>=0){nodes[current].classList.add('active');if(follow&&!$('transcriptPanel').hidden)scrollToCue();}}
   setText('english',current>=0?lecture.cues[current].en:'…');
   const missing=lecture.player==='youtube'?'이 구간의 한국어 번역이 없습니다.':chromeMode()?(translator?'한국어 번역 중…':'재생·자막 정보에서 자막 시작을 눌러주세요.'):'아직 번역하지 않은 구간입니다. 아래 번역 상태에서 번역을 시작하세요.';
-  setText('korean',current>=0?(translated(current)||missing):'…');
+  setText('korean',current>=0?(shownKorean(current)||missing):'…');
   if(Date.now()-resumeSaved>4000)savePosition();
   if(next!==old){document.querySelectorAll('.caption-row').forEach(row=>row.scrollTop=0);progress();if(chromeMode())void translateAhead();}
 }
@@ -217,7 +218,7 @@ async function translateAhead(section){
     attemptedGeneration=activeGeneration;attemptedCues=cues;chromePhase='running';translationError='';progress();
     const result=await translator.translate(cues[index].en);if(activeGeneration!==generation||cues!==lecture?.cues)continue;
     translatedGeneration=activeGeneration;
-    chromeTranslations[index]=result;if(chromeMode()){nodes[index].querySelector('.ko').textContent=result;if(index===current)$('korean').textContent=result;}
+    chromeTranslations[index]=result;if(chromeMode()){nodes[index].querySelector('.ko').textContent=shownKorean(index);if(index===current)$('korean').textContent=shownKorean(index);}
     if(section)break;
     if(Date.now()-savedAt>2000)save();progress();await new Promise(resolve=>setTimeout(resolve,15));
   }
@@ -473,7 +474,7 @@ const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabe
     snapshot:()=>{savePosition();return positionState.snapshot();},
     merge:positions=>positionState.merge(positions,lecture?.number,video.paused)
   },
-  cueAt:seconds=>{const i=lecture?.cues.length?cueAt(lecture.cues,seconds):-1;return i>=0?{en:lecture.cues[i].en,ko:translated(i)||''}:null;},
+  cueAt:seconds=>{const i=lecture?.cues.length?cueAt(lecture.cues,seconds):-1;return i>=0?{en:lecture.cues[i].en,ko:shownKorean(i)}:null;},
   capture:()=>lecture?{lectureId:String(lecture.number),title:lecture.title,anchor:makeAnchor({lecture,seconds:video.currentTime,cue:lecture.cues[Math.max(current,0)],translation:translated(Math.max(current,0))||''})}:null,
   onOpen:async resource=>{const {lectureId}=resource.videoId?await api('/api/learning/v4-video',{videoId:resource.videoId}):resource;shell.show('lecture');await refreshLibrary(lectureId);if(!libraryUI.rows.some(row=>String(row.number)===String(lectureId)))throw new Error('이 강의는 아직 준비되지 않았습니다. “순서대로 강의 폴더 준비”를 먼저 눌러주세요.');$('lecture').value=lectureId;await load(lectureId);if(resource.start!==undefined)video.currentTime=resource.start;},
   onPrepare:()=>refreshLibrary($('lecture').value),

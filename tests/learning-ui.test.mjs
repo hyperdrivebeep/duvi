@@ -84,6 +84,15 @@ function editorHarness(saved){
   editor.inputs=Object.fromEntries(['title','question','explanation','observation','assumptions','alternative','prediction','result','revisionNote'].map(key=>[key,{value:saved[key]||'',focus(){}}]));editor.inputs.help={value:saved.help};editor.inputs.reviewDays={value:saved.id?'keep':'1'};
   for(const key of ['notice','anchorSummary','anchorText','aiAnswerText','tutorAnswer','tutorPreview','preview'])editor[key]={textContent:''};for(const key of ['conflictButton','reconcileButton','tutorSend','aiAnswer'])editor[key]={hidden:true};editor.showHistory=()=>{};editor.lectureName=id=>`강의 ${id}`;return editor;
 }
+test('record editor shows the saved Korean snapshot without LaTeX delimiters and keeps the record as stored',()=>{
+  const previous=globalThis.localStorage;globalThis.localStorage=storageHarness();
+  try{
+    const saved={...record,id:'latex',revision:1,anchor:{...anchor,sourceText:'Add \\(f\\) and g.',translation:'새 함수 \\(f+g\\)를 만듭니다.'}};
+    const editor=editorHarness(saved);editor.open(saved);
+    assert.equal(editor.anchorText.textContent,'기록 당시 원문: Add \\(f\\) and g.\n당시 번역: 새 함수 f+g를 만듭니다.');
+    assert.equal(editor.record.anchor.translation,'새 함수 \\(f+g\\)를 만듭니다.');
+  }finally{globalThis.localStorage=previous;}
+});
 test('record editor saves and restores drafts per record without erasing another window’s draft',async()=>{
   const previous=globalThis.localStorage;globalThis.localStorage=storageHarness();
   try{
