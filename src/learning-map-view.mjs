@@ -1,10 +1,10 @@
-import {PROGRESS,FIRST_TWO_WEEKS,progressStatus,completionSummary,resourceCompleted,resourceProgressId,completionSource,legacyResources,addedResources,mainPhases,parallelNext,recommendedNext} from './learning-model.mjs';
+import {PROGRESS,FIRST_TWO_WEEKS,progressStatus,completionSummary,resourceCompleted,resourceProgressId,completionSource,legacyResources,addedResources,mainPhases,parallelNext,recommendedNext,inAppTask} from './learning-model.mjs';
 import {el,button,link,field,describe} from './learning-dom.mjs';
 import {focusV4Card,renderV4Phase} from './curriculum-v4-view.mjs';
 import {nextStudyStep,requiredStudy,stageProgress} from './curriculum-v4-model.mjs';
 /** A lecture opens in Duvi, a reading opens its link, and an in-app task (no lecture, no URL) opens its stage. */
 export function resourceAction(resource,label,onOpen,className=''){return resource.unavailable?el('span','muted',resource.unavailable):resource.lectureId||!resource.url?button(label,()=>onOpen(resource),className):link(label,resource.url);}
-const actionLabel=resource=>resource.lectureId?'이 강의 이어서 공부하기':resource.url?'읽기·실습 자료 열기 ↗':'앱 안 과제 · 이 단계에서 보기';
+const actionLabel=resource=>inAppTask(resource)?'앱 안 과제 · 이 단계에서 보기':resource.lectureId?'이 강의 이어서 공부하기':'읽기·실습 자료 열기 ↗';
 /** The roadmap row of an either-or item completed through its partner can only be cancelled on the partner. */
 const partnerOnly=(roadmap,progress,resource)=>{const source=completionSource(roadmap,progress,resource);return !!source&&source!==resource;};
 function requiredProgressText(roadmap,progress){

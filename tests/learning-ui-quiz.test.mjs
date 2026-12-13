@@ -105,6 +105,15 @@ test('review screen separates self-marks from evidence, logs evidence newest fir
   assert.ok(byText(root,'MIT 2강 이어 보기'));byText(root,'이어 보기','button').click();assert.equal(api.calls.at(-1)[1].resource.id,'mit-2');
 });
 
+test('review\'s next task names an in-app task as a task, not something to keep watching',async()=>{
+  const roadmap={phases:[{resources:[{id:'mit-1',lectureId:'1',title:'MIT 1강'},{id:'task-1',title:'손계산 과제'}]}]};
+  const learning={...LEARNING,progress:{'mit-1':{completed:true}}};
+  const root=createRoot(),api=fakeApi({roadmap:()=>Promise.resolve(roadmap),learning:()=>Promise.resolve(learning)}),view=renderReviewScreen(root,api);await view.ready;
+  assert.ok(byText(root,'손계산 과제 · 앱 안 과제'));
+  assert.equal(byText(root,'이어 보기','button'),null);
+  byText(root,'과제 열기','button').click();assert.equal(api.calls.at(-1)[1].resource.id,'task-1');
+});
+
 test('review self-marks keep the legacy count and show v5 additions on their own line',async()=>{
   const roadmap={phases:[{resources:[{id:'mit-1',lectureId:'1',title:'MIT 1강'},{id:'v5-a',title:'추가 A',addedIn:5},{id:'v5-b',title:'추가 B',addedIn:5}]}]};
   const learning={...LEARNING,progress:{'mit-1':{completed:true},'v5-b':{completed:true}}};

@@ -30,8 +30,11 @@ export function nextResource(roadmap,progress={},phases=mainPhases(roadmap)){ret
 /** "큰 그림: 다음 영상": the first item of the parallel stages, in section-4 order and at every level, that is not completed.
  * A started item further down does not jump the order. */
 export function parallelNext(roadmap,progress={}){return (roadmap?.phases||[]).filter(phase=>phase.parallel).flatMap(phase=>phase.resources||[]).find(r=>!resourceCompleted(roadmap,progress,r))||null;}
+/** "권장: 다음 자료" of one stage. It never blocks the next task. */
 export function recommendedNext(roadmap,progress,phase){return firstOpen(roadmap,progress,(phase.resources||[]).filter(r=>r.level==='recommended'));}
 export function phaseComplete(roadmap,progress,phase){return (phase.resources||[]).filter(isCore).every(r=>resourceCompleted(roadmap,progress,r));}
+/** An in-app task: neither a lecture nor a link, so it is opened in its roadmap stage. */
+export function inAppTask(resource){return !resource.lectureId&&!resource.url;}
 export function resourceProgressId(roadmap,resource){return resource.lectureId?orderedResources(roadmap).find(r=>String(r.lectureId)===String(resource.lectureId))?.id||resource.id:resource.id;}
 const markedComplete=(roadmap,progress,resource)=>progress?.[resourceProgressId(roadmap,resource)]?.completed===true;
 /** The resource whose own completion mark completes this one: itself, or its either-or partner (`alternativeOf`). */
