@@ -9,6 +9,15 @@ import path from 'node:path';
 const LEVEL = {핵심: 'core', 권장: 'recommended', 선택: 'optional', '선택(택일)': 'optional', '선택(v3 설명 유지)': 'optional'};
 const KIND = {영상: 'video', 읽기: 'reading', 실습: 'exercise'};
 
+/** The "where" part of a new resource's note: `[열기](URL)`, optionally followed by ` · 구간 …`. The URL may contain
+ * balanced parentheses (DOI 10.1016/S0004-3702(98)00055-1); any other shape fails instead of being cut short. */
+export function openLink(where, id) {
+  const match = where.match(/^\[열기\]\((https:\S+)\)(?: · 구간 (.+))?$/);
+  const depth = [...(match?.[1] || '')].reduce((open, char) => open < 0 ? open : open + (char === '(') - (char === ')'), 0);
+  if (!match || depth !== 0) throw new Error(`Malformed link at ${id}: ${where}`);
+  return {url: match[1], segment: match[2]};
+}
+
 /** Stage order, level, either-or pairs and block headings of section 4, plus the new resources it adds. */
 export function parseCurriculumV5(markdown, youtubeTitles = {}) {
   const originalTitle = (youtubeId, title) => {
@@ -50,8 +59,7 @@ export function parseCurriculumV5(markdown, youtubeTitles = {}) {
     const [where, ...why] = note.split(' — ');
     const description = why.join(' — ');
     if (KIND[kind] === 'exercise') { resources[id] = {title, kind: 'exercise', description}; continue; }
-    const url = where.match(/\[열기\]\((https:[^)]+)\)/)?.[1], segment = where.match(/ · 구간 (.+)$/)?.[1];
-    if (!url) throw new Error(`Missing link at ${id}`);
+    const {url, segment} = openLink(where, id);
     if (KIND[kind] === 'video') {
       const metadata = appendix.get(id), youtubeId = new URL(url).searchParams.get('v');
       if (metadata?.youtubeId !== youtubeId) throw new Error(`Appendix metadata does not match ${id}`);

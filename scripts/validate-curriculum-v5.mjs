@@ -116,6 +116,34 @@ export function checkCompatibility(roadmap, data = v5) {
   return {legacy: legacy.length, added: addedResources(roadmap).length, viaPartner};
 }
 
+/** The link of every new video or reading in section 4, cut out of the row by position rather than by the importer's
+ * pattern, so a parser that truncates a URL cannot agree with itself. */
+export function specLinks(markdown) {
+  const lines = markdown.split(/\r?\n/), links = new Map();
+  for (const line of lines.slice(lines.findIndex(item => item.startsWith('## 4.')), lines.findIndex(item => item.startsWith('## 5.')))) {
+    const cells = line.slice(2, -2).split(' | ');
+    if (!/^\| \d+ \|/.test(line) || cells[2] !== '새 자료' || cells[3] === '실습') continue;
+    const id = cells[1].replace(/`/g, ''), where = cells[7].split(' — ')[0].replace(/ · 구간 .+$/, '');
+    assert.ok(where.startsWith('[열기](') && where.endsWith(')'), `${id}: ${where}`);
+    links.set(id, where.slice('[열기]('.length, -1));
+  }
+  return links;
+}
+
+/** Each new reading's URL, and each new video's YouTube id, equals its section-4 link. */
+export function checkSpecLinks(markdown, roadmap) {
+  const links = specLinks(markdown), linked = addedResources(roadmap).filter(item => item.kind !== 'exercise');
+  assert.deepEqual(linked.map(item => item.id).sort(), [...links.keys()].sort(), 'new videos and readings differ from section 4');
+  for (const item of linked) {
+    const href = links.get(item.id);
+    if (item.kind === 'reading') { assert.equal(item.url, href, item.id); continue; }
+    const videoId = new URL(href).searchParams.get('v');
+    assert.equal(item.lectureId, `yt_${videoId}`, item.id);
+    assert.equal(new URL(item.url).searchParams.get('v'), videoId, item.id);
+  }
+  return links.size;
+}
+
 export function validateCurriculum(roadmap) {
   const resources = orderedResources(roadmap), cards = studyCards(roadmap);
   const phases = new Map(roadmap.phases.map((phase, index) => [phase.id, index]));
@@ -198,7 +226,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     process.exitCode = 1;
   } else {
     const {titles} = JSON.parse(await readFile(new URL('./curriculum-v5-youtube-titles.json', import.meta.url), 'utf8'));
-    assert.deepEqual(parseCurriculumV5(await readFile(spec, 'utf8'), titles), v5, 'section 4 differs from src/curriculum-v5-data.json');
-    console.log('Curriculum v5:', checkCompatibility(ROADMAP), validateCurriculum(ROADMAP), 'section 4 re-parsed and equal');
+    const markdown = await readFile(spec, 'utf8');
+    assert.deepEqual(parseCurriculumV5(markdown, titles), v5, 'section 4 differs from src/curriculum-v5-data.json');
+    const links = checkSpecLinks(markdown, ROADMAP);
+    console.log('Curriculum v5:', checkCompatibility(ROADMAP), validateCurriculum(ROADMAP), `section 4 re-parsed and equal; ${links} links match`);
   }
 }
