@@ -95,11 +95,13 @@ export function parseQuiz(text){
   let value;try{value=parseModelJSON(text);}
   catch{throw new AppError('AI 응답이 확인 문제 형식과 맞지 않습니다. 다시 시도하세요.','invalid_quiz',502);}
   const rows=Array.isArray(value?.items)?value.items.slice(0,QUIZ_LIMITS.items):[],items=[];
+  // Unescaped LaTeX (\times, \frac, \beta) parses into control characters; only code may hold them exactly.
+  const garbled=item=>[item.prompt,item.answer,item.quote,item.source.ref,...(item.options||[]),...item.concepts].some(text=>/[\x00-\x09\x0b\x0c\x0e-\x1f]/.test(text));
   for(const row of rows){
     try{
       const item=v.quizItem(row);
       if(item.options&&(item.options.length<2||!item.options.includes(item.answer)))continue;
-      if(!item.prompt.trim()||!item.answer.trim())continue;
+      if(!item.prompt.trim()||!item.answer.trim()||garbled(item))continue;
       items.push(item);
     }catch{}
   }

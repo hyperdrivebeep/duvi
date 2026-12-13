@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {alignSentences, timedWords, parseSentenceBatch} from '../sentence-alignment.mjs';
 import {TranslationService,fingerprint,PROMPT_VERSION} from '../chatgpt-translate.mjs';
+import {parseModelJSON} from '../model-json.mjs';
 import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -78,6 +79,57 @@ test('Korean with unescaped LaTeX (the 2026-12-13 gpt-6.2-sol failure shape) par
   const rows=parseSentenceBatch(reply,timedWords(cues),0,true);
   assert.deepEqual(rows.map(row=>row.ko),[String.raw`\(x^2+3x+5\)나 \(2\times5\) 같은 다항식에서 \(\hat{\mathbf i}\)를 봅니다.`,String.raw`\(b_1(x)=x\)입니다.`]);
   assert.throws(()=>parseSentenceBatch(reply.slice(0,-20),timedWords(cues),0,true),{code:'invalid_sentence_alignment'},'a truncated reply is still refused');
+});
+
+test('valid JSON escapes read exactly as JSON defines them in both parsing modes',()=>{
+  const table=[
+    [String.raw`"그는 \"안녕\"이라고 말했습니다."`,'그는 "안녕"이라고 말했습니다.'],
+    [String.raw`"C:\\temp \\( \\n \\\\"`,String.raw`C:\temp \( \n \\`],
+    [String.raw`"\u00e9 \uD83D\uDE00 \u0041"`,'é 😀 A'],
+    [String.raw`"a\/b"`,'a/b'],
+    [String.raw`"첫 줄\n둘째\n1번\t탭"`,'첫 줄\n둘째\n1번\t탭'],
+  ];
+  for(const subtitleText of [false,true])for(const [raw,expected] of table){
+    assert.equal(parseModelJSON(`{"v":${raw}}`,{subtitleText}).v,expected,`${raw} (subtitleText=${subtitleText})`);
+  }
+});
+
+test('subtitle-mode JSON keeps a newline after Hangul and reads \\n before a Latin letter literally',()=>{
+  // Deliberate trade-off: \n directly before a letter is read as a LaTeX command (\nabla), never a line break.
+  assert.equal(parseModelJSON(String.raw`{"ko":"첫 줄\n둘째 줄"}`,{subtitleText:true}).ko,'첫 줄\n둘째 줄');
+  assert.equal(parseModelJSON(String.raw`{"ko":"first line\nsecond line"}`,{subtitleText:true}).ko,String.raw`first line\nsecond line`);
+});
+
+const completed=text=>new Response('data: '+JSON.stringify({type:'response.completed',response:{status:'completed',output:[{content:[{type:'output_text',text}]}]}})+'\n\n');
+const testAuth={state:{activeId:'test'},models:async()=>[{id:'test-model'}],token:async()=>'test'};
+
+test('a failed alignment keeps the checkpoint of the batches it already finished',async()=>{
+  const directory=await mkdtemp(path.join(os.tmpdir(),'duvi-sentences-resume-'));
+  const source={number:1,title:'Long',cues:[{start:0,end:1000,en:Array.from({length:1000},(_,i)=>'w'+i).join(' ')}]};
+  const service=new TranslationService({auth:testAuth,root:directory,cacheDirectory:directory,library:{get:async()=>source},fetcher:async(url,{body})=>{
+    const first=JSON.parse(JSON.parse(body).input[0].content).words[0].id;
+    return completed(first===0?JSON.stringify({sentences:[{endWord:479,ko:'첫 묶음.',punctuation:'.'}]}):'not json');
+  }});
+  try{
+    await service.start({number:1,model:'test-model',scope:'lecture',sentenceAligned:true});await service.task;
+    assert.equal(service.job.status,'error');assert.equal(service.job.error.code,'invalid_sentence_alignment');
+    assert.equal(JSON.parse(await readFile(path.join(directory,'1.json.sentences.pending.json'),'utf8')).nextWord,480);
+  }finally{await rm(directory,{recursive:true,force:true});}
+});
+
+test('a cache save that fails after alignment keeps the checkpoint',async()=>{
+  const directory=await mkdtemp(path.join(os.tmpdir(),'duvi-sentences-save-'));
+  const source={number:1,title:'Gradients',cues};await writeFile(path.join(directory,'blocker'),'');
+  const service=new TranslationService({auth:testAuth,root:directory,cacheDirectory:directory,library:{get:async()=>source},fetcher:async()=>{
+    // From here on the cache path sits under a regular file, so the save itself fails.
+    service.file=number=>path.join(directory,'blocker',`${number}.json`);
+    return completed(JSON.stringify({sentences:[{endWord:12,ko:'한 문장.',punctuation:'.'}]}));
+  }});
+  try{
+    await service.start({number:1,model:'test-model',scope:'lecture',sentenceAligned:true});await service.task;
+    assert.equal(service.job.status,'error');
+    assert.equal(JSON.parse(await readFile(path.join(directory,'1.json.sentences.pending.json'),'utf8')).nextWord,13);
+  }finally{await rm(directory,{recursive:true,force:true});}
 });
 
 test('failed sentence alignment leaves the current bilingual cache untouched',async()=>{

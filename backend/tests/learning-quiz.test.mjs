@@ -67,6 +67,9 @@ test('model output is validated: malformed items and option answers outside the 
   // Unescaped LaTeX in a prompt stays literal; a real \n in code stays a newline.
   const latex=parseQuiz(String.raw`{"items":[{"type":"predict","prompt":"\(x^2\)는?","code":"print(1)\nprint(2)","answer":"1","source":{"kind":"transcript","ref":"00:01"},"quote":"","concepts":[]}]}`).items[0];
   assert.equal(latex.prompt,String.raw`\(x^2\)는?`);assert.equal(latex.code,'print(1)\nprint(2)');
+  // \times outside code parses into a tab: that item is dropped, while a tab inside code stays exact.
+  const tabbed=parseQuiz(String.raw`{"items":[{"type":"recall","prompt":"\(2\times5\)의 값은?","answer":"10","source":{"kind":"transcript","ref":"00:01"},"quote":"","concepts":[]},{"type":"predict","prompt":"출력은?","code":"print('a\tb')","answer":"a b","source":{"kind":"transcript","ref":"00:01"},"quote":"","concepts":[]}]}`);
+  assert.equal(tabbed.dropped,1);assert.equal(tabbed.items[0].code,"print('a\tb')");
 });
 
 test('mock generation goes through preview and the Responses path; only verbatim quotes and real runs become verified',async t=>{
