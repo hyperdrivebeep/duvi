@@ -92,6 +92,22 @@ test('a stage whose core is done counts as complete even with optional items ope
   assert.deepEqual([step.kind, step.item.id], ['check', 'v4-check-learning-phase-5']);
 });
 
+test('a stage\'s check and the next task wait for its required v4 cards, not only its core resources', () => {
+  // Stage 5's core is done, every exit check is confirmed and every earlier required card is done; only E01 is open.
+  const progress = coreThrough('5');
+  for (const stage of ROADMAP.phases) progress[stageCheck(stage).id] = {completed: true};
+  for (const stage of ROADMAP.phases.slice(0, ROADMAP.phases.indexOf(phase('5')))) for (const card of requiredPhaseCards(ROADMAP, stage)) progress[card.id] = {completed: true};
+  const stage5 = () => stageProgress(ROADMAP, progress, phase('5'));
+  const next = () => { const step = nextStudyStep(ROADMAP, progress); return [step.kind, step.phase.id, step.item.id]; };
+  assert.equal(stage5().complete, false);
+  assert.equal(stage5().primary, '핵심 9/9 · 필수 v4 0/1');
+  assert.deepEqual(next(), ['card', 'learning-phase-5', 'v4-e01']);
+  progress['v4-e01'] = {completed: true};
+  assert.equal(stage5().complete, true);
+  assert.equal(stage5().primary, '✓ 핵심 9/9 · 필수 v4 1/1');
+  assert.deepEqual(next().slice(0, 2), ['resource', 'learning-phase-5b']);
+});
+
 test('stage headers lead with the core count, and a check never disagrees with the counts beside it', t => {
   t.after(installDom());
   const progress = coreThrough('5c');
