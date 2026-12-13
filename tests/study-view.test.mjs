@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {revealsControls,holdsControls,hideControls,setupStudyView} from '../src/study-view.mjs';
+import {revealsControls,holdsControls,hideControls,setupStudyView,captionFollowLine} from '../src/study-view.mjs';
 
 function studyFixture(t,heights=[]){
   const nodes=new Map();
@@ -21,14 +21,27 @@ function studyFixture(t,heights=[]){
   $('studySettingsPanel').parentElement=$('studySettingsParent');
   const prefs=new Map([['duvi-caption-placement','"top"']]);
   for(const [key,value] of Object.entries({document:{getElementById:$,documentElement:{scrollHeight:800},querySelectorAll:()=>[],addEventListener(){}},innerHeight:800,
-    ResizeObserver:class {constructor(callback){observers.push(callback);}observe(){}},matchMedia:()=>({matches:true}),addEventListener(){},requestAnimationFrame(){},
+    ResizeObserver:class {constructor(callback){observers.push(callback);}observe(){}},getComputedStyle:node=>({lineHeight:node.lineHeight}),matchMedia:()=>({matches:true}),addEventListener(){},requestAnimationFrame(){},
     localStorage:{getItem:key=>prefs.get(key)??null,setItem:(key,value)=>prefs.set(key,value)}})){
     const original=Object.getOwnPropertyDescriptor(globalThis,key);
     Object.defineProperty(globalThis,key,{value,configurable:true,writable:true});
     t.after(()=>original?Object.defineProperty(globalThis,key,original):delete globalThis[key]);
   }
-  return {$,view:setupStudyView({}),dockProperties,observers};
+  return {$,view:setupStudyView({}),dockProperties,observers,rows};
 }
+test('a capped caption shows the spoken line by elapsed time, one line of context when three fit, never past its end',()=>{
+  assert.deepEqual([0,0.3,0.6,0.99,1.2].map(progress=>captionFollowLine({lines:4,shown:2,progress})),[0,1,2,2,2]);
+  assert.deepEqual([0,0.4,0.5,1].map(progress=>captionFollowLine({lines:5,shown:3,progress})),[0,1,1,2]);
+  assert.equal(captionFollowLine({lines:3,shown:3,progress:0.9}),0);
+  assert.equal(captionFollowLine({lines:2,shown:3,progress:0.9}),0);
+});
+test('each caption row longer than its cap scrolls by whole lines to the spoken part, a fitting row stays at the top',t=>{
+  const {view,rows}=studyFixture(t,[57,99]);
+  Object.assign(rows[0],{clientHeight:57,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  Object.assign(rows[1],{clientHeight:99,scrollTop:33,lastElementChild:{lineHeight:'33px',offsetHeight:99}});
+  view.followCaptions(0.6);
+  assert.deepEqual(rows.map(row=>row.scrollTop),[57,0]);
+});
 test('dock holds the tallest caption heights as spare space after both captions and status',t=>{
   const heights=[57,66],{dockProperties,observers}=studyFixture(t,heights);
   const [holdCaptions]=observers;

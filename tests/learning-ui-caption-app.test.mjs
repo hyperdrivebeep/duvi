@@ -16,7 +16,7 @@ async function until(check){for(let i=0;i<20;i++){if(check())return;await settle
 
 // Load the actual app entry; replace only unrelated views, the media transport and browser globals.
 async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]}={}){
-  const learning={},nodes=new Map(),writes=new Map(),storage=new Map(chrome?[['mit6100-provider','chrome']]:[]);
+  const learning={},followed=[],nodes=new Map(),writes=new Map(),storage=new Map(chrome?[['mit6100-provider','chrome']]:[]);
   for(const [,id] of html.matchAll(/\bid="([^"]+)"/g)){
     const node=createRoot(),text=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(node),'textContent');
     Object.defineProperty(node,'textContent',{get:()=>text.get.call(node),set:value=>{writes.get(id)?.push(value);text.set.call(node,value);}});
@@ -65,7 +65,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     './media.mjs':{MediaPlayer:class {constructor(){return media;}},youtubeStallURL},
     './local-asr-ui.mjs':{setupLocalASR:options=>{learning.asr=options;return setupLocalASR(options);}},
     './library-ui.mjs':{LibraryUI:class {refresh(id){$('lecture').value=id;}render(){}}},
-    './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},selectedTab:()=> 'chat'})},
+    './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},followCaptions:progress=>followed.push(progress),selectedTab:()=> 'chat'})},
     './app-shell.mjs':{setupShell:()=>({}),installLectureKeys(){},setupWelcome:()=>({update(){}}),accountStatusText:()=>''},
     './learning-ui.mjs':{LearningUI:class {
       constructor({onTimelineMarkers,cueAt,capture}){this.onTimelineMarkers=onTimelineMarkers;Object.assign(learning,{cueAt,capture});}
@@ -86,7 +86,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(`/* ${url.search} ${specifier} */\n${source}`)};
   }});
   try{await import(url.href);}finally{hook.deregister();}
-  return {$,calls,media,writes,storage,document,learning,load:id=>{$('lecture').value=id;return $('lecture').onchange();},
+  return {$,calls,media,writes,storage,document,learning,followed,load:id=>{$('lecture').value=id;return $('lecture').onchange();},
     mode:value=>{$('provider').value=value;$('provider').onchange();},poll:(next,cache)=>{job=next;translations=cache;return poll();}};
 }
 
@@ -362,6 +362,15 @@ test('a caption reload rebuilds the transcript with Korean shown without LaTeX d
   const rebuilt=a.$('transcript').children[0];
   assert.notEqual(rebuilt,before);
   assert.equal(rebuilt.children[2].textContent,'새 함수 f+g를 만듭니다.');
+});
+
+test('captions follow the elapsed part of the current sentence only while the video plays',async t=>{
+  const a=await app(t);
+  await until(()=>!a.$('playToggle').disabled);
+  a.media.currentTime=11;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.deepEqual(a.followed,[]);
+  a.media.paused=false;a.media.currentTime=12.5;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.deepEqual(a.followed,[0.5]);
 });
 
 test('a Chrome translation with LaTeX delimiters is shown without them and stored as returned',async t=>{

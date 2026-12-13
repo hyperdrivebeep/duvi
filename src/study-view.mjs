@@ -8,6 +8,14 @@ export function hideControls(stage,toolbar,handle){
   stage.classList.add('controls-hidden');handle.setAttribute('aria-expanded','false');
 }
 /**
+ * The first line a capped caption row shows while its sentence plays: the line being spoken by elapsed time, with one
+ * line above it when three lines fit, never scrolled past the sentence's last lines.
+ */
+export function captionFollowLine({lines,shown,progress}){
+  const spoken=Math.min(lines-1,Math.floor(Math.max(0,progress)*lines));
+  return Math.max(0,Math.min(lines-shown,spoken-Math.floor((shown-1)/2)));
+}
+/**
  * The lecture stage: one media instance, captions, the side panel (질문 / 개념 / 확인 문제 / 대본) and fullscreen.
  * The panel is always beside the lecture in the normal view; only fullscreen can close it.
  */
@@ -62,6 +70,15 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
     fullHeight=undefined;tallest.fill(0);topSpace=0;delete dock.dataset.tight;
     dock.style.removeProperty('--caption-spare');stage.style.removeProperty('--media-fit');stage.style.removeProperty('--top-caption-space');
     requestAnimationFrame(holdCaptions);
+  }
+  // A sentence longer than its capped row follows playback by whole lines, so the learner never scrolls a caption while
+  // the video plays; paused, the row stays where the learner leaves it.
+  function followCaptions(progress){
+    for(const row of captionRows){
+      const text=row.lastElementChild,line=parseFloat(getComputedStyle(text).lineHeight);
+      const top=captionFollowLine({lines:Math.round(text.offsetHeight/line),shown:Math.max(1,Math.floor(row.clientHeight/line+0.01)),progress})*line;
+      if(row.scrollTop!==top)row.scrollTop=top;
+    }
   }
   const captionSizes=new ResizeObserver(holdCaptions);
   captionSizes.observe(captions);
@@ -189,5 +206,5 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   $('openQuestion').onclick=()=>openPanel('chat');
   $('studyTranscript').onclick=()=>{if($('transcriptPanel').hidden)openPanel('transcript');else showPanel(false);};
   $('closeTranscript').onclick=()=>{showPanel(false);showControls();$('studyTranscript').focus();};
-  return {openPanel,exit,setMedia,selectedTab:()=>document.querySelector('[data-stage-tab][aria-selected=true]')?.dataset.stageTab};
+  return {openPanel,exit,setMedia,followCaptions,selectedTab:()=>document.querySelector('[data-stage-tab][aria-selected=true]')?.dataset.stageTab};
 }

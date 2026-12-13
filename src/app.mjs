@@ -199,6 +199,7 @@ function update(){
   setText('korean',current>=0?(shownKorean(current)||missing):'…');
   if(Date.now()-resumeSaved>4000)savePosition();
   if(next!==old){document.querySelectorAll('.caption-row').forEach(row=>row.scrollTop=0);progress();if(chromeMode())void translateAhead();}
+  if(current>=0&&!video.paused){const cue=lecture.cues[current];studyView.followCaptions((t-cue.start)/(cue.end-cue.start));}
 }
 async function translateAhead(section){
   if(working||!translator||!lecture||!chromeMode()||(!section&&!autoTranslate))return;working=true;
