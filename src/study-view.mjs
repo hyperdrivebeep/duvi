@@ -73,18 +73,22 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   }
   // A sentence longer than its capped row follows playback by whole lines, so the learner need not scroll a caption while
   // the video plays. As in the 대본 panel, scrolling a row by hand (wheel, touch, pointer, scroll keys) hands the rest of
-  // that sentence to the learner; the next sentence starts at the top and follows again.
+  // that sentence to the learner; the next sentence, or the same one restarted by repeat, starts at the top and follows
+  // again. Space on a focused row is the browser's page-scroll key there (play/pause is K), so it counts as a scroll.
   let heldByLearner=false;
   for(const row of captionRows){
     for(const event of ['wheel','touchstart','pointerdown'])row.addEventListener(event,()=>{heldByLearner=true;},{passive:true});
-    row.addEventListener('keydown',event=>{if(['PageUp','PageDown','Home','End','ArrowUp','ArrowDown'].includes(event.key))heldByLearner=true;});
+    row.addEventListener('keydown',event=>{if(['PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(event.key))heldByLearner=true;});
   }
   function startSentence(){heldByLearner=false;for(const row of captionRows)row.scrollTop=0;}
   function followCaptions(progress){
     if(heldByLearner)return;
     for(const row of captionRows){
       const text=row.lastElementChild,line=parseFloat(getComputedStyle(text).lineHeight);
-      const top=captionFollowLine({lines:Math.round(text.offsetHeight/line),shown:Math.max(1,Math.round(row.clientHeight/line)),progress})*line;
+      // A partly visible last line does not count as shown, and the row never scrolls past its end, so a row 2.5 lines
+      // tall still reaches the sentence's last line.
+      const shown=Math.max(1,Math.floor(row.clientHeight/line+0.05));
+      const top=Math.min(captionFollowLine({lines:Math.round(text.offsetHeight/line),shown,progress})*line,Math.max(0,text.offsetHeight-row.clientHeight));
       if(row.scrollTop!==top)row.scrollTop=top;
     }
   }

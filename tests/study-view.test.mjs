@@ -49,6 +49,24 @@ test('scrolling a caption row by hand holds both rows for the rest of the senten
   rows[1].listeners.keydown[0]({key:'PageDown'});view.followCaptions(0.2);assert.deepEqual(tops(),[57,33]);
   view.startSentence();rows[0].listeners.pointerdown[0]();view.followCaptions(0.6);assert.deepEqual(tops(),[0,0]);
 });
+test('touch, ArrowDown, Home, End and Space on a caption row hold it for the sentence like the wheel does',t=>{
+  const {view,rows}=studyFixture(t,[57,66]);
+  Object.assign(rows[0],{clientHeight:57,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  Object.assign(rows[1],{clientHeight:66,scrollTop:0,lastElementChild:{lineHeight:'33px',offsetHeight:99}});
+  const tops=()=>rows.map(row=>row.scrollTop);
+  const holds=[()=>rows[0].listeners.touchstart[0](),...['ArrowDown','Home','End',' '].map(key=>()=>rows[1].listeners.keydown[0]({key}))];
+  for(const hold of holds){view.startSentence();hold();view.followCaptions(0.6);assert.deepEqual(tops(),[0,0]);}
+  view.startSentence();view.followCaptions(0.6);assert.deepEqual(tops(),[57,33]);
+});
+test('a partly shown line does not count as visible and rounded heights still count whole lines, so the last line is reached',t=>{
+  const {view,rows}=studyFixture(t,[71.25,85]);
+  // 2.5 of 4 lines visible: the sentence end scrolls to the row's real bottom instead of stopping one line short.
+  Object.assign(rows[0],{clientHeight:71.25,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  // A three-line row rounded down to 85px still shows three lines, and 113.6px of text is four lines.
+  Object.assign(rows[1],{clientHeight:85,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:113.6}});
+  view.followCaptions(0.3);assert.deepEqual(rows.map(row=>row.scrollTop),[28.5,0]);
+  view.followCaptions(0.99);assert.deepEqual(rows.map(row=>row.scrollTop),[42.75,28.5]);
+});
 test('each caption row longer than its cap scrolls by whole lines to the spoken part, a fitting row stays at the top',t=>{
   const {view,rows}=studyFixture(t,[57,99]);
   Object.assign(rows[0],{clientHeight:57,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});

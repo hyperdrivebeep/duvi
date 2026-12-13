@@ -374,6 +374,18 @@ test('a new sentence starts its captions over, and they follow its elapsed part 
   assert.deepEqual(a.followed,['start',0.5]);
 });
 
+test('repeat restarting the same sentence starts its captions over, which releases a manual-scroll hold',async t=>{
+  const a=await app(t);
+  await until(()=>!a.$('playToggle').disabled);
+  a.media.paused=false;a.media.currentTime=12;a.media.dispatchEvent(new Event('timeupdate'));
+  a.$('repeat').click();
+  a.media.currentTime=14.6;a.media.dispatchEvent(new Event('timeupdate'));
+  a.followed.length=0;
+  a.media.currentTime=15.05;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(a.media.currentTime,10.02);
+  assert.deepEqual(a.followed,['start']);
+});
+
 test('a zero-length current sentence is shown but not followed',async t=>{
   const a=await app(t,{lecture:ready(A,[{start:2,end:2,en:'Blip'},{start:10,end:15,en:'Second'}])});
   await until(()=>!a.$('playToggle').disabled);

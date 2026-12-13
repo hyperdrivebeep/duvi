@@ -189,7 +189,7 @@ function update(){
   if(!lecture.cues.length){if(Date.now()-resumeSaved>4000)savePosition();return;}
   const t=video.currentTime,next=t<lecture.cues[0].start?0:cueAt(lecture.cues,t),old=current;
   if(!video.seeking&&current>=0&&t>=lecture.cues[current].end&&t-lastTime<1&&t>=lastTime){
-    if(repeat){video.currentTime=lecture.cues[current].start+0.02;lastTime=video.currentTime;return;}
+    if(repeat){video.currentTime=lecture.cues[current].start+0.02;lastTime=video.currentTime;studyView.startSentence();return;}
     if($('autoPause').checked&&!video.paused)video.pause();
   }
   lastTime=t;
