@@ -129,6 +129,24 @@ test('opening a reading or an in-app exercise shows its own roadmap row instead 
   assert.equal(ui.resourceError||'','');
 });
 
+test('open(roadmap, item) focuses that item\'s own row and, moved from inside the dialog, still returns focus to the first opener',async t=>{
+  const {ui,get}=setupPage(t);
+  // Only open/select/focus are under test: the roadmap renders into a content node the fake DOM can query.
+  const content=get('learningContent');delete content.querySelectorAll;delete content.querySelector;delete content.append;
+  ui.sync=()=>{};ui.refresh=async()=>{Object.assign(ui,{roadmap:ROADMAP,loaded:true,state:{revision:0,records:[],progress:{},chats:[]}});};
+  const opener=get('openLearning');opener.isConnected=true;opener.focus();
+  await ui.open('roadmap');
+  content.querySelectorAll('button')[0].focus();
+  await ui.open('roadmap','v5-ex-p5c-handcalc');
+  const row=document.activeElement,stage=row.closest('[data-phase-id]');
+  assert.equal(row.dataset.resourceId,'v5-ex-p5c-handcalc');
+  assert.equal(stage.dataset.phaseId,'learning-phase-5c');
+  assert.equal(stage.open,true);
+  assert.deepEqual(row.scrolledIntoView,{block:'center'});
+  get('closeLearning').onclick();
+  assert.equal(document.activeElement,opener);
+});
+
 test('the scroll inset follows the header height when its subtitle wraps',t=>{
   const {header,sizes,styles}=setupPage(t);
   let height=100;

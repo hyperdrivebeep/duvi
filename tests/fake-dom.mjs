@@ -15,6 +15,18 @@ class FakeElement{
   removeEventListener(type,listener){this.listeners[type]=(this.listeners[type]||[]).filter(row=>row!==listener);}
   dispatch(type,detail){const event={type,target:this,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...detail};for(const listener of this.listeners[type]||[])listener(event);return event;}
   click(){if(!this.disabled)return this.dispatch('click');}
+  querySelectorAll(selector){return all(this,node=>matchesSelector(node,selector));}
+  querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
+  closest(selector){for(let node=this;node;node=node.parentNode)if(matchesSelector(node,selector))return node;return null;}
+  focus(options){this.focusOptions=options;document.activeElement=this;}
+  scrollIntoView(options){this.scrolledIntoView=options;}
+}
+/** Tag names and `[data-*]` presence, comma-separated: the selectors the views query. */
+function matchesSelector(node,selector){
+  return selector.split(',').map(part=>part.trim()).some(part=>{
+    const data=part.match(/^\[data-([a-z0-9-]+)\]$/);
+    return data?node.dataset?.[data[1].replace(/-([a-z0-9])/g,(_,c)=>c.toUpperCase())]!==undefined:node.tagName===part.toUpperCase();
+  });
 }
 export function installDom(){
   const saved=globalThis.document;globalThis.document={createElement:tag=>new FakeElement(tag),createTextNode:text=>Object.assign(new FakeElement('#text'),{text:String(text)})};

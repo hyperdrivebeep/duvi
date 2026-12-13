@@ -113,7 +113,9 @@ test('stage headers lead with the core count, and a check never disagrees with t
   const progress = coreThrough('5c');
   delete progress['v5-ex-p5c-handcalc'];
   const root = createRoot(), update = renderRoadmap(root, {roadmap: ROADMAP, state: {progress}});
-  const header = id => all(all(root, node => node.dataset.phaseId === `learning-phase-${id}`)[0], node => node.className === 'learning-phase-count')[0].textContent;
+  const section = id => all(root, node => node.dataset.phaseId === `learning-phase-${id}`)[0];
+  const header = id => all(section(id), node => node.className === 'learning-phase-count')[0].textContent;
+  const meter = id => { const bar = byTag(section(id), 'progress')[0]; return [bar.value, bar.max]; };
   const consistent = () => {
     for (const node of all(root, item => item.className === 'learning-stage-core')) {
       const counts = [...node.textContent.matchAll(/(\d+)\/(\d+)/g)];
@@ -124,11 +126,14 @@ test('stage headers lead with the core count, and a check never disagrees with t
   assert.equal(header('5'), '핵심 9/9 · 필수 v4 0/1 · 기존 자료 10/12');
   // Stage 5c: its core in-app exercise is the one open core item.
   assert.match(header('5c'), /^핵심 15\/16 · 필수 v4 0\/2 · 기존 자료 \d+\/\d+ · 추가 자료 0\/\d+$/);
+  // The stage bar follows the core count, not the legacy one (10/12 in stage 5).
+  assert.deepEqual([meter('5'), meter('5c')], [[9, 9], [15, 16]]);
   consistent();
   for (const id of ['v4-e01', 'v4-e03', 'v4-e04', 'v5-ex-p5c-handcalc']) progress[id] = {completed: true};
   update({progress});
   assert.equal(header('5'), '✓ 핵심 9/9 · 필수 v4 1/1 · 기존 자료 10/12');
   assert.match(header('5c'), /^✓ 핵심 16\/16 · 필수 v4 2\/2 · 기존 자료 \d+\/\d+ · 추가 자료 1\/\d+$/);
+  assert.deepEqual(meter('5c'), [16, 16]);
   consistent();
 });
 
