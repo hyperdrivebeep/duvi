@@ -120,13 +120,31 @@ test('the lecture header shows a partner-completed either-or lecture as done and
   assert.equal(header.disabled,true);
 });
 
-test('opening a reading or an in-app exercise shows its roadmap stage instead of trying to load a lecture',async t=>{
+test('opening a reading or an in-app exercise shows its own roadmap row instead of trying to load a lecture',async t=>{
   const {ui}=setupPage(t,{onOpen:async()=>{throw new Error('이 강의는 아직 준비되지 않았습니다.');}});
-  const opened=[];ui.roadmap=ROADMAP;ui.openPhase=async id=>{opened.push(id);};
+  const opened=[];ui.roadmap=ROADMAP;ui.open=async(...args)=>{opened.push(args);};
   const find=id=>ROADMAP.phases.flatMap(stage=>stage.resources).find(item=>item.id===id);
-  await ui.openResource(find('v5-ex-p2-handcalc'));await ui.openResource(find('bayes-1'));
-  assert.deepEqual(opened,['learning-phase-2','learning-phase-2']);
+  await ui.openResource(find('v5-ex-p5c-handcalc'));await ui.openResource(find('bayes-1'));
+  assert.deepEqual(opened,[['roadmap','v5-ex-p5c-handcalc'],['roadmap','bayes-1']]);
   assert.equal(ui.resourceError||'','');
+});
+
+test('open(roadmap, item) focuses that item\'s own row and, moved from inside the dialog, still returns focus to the first opener',async t=>{
+  const {ui,get}=setupPage(t);
+  // Only open/select/focus are under test: the roadmap renders into a content node the fake DOM can query.
+  const content=get('learningContent');delete content.querySelectorAll;delete content.querySelector;delete content.append;
+  ui.sync=()=>{};ui.refresh=async()=>{Object.assign(ui,{roadmap:ROADMAP,loaded:true,state:{revision:0,records:[],progress:{},chats:[]}});};
+  const opener=get('openLearning');opener.isConnected=true;opener.focus();
+  await ui.open('roadmap');
+  content.querySelectorAll('button')[0].focus();
+  await ui.open('roadmap','v5-ex-p5c-handcalc');
+  const row=document.activeElement,stage=row.closest('[data-phase-id]');
+  assert.equal(row.dataset.resourceId,'v5-ex-p5c-handcalc');
+  assert.equal(stage.dataset.phaseId,'learning-phase-5c');
+  assert.equal(stage.open,true);
+  assert.deepEqual(row.scrolledIntoView,{block:'center'});
+  get('closeLearning').onclick();
+  assert.equal(document.activeElement,opener);
 });
 
 test('the scroll inset follows the header height when its subtitle wraps',t=>{

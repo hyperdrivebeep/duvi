@@ -7,9 +7,16 @@ export function resourceAction(resource,label,onOpen,className=''){return resour
 const actionLabel=resource=>resource.lectureId?'이 강의 이어서 공부하기':resource.url?'읽기·실습 자료 열기 ↗':'앱 안 과제 · 이 단계에서 보기';
 /** The roadmap row of an either-or item completed through its partner can only be cancelled on the partner. */
 const partnerOnly=(roadmap,progress,resource)=>{const source=completionSource(roadmap,progress,resource);return !!source&&source!==resource;};
-export function requiredProgressText(roadmap,progress,phase){
-  const {done,total}=requiredStudy(roadmap,progress,phase);
+function requiredProgressText(roadmap,progress){
+  const {done,total}=requiredStudy(roadmap,progress);
   return total ? ` · 필수 v4 ${done}/${total}` : '';
+}
+/** Opens the stage holding a resource row or v4 card and focuses that item, so a long stage shows it at once. */
+export function focusRoadmapItem(root,id){
+  const row=[...root.querySelectorAll('[data-resource-id]')].find(node=>node.dataset.resourceId===id);
+  if(!row)return focusV4Card(root,id);
+  row.closest('[data-phase-id]').open=true;
+  row.focus({preventScroll:true});row.scrollIntoView({block:'center'});
 }
 /** "기존 자료 x/227" stays the headline; v5 additions are counted on their own. */
 export function progressText(roadmap,progress){
@@ -56,15 +63,15 @@ export function renderRoadmap(root,{roadmap,state,onOpen,onOpenConcept,onProgres
     const section=el('details','learning-phase');section.open=phase===firstMain;section.dataset.phaseId=phase.id;
     const hours=roadmap.curriculumV4?.hours[phase.id];
     const heading=el('summary'),title=el('span','',`${phase.title} · ${describe(phase.weeks)}${hours ? ` (기존 안내) · 추정 ${hours.join('–')}시간` : ''}`),count=el('span','learning-phase-count');heading.append(title,count);section.append(heading);
-    const meter=progressMeter(stageProgress(roadmap,state.progress,phase).legacy,`${phase.title} 진행률`);section.append(meter);
-    updates.push(current=>{const stage=stageProgress(roadmap,current.progress,phase);count.textContent=`${stage.complete?'✓ ':''}${stage.text}${requiredProgressText(roadmap,current.progress,phase)}`;meter.value=stage.legacy.done;});
+    const meter=progressMeter(stageProgress(roadmap,state.progress,phase).core,`${phase.title} 핵심 자료 진행률`);section.append(meter);
+    updates.push(current=>{const stage=stageProgress(roadmap,current.progress,phase);count.replaceChildren(el('span','learning-stage-core',stage.primary),` · ${stage.secondary}`);meter.value=stage.core.done;});
     section.append(el('p','learning-goal',phase.goal));
     const recommended=el('p','learning-recommended-next');section.append(recommended);
     updates.push(current=>{const item=recommendedNext(roadmap,current.progress,phase);recommended.replaceChildren();recommended.hidden=!item;if(item)recommended.append(el('span','muted','권장: 다음 자료 · '),resourceAction(item,item.title,onOpen));});
     let list=el('ol','learning-resources'),block;
     for(const [index,resource] of (phase.resources||[]).entries()){
       if(resource.block!==block){block=resource.block;if(list.children.length)section.append(list);section.append(el('h4','learning-block',block));list=el('ol','learning-resources');list.start=index+1;}
-      const row=el('li','learning-resource'),body=el('div','learning-resource-body');body.append(el('h4','',resource.title));const note=resourceNote(roadmap,resource);if(note)body.append(note);if(resource.description)body.append(el('p','muted',resource.description));
+      const row=el('li','learning-resource'),body=el('div','learning-resource-body');row.dataset.resourceId=resource.id;row.tabIndex=-1;body.append(el('h4','',resource.title));const note=resourceNote(roadmap,resource);if(note)body.append(note);if(resource.description)body.append(el('p','muted',resource.description));
       if(resource.concepts?.length)body.append(el('p','muted learning-concepts',`신규 해설 영상 · 채우는 개념: ${resource.concepts.join(' · ')}`));
       if(resource.start!==undefined||resource.end!==undefined)body.append(el('p','muted',`선택 구간: ${resource.start??0}–${resource.end??'끝'}초`));
       const actions=el('div','learning-resource-actions');if(resource.unavailable)actions.append(el('p','muted',resource.unavailable));else{if(resource.lectureId)actions.append(button('강의 열기',()=>onOpen(resource)));actions.append(resource.url?link('원문 자료 ↗',resource.url):el('span','muted','앱 안 과제 · 직접 해 본 뒤 완료로 표시'));}
