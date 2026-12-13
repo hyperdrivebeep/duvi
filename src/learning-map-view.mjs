@@ -7,8 +7,8 @@ export function resourceAction(resource,label,onOpen,className=''){return resour
 const actionLabel=resource=>resource.lectureId?'이 강의 이어서 공부하기':resource.url?'읽기·실습 자료 열기 ↗':'앱 안 과제 · 이 단계에서 보기';
 /** The roadmap row of an either-or item completed through its partner can only be cancelled on the partner. */
 const partnerOnly=(roadmap,progress,resource)=>{const source=completionSource(roadmap,progress,resource);return !!source&&source!==resource;};
-export function requiredProgressText(roadmap,progress,phase){
-  const {done,total}=requiredStudy(roadmap,progress,phase);
+function requiredProgressText(roadmap,progress){
+  const {done,total}=requiredStudy(roadmap,progress);
   return total ? ` · 필수 v4 ${done}/${total}` : '';
 }
 /** "기존 자료 x/227" stays the headline; v5 additions are counted on their own. */
@@ -56,8 +56,8 @@ export function renderRoadmap(root,{roadmap,state,onOpen,onOpenConcept,onProgres
     const section=el('details','learning-phase');section.open=phase===firstMain;section.dataset.phaseId=phase.id;
     const hours=roadmap.curriculumV4?.hours[phase.id];
     const heading=el('summary'),title=el('span','',`${phase.title} · ${describe(phase.weeks)}${hours ? ` (기존 안내) · 추정 ${hours.join('–')}시간` : ''}`),count=el('span','learning-phase-count');heading.append(title,count);section.append(heading);
-    const meter=progressMeter(stageProgress(roadmap,state.progress,phase).legacy,`${phase.title} 진행률`);section.append(meter);
-    updates.push(current=>{const stage=stageProgress(roadmap,current.progress,phase);count.textContent=`${stage.complete?'✓ ':''}${stage.text}${requiredProgressText(roadmap,current.progress,phase)}`;meter.value=stage.legacy.done;});
+    const meter=progressMeter(stageProgress(roadmap,state.progress,phase).core,`${phase.title} 핵심 자료 진행률`);section.append(meter);
+    updates.push(current=>{const stage=stageProgress(roadmap,current.progress,phase);count.replaceChildren(el('span','learning-stage-core',stage.primary),` · ${stage.secondary}`);meter.value=stage.core.done;});
     section.append(el('p','learning-goal',phase.goal));
     const recommended=el('p','learning-recommended-next');section.append(recommended);
     updates.push(current=>{const item=recommendedNext(roadmap,current.progress,phase);recommended.replaceChildren();recommended.hidden=!item;if(item)recommended.append(el('span','muted','권장: 다음 자료 · '),resourceAction(item,item.title,onOpen));});

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROADMAP} from '../src/learning-roadmap.mjs';
-import {studyCards, stageCheck, missingPrerequisites, requiredPhaseCards, nextStudyStep} from '../src/curriculum-v4-model.mjs';
+import {studyCards, stageCheck, missingPrerequisites, requiredPhaseCards, nextStudyStep, stageProgress} from '../src/curriculum-v4-model.mjs';
 import {checkCompatibility, validateCurriculum, PHASE0_WATCHING} from '../scripts/validate-curriculum-v5.mjs';
 import {resourceProgressId, resourceCompleted, nextResource} from '../src/learning-model.mjs';
 import {renderRoadmap} from '../src/learning-map-view.mjs';
@@ -44,7 +44,7 @@ test('only core resources gate the next task and stage completion; recommended o
   for (const item of phase('2').resources.filter(entry => entry.level === 'core')) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
   for (const card of requiredPhaseCards(ROADMAP, phase('2'))) progress[card.id] = {completed: true};
   update({progress});
-  assert.match(section.children[0].textContent, /✓ 기존 자료 6\/6개 완료 · 100% · 추가 자료 1\/2/);
+  assert.match(section.children[0].textContent, /✓ 핵심 7\/7 · 기존 자료 6\/6 · 추가 자료 1\/2/);
   assert.equal(line.hidden, false);
   progress['v5-3b1b-log'] = {status: 'watching', completed: true};
   update({progress});
@@ -90,6 +90,30 @@ test('the first-day MIT 1 guidance follows the main path, so a finished big-pict
 test('a stage whose core is done counts as complete even with optional items open, so its exit check comes first', () => {
   const step = nextStudyStep(ROADMAP, coreThrough('5'));
   assert.deepEqual([step.kind, step.item.id], ['check', 'v4-check-learning-phase-5']);
+});
+
+test('stage headers lead with the core count, and a check never disagrees with the counts beside it', t => {
+  t.after(installDom());
+  const progress = coreThrough('5c');
+  delete progress['v5-ex-p5c-handcalc'];
+  const root = createRoot(), update = renderRoadmap(root, {roadmap: ROADMAP, state: {progress}});
+  const header = id => all(all(root, node => node.dataset.phaseId === `learning-phase-${id}`)[0], node => node.className === 'learning-phase-count')[0].textContent;
+  const consistent = () => {
+    for (const node of all(root, item => item.className === 'learning-stage-core')) {
+      const counts = [...node.textContent.matchAll(/(\d+)\/(\d+)/g)];
+      assert.equal(node.textContent.startsWith('✓ '), counts.every(([, done, total]) => done === total), node.textContent);
+    }
+  };
+  // Stage 5: every core item done, E01 open, two legacy optional items open (python-venv completes through its partner).
+  assert.equal(header('5'), '핵심 9/9 · 필수 v4 0/1 · 기존 자료 10/12');
+  // Stage 5c: its core in-app exercise is the one open core item.
+  assert.match(header('5c'), /^핵심 15\/16 · 필수 v4 0\/2 · 기존 자료 \d+\/\d+ · 추가 자료 0\/\d+$/);
+  consistent();
+  for (const id of ['v4-e01', 'v4-e03', 'v4-e04', 'v5-ex-p5c-handcalc']) progress[id] = {completed: true};
+  update({progress});
+  assert.equal(header('5'), '✓ 핵심 9/9 · 필수 v4 1/1 · 기존 자료 10/12');
+  assert.match(header('5c'), /^✓ 핵심 16\/16 · 필수 v4 2\/2 · 기존 자료 \d+\/\d+ · 추가 자료 1\/\d+$/);
+  consistent();
 });
 
 test('the recommended line never suggests an optional item and stage 6 shows its A–E blocks and level labels', t => {

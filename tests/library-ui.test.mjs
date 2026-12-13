@@ -29,15 +29,16 @@ test('late older refresh cannot replace a newer folder and lecture snapshot',asy
 });
 
 
-// One stage with a legacy core and a legacy optional reading, and one v5-added core and recommended item.
+// One stage with a legacy core and a legacy optional reading, a v5-added core in-app exercise (no lecture, no URL)
+// and a v5-added recommended item.
 const roadmap = {phases: [{id: 'learning-phase-9', title: '9. 시험 단계', resources: [
   {id: 'core-a', title: '핵심 A', level: 'core', url: 'https://example.org/a'},
   {id: 'optional-b', title: '선택 B', level: 'optional', url: 'https://example.org/b'},
-  {id: 'v5-c', title: '추가 핵심 C', level: 'core', addedIn: 5},
+  {id: 'v5-c', title: '추가 핵심 실습 C', level: 'core', addedIn: 5},
   {id: 'v5-d', title: '추가 권장 D', level: 'recommended', addedIn: 5, url: 'https://example.org/d'},
 ]}]};
 
-/** The rendered folder row's text. Each call restores its own fake DOM. */
+/** The rendered folder row: its primary count, the whole line and the meter. Each call restores its own fake DOM. */
 function folderRow(progress) {
   const restore = installDom();
   try {
@@ -47,16 +48,19 @@ function folderRow(progress) {
     const ui = Object.create(LibraryUI.prototype);
     Object.assign(ui, {rows: [], folders: [{id: 'learning-phase-9', name: '9. 시험 단계', lectureIds: []}], collapsed: new Set(), learning: {roadmap, progress}});
     ui.render();
-    return all(byId('libraryList'), node => node.className === 'folder-learning-progress')[0].children[0].textContent;
+    const row = all(byId('libraryList'), node => node.className === 'folder-learning-progress')[0], meter = row.children[1];
+    return {primary: row.children[0].textContent, line: row.textContent, meter: [meter.value, meter.max]};
   } finally { restore(); }
 }
 
-test('a stage folder row counts legacy and v5-added resources apart and checks only when the core is done', () => {
-  assert.equal(folderRow({}), '기존 자료 0/2개 완료 · 0% · 추가 자료 0/2');
-  // Every core item done, the optional and recommended ones open: the stage is complete.
-  assert.equal(folderRow({'core-a': {completed: true}, 'v5-c': {completed: true}}), '✓ 기존 자료 1/2개 완료 · 50% · 추가 자료 1/2');
-  // All legacy items done but the added core exercise open: not complete.
-  assert.equal(folderRow({'core-a': {completed: true}, 'optional-b': {completed: true}}), '기존 자료 2/2개 완료 · 100% · 추가 자료 0/2');
+test('a stage folder row leads with the core count its check is derived from; legacy and added totals follow', () => {
+  assert.deepEqual(folderRow({}), {primary: '핵심 0/2', line: '핵심 0/2 · 기존 자료 0/2 · 추가 자료 0/2', meter: [0, 2]});
+  // Every core item done while the legacy optional and added recommended items stay open: complete, 2/2.
+  assert.deepEqual(folderRow({'core-a': {completed: true}, 'v5-c': {completed: true}}),
+    {primary: '✓ 핵심 2/2', line: '✓ 핵심 2/2 · 기존 자료 1/2 · 추가 자료 1/2', meter: [2, 2]});
+  // Every legacy item done but the added core exercise open: no check, and the core count says why.
+  assert.deepEqual(folderRow({'core-a': {completed: true}, 'optional-b': {completed: true}}),
+    {primary: '핵심 1/2', line: '핵심 1/2 · 기존 자료 2/2 · 추가 자료 0/2', meter: [1, 2]});
 });
 
 test('the folder row\'s fake DOM is gone once the row is read', () => {

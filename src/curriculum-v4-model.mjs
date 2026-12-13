@@ -1,4 +1,4 @@
-import {completionSummary, mainPhases, nextResource, phaseComplete, resourceCompleted} from './learning-model.mjs';
+import {completionSummary, isCore, mainPhases, nextResource, phaseComplete, resourceCompleted} from './learning-model.mjs';
 
 export const stageCheck = phase => ({id: `v4-check-${phase.id}`, title: `${phase.title} · 직접 수행 확인`});
 export const studyCards = roadmap => Object.values(roadmap.curriculumV4?.phases || {}).flat();
@@ -27,15 +27,18 @@ export function requiredStudy(roadmap, progress, phase) {
   return {done: required.filter(card => resourceCompleted(roadmap, progress, card)).length, total: required.length};
 }
 
-/** One stage's progress for the roadmap header and the 내 강의 folder row: legacy and v5 additions counted
- * apart; ✓ only when every core resource and required card of the stage is done. */
+/** One stage's progress for the roadmap header and the 내 강의 folder row. The primary text shows exactly the
+ * counts the ✓ is derived from (core resources and required cards); legacy and v5-added totals are secondary. */
 export function stageProgress(roadmap, progress, phase) {
+  const core = completionSummary(roadmap, progress, phase.resources.filter(isCore));
   const legacy = completionSummary(roadmap, progress, phase.resources.filter(item => !item.addedIn));
   const added = completionSummary(roadmap, progress, phase.resources.filter(item => item.addedIn));
   const required = requiredStudy(roadmap, progress, phase);
+  const complete = core.done === core.total && required.done === required.total;
   return {
-    legacy, added, required, complete: phaseComplete(roadmap, progress, phase) && required.done === required.total,
-    text: `기존 자료 ${legacy.done}/${legacy.total}개 완료 · ${legacy.percent}%${added.total ? ` · 추가 자료 ${added.done}/${added.total}` : ''}`,
+    core, legacy, added, required, complete,
+    primary: `${complete ? '✓ ' : ''}핵심 ${core.done}/${core.total}${required.total ? ` · 필수 v4 ${required.done}/${required.total}` : ''}`,
+    secondary: `기존 자료 ${legacy.done}/${legacy.total}${added.total ? ` · 추가 자료 ${added.done}/${added.total}` : ''}`,
   };
 }
 
