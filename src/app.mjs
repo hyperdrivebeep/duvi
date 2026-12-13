@@ -180,8 +180,10 @@ $('captionFile').onchange=async()=>{
   if(file.size>2*1024*1024){$('captionNoticeText').textContent='자막 파일은 2MB 이하로 넣어주세요.';return;}
   const version=generation,text=await file.text();if(version===generation)await prepareCaptions(text);$('captionFile').value='';
 };
-function seekTime(seconds){if(!lecture)return;positionState.allowWrite(lecture.number);lastTime=seconds;video.currentTime=seconds;update();}
-function seek(i){if(!lecture?.cues.length)return;positionState.allowWrite(lecture.number);i=Math.max(0,Math.min(i,lecture.cues.length-1));lastTime=lecture.cues[i].start+0.02;video.currentTime=lastTime;update();void translateAhead();}
+// Going back within the shown sentence (다시, 이전 on the first sentence, its own 대본 line, J, the timeline) restarts its
+// captions like the repeat loop: rows to the top and a manual-scroll hold released.
+function seekTime(seconds){if(!lecture)return;positionState.allowWrite(lecture.number);const restart=current>=0&&seconds<video.currentTime&&cueAt(lecture.cues,seconds)===current;lastTime=seconds;video.currentTime=seconds;if(restart)studyView.startSentence();update();}
+function seek(i){if(!lecture?.cues.length)return;positionState.allowWrite(lecture.number);i=Math.max(0,Math.min(i,lecture.cues.length-1));lastTime=lecture.cues[i].start+0.02;video.currentTime=lastTime;if(i===current)studyView.startSentence();update();void translateAhead();}
 function update(){
   if(!lecture)return;
   learningUI.tick(video.currentTime);

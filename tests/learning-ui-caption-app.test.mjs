@@ -386,6 +386,20 @@ test('repeat restarting the same sentence starts its captions over, which releas
   assert.deepEqual(a.followed,['start']);
 });
 
+test('going back within the shown sentence (다시, its 대본 line, 이전 on the first, J) starts its captions over; going forward does not',async t=>{
+  const a=await app(t,{lecture:{...ready(A,[{start:0,end:30,en:'Long'},{start:40,end:45,en:'Second'}]),duration:60}});
+  await until(()=>!a.$('playToggle').disabled);
+  a.media.paused=false;a.media.currentTime=25;a.media.dispatchEvent(new Event('timeupdate'));
+  const restarts=action=>{a.followed.length=0;action();return a.followed[0]==='start';};
+  assert.ok(restarts(()=>a.$('skipBack').click()));
+  assert.ok(restarts(()=>a.$('back').click()));
+  assert.ok(restarts(()=>a.$('transcript').children[0].onclick()));
+  assert.ok(restarts(()=>a.$('repeat').click()));
+  a.media.currentTime=10;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(restarts(()=>a.$('skipAhead').click()),false);
+  assert.equal(a.media.currentTime,20);
+});
+
 test('a zero-length current sentence is shown but not followed',async t=>{
   const a=await app(t,{lecture:ready(A,[{start:2,end:2,en:'Blip'},{start:10,end:15,en:'Second'}])});
   await until(()=>!a.$('playToggle').disabled);
