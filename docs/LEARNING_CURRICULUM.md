@@ -590,7 +590,7 @@
 | 영상 | 선택 · 새 | Underdetermination of scientific theories - Slobodan Perović | 미결정성 3분 입문: 판별 시험으로 풀리는 일시적 미결정성과 남는 미결정성. | [열기](https://www.youtube.com/watch?v=KB1ViP2_wuE) |
 | 읽기 | 선택 · 새 | Stanford Encyclopedia of Philosophy: Underdetermination of Scientific Theory | 증거에 의한 이론의 미결정성(스탠퍼드 철학 백과). 예측 동등 이론(로렌츠 대 상대성)과 I-ID를 연결. | [열기](https://plato.stanford.edu/entries/scientific-underdetermination/) |
 | 영상 | 선택 · 새 | Margaret Boden - Creativity & AI - Asking the Right Questions | Boden의 조합·탐색·변형 창의성. 판 뒤집기가 무엇인지 말로 정리한다. | [열기](https://www.youtube.com/watch?v=5dEXIOiAsaw) |
-| 읽기 | 선택 · 새 | Boden 1998 Creativity and artificial intelligence | Boden 1998 Creativity and artificial intelligence. 세 종류 정의와 평가의 어려움. | [열기](https://doi.org/10.1016/S0004-3702(98) |
+| 읽기 | 선택 · 새 | Boden 1998 Creativity and artificial intelligence | Boden 1998 Creativity and artificial intelligence. 세 종류 정의와 평가의 어려움. | [열기](https://doi.org/10.1016/S0004-3702(98)00055-1) |
 | 영상 | 선택 · 새 | Demis Hassabis: creativity and AI – The Rothschild Foundation Lecture | 하사비스의 창의성 강연(보간·외삽·발명). 독서모임 주제와 연결. | [열기](https://www.youtube.com/watch?v=d-bvsJWmqlc) |
 | 영상 | 선택 · 새 | Terence Tao on the cosmic distance ladder | 테렌스 타오: 우주 거리 사다리. 과학이 측정으로 발견해 온 방식. | [열기](https://www.youtube.com/watch?v=YdOXS_9_P4U) |
 
