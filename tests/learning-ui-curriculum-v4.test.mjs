@@ -29,6 +29,16 @@ test('the parallel big-picture stage never becomes the next task and has its own
   assert.equal(all(root, node => node.dataset.phaseId).find(node => node.open)?.dataset.phaseId, 'learning-phase-1');
 });
 
+test('stage 0, new in v5, is labelled a new stage; the other stages keep the earlier guidance label', t => {
+  t.after(installDom());
+  const root = createRoot();
+  renderRoadmap(root, {roadmap: ROADMAP, state: {progress: {}}});
+  const title = id => byTag(all(root, node => node.dataset.phaseId === `learning-phase-${id}`)[0], 'summary')[0].children[0].textContent;
+  assert.match(title('0'), /\(새 단계\) · 추정 /);
+  assert.doesNotMatch(title('0'), /기존 안내/);
+  for (const id of ['1', '5', '8']) assert.match(title(id), /\(기존 안내\) · 추정 /, id);
+});
+
 test('only core resources gate the next task and stage completion; recommended ones get a non-blocking line', t => {
   t.after(installDom());
   const root = createRoot(), progress = {};

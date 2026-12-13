@@ -62,7 +62,7 @@ export function renderRoadmap(root,{roadmap,state,onOpen,onOpenConcept,onProgres
   for(const phase of roadmap.phases||[]){
     const section=el('details','learning-phase');section.open=phase===firstMain;section.dataset.phaseId=phase.id;
     const hours=roadmap.curriculumV4?.hours[phase.id];
-    const heading=el('summary'),title=el('span','',`${phase.title} · ${describe(phase.weeks)}${hours ? ` (기존 안내) · 추정 ${hours.join('–')}시간` : ''}`),count=el('span','learning-phase-count');heading.append(title,count);section.append(heading);
+    const heading=el('summary'),title=el('span','',`${phase.title} · ${describe(phase.weeks)}${hours ? ` (${phase.addedIn ? '새 단계' : '기존 안내'}) · 추정 ${hours.join('–')}시간` : ''}`),count=el('span','learning-phase-count');heading.append(title,count);section.append(heading);
     const meter=progressMeter(stageProgress(roadmap,state.progress,phase).core,`${phase.title} 핵심 자료 진행률`);section.append(meter);
     updates.push(current=>{const stage=stageProgress(roadmap,current.progress,phase);count.replaceChildren(el('span','learning-stage-core',stage.primary),` · ${stage.secondary}`);meter.value=stage.core.done;});
     section.append(el('p','learning-goal',phase.goal));
