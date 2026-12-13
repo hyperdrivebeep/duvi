@@ -5,6 +5,8 @@
 import {ChatPanel} from '../../src/learning-chat.mjs';
 import {LearningSyncUI} from '../../src/learning-sync-ui.mjs';
 import {PlaybackTimeline} from '../../src/learning-timeline.mjs';
+import {renderRoadmap,focusRoadmapItem} from '../../src/learning-map-view.mjs';
+import {ROADMAP} from '../../src/learning-roadmap.mjs';
 const results=[],root=document.querySelector('#fixture');
 const eq=(a,b)=>{if(a!==b)throw Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -127,6 +129,14 @@ await check('Resume position warnings remain visible from sync preview through c
   eq([...root.querySelectorAll('.learning-backup-preview li')].some(line=>line.textContent===warning),true);
   root.querySelector('.learning-confirm input').click();root.querySelector('.learning-backup-preview .primary').click();await tick();
   eq(root.querySelector('.learning-sync > .notice').textContent.includes(warning),true);eq(merged,positions);
+});
+await check('An in-app exercise in a long, closed stage gets focus on its own row in view, not on the stage header',async()=>{
+  renderRoadmap(root,{roadmap:ROADMAP,state:{progress:{}}});scrollTo(0,0);
+  const stage=root.querySelector('[data-phase-id="learning-phase-5c"]');eq(stage.open,false);
+  focusRoadmapItem(root,'v5-ex-p5c-handcalc');
+  eq(stage.open,true);eq(document.activeElement===stage.querySelector('summary'),false);
+  eq(document.activeElement.dataset.resourceId,'v5-ex-p5c-handcalc');eq(document.activeElement.closest('[data-phase-id]'),stage);
+  const box=document.activeElement.getBoundingClientRect();eq(box.top>=0&&box.bottom<=innerHeight,true);
 });
 document.querySelector('#results').textContent=JSON.stringify(results,null,2);
 document.documentElement.dataset.result=results.every(row=>row.passed)?'pass':'fail';

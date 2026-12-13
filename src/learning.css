@@ -62,7 +62,7 @@
 .learning-field>span{display:block;margin-bottom:var(--space-2)}
 .learning-field textarea{width:100%;min-height:var(--learning-entry-height);resize:vertical;border:1px solid var(--line);border-radius:var(--learning-radius);padding:var(--space-3);font:inherit;font-weight:400;color:inherit;background:#fff;line-height:1.6}
 .learning-field textarea[rows='1']{min-height:44px}
-.learning-field textarea:focus-visible,.learning-tabs button:focus-visible,.learning-stage-content:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.learning-field textarea:focus-visible,.learning-tabs button:focus-visible,.learning-stage-content:focus-visible,.learning-resource:focus{outline:3px solid var(--focus);outline-offset:2px}
 .learning-field select{font-weight:400}
 .learning-progress-field{margin:var(--space-2) 0 0;max-width:320px}
 .learning-progress-field>span{font-size:var(--text-small);font-weight:400;color:var(--muted)}

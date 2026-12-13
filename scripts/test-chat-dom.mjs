@@ -13,8 +13,10 @@ const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   const html=url.pathname==='/tests/browser/chat-review.html';
   const css=/^\/src\/(?:library|study-view)\.css$/.test(url.pathname);
-  if(!html&&!css&&!/^\/src\/[a-z-]+\.mjs$/.test(url.pathname)){res.writeHead(404).end();return;}
-  try{res.setHeader('Content-Type',html?'text/html; charset=utf-8':css?'text/css; charset=utf-8':'text/javascript; charset=utf-8');res.end(await readFile(path.join(root,url.pathname)));}
+  // The roadmap modules import their curriculum data as JSON modules.
+  const json=/^\/src\/[a-z0-9-]+\.json$/.test(url.pathname);
+  if(!html&&!css&&!json&&!/^\/src\/[a-z0-9-]+\.mjs$/.test(url.pathname)){res.writeHead(404).end();return;}
+  try{res.setHeader('Content-Type',html?'text/html; charset=utf-8':css?'text/css; charset=utf-8':json?'application/json; charset=utf-8':'text/javascript; charset=utf-8');res.end(await readFile(path.join(root,url.pathname)));}
   catch{res.writeHead(404).end();}
 });
 const profile=await mkdtemp(path.join(tmpdir(),'duvi-dom-test-'));

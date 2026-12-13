@@ -11,6 +11,13 @@ function requiredProgressText(roadmap,progress){
   const {done,total}=requiredStudy(roadmap,progress);
   return total ? ` · 필수 v4 ${done}/${total}` : '';
 }
+/** Opens the stage holding a resource row or v4 card and focuses that item, so a long stage shows it at once. */
+export function focusRoadmapItem(root,id){
+  const row=[...root.querySelectorAll('[data-resource-id]')].find(node=>node.dataset.resourceId===id);
+  if(!row)return focusV4Card(root,id);
+  row.closest('[data-phase-id]').open=true;
+  row.focus({preventScroll:true});row.scrollIntoView({block:'center'});
+}
 /** "기존 자료 x/227" stays the headline; v5 additions are counted on their own. */
 export function progressText(roadmap,progress){
   const summary=completionSummary(roadmap,progress),added=completionSummary(roadmap,progress,addedResources(roadmap));
@@ -64,7 +71,7 @@ export function renderRoadmap(root,{roadmap,state,onOpen,onOpenConcept,onProgres
     let list=el('ol','learning-resources'),block;
     for(const [index,resource] of (phase.resources||[]).entries()){
       if(resource.block!==block){block=resource.block;if(list.children.length)section.append(list);section.append(el('h4','learning-block',block));list=el('ol','learning-resources');list.start=index+1;}
-      const row=el('li','learning-resource'),body=el('div','learning-resource-body');body.append(el('h4','',resource.title));const note=resourceNote(roadmap,resource);if(note)body.append(note);if(resource.description)body.append(el('p','muted',resource.description));
+      const row=el('li','learning-resource'),body=el('div','learning-resource-body');row.dataset.resourceId=resource.id;row.tabIndex=-1;body.append(el('h4','',resource.title));const note=resourceNote(roadmap,resource);if(note)body.append(note);if(resource.description)body.append(el('p','muted',resource.description));
       if(resource.concepts?.length)body.append(el('p','muted learning-concepts',`신규 해설 영상 · 채우는 개념: ${resource.concepts.join(' · ')}`));
       if(resource.start!==undefined||resource.end!==undefined)body.append(el('p','muted',`선택 구간: ${resource.start??0}–${resource.end??'끝'}초`));
       const actions=el('div','learning-resource-actions');if(resource.unavailable)actions.append(el('p','muted',resource.unavailable));else{if(resource.lectureId)actions.append(button('강의 열기',()=>onOpen(resource)));actions.append(resource.url?link('원문 자료 ↗',resource.url):el('span','muted','앱 안 과제 · 직접 해 본 뒤 완료로 표시'));}

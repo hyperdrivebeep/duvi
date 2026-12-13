@@ -1,8 +1,7 @@
 import {el,button,busy} from './learning-dom.mjs';
 import {RECORD_FIELDS,orderedResources,apiErrorMessage,lectureResource,curriculumPlace,completionSource,resourceProgressId,progressStatus,questionAutoPause} from './learning-model.mjs';
 import {LearningEditor} from './learning-editor.mjs';
-import {renderRoadmap,resourceAction,progressText} from './learning-map-view.mjs';
-import {focusV4Card} from './curriculum-v4-view.mjs';
+import {renderRoadmap,resourceAction,progressText,focusRoadmapItem} from './learning-map-view.mjs';
 import {nextStudyStep} from './curriculum-v4-model.mjs';
 import {renderRecords} from './learning-records-view.mjs';
 import {LearningBackupUI} from './learning-backup-ui.mjs';
@@ -95,9 +94,12 @@ export class LearningUI{
   }
   async openPhase(id){await this.open('roadmap');const section=[...this.content.querySelectorAll('[data-phase-id]')].find(node=>node.dataset.phaseId===id);if(section){section.open=true;section.querySelector('summary').focus();section.scrollIntoView({block:'start'});}}
   async init(){try{await this.refresh();}catch(error){this.completionNotice.textContent=error.message;}}
-  async open(view='roadmap',cardId){
-    this.opener=document.activeElement;this.openerLabel=this.opener?.textContent;this.openerRootId=this.opener?.parentElement?.closest('[id]')?.id;this.modal(this.dialog);this.view=view;this.content.replaceChildren(el('p','muted','학습 기록을 불러오는 중…'));this.notice.textContent='';
-    try{await this.refresh();this.select(view);if(view==='roadmap'&&cardId)focusV4Card(this.content,cardId);}catch(error){this.notice.textContent=error.message;this.content.replaceChildren(button('다시 불러오기',()=>this.open(view,cardId)));}
+  /** `itemId` (a roadmap resource, v4 card or stage check) is focused in its stage. Moving within the open dialog keeps the
+   * control that first opened it as the place focus returns to. */
+  async open(view='roadmap',itemId){
+    if(!this.dialog.open){this.opener=document.activeElement;this.openerLabel=this.opener?.textContent;this.openerRootId=this.opener?.parentElement?.closest('[id]')?.id;}
+    this.modal(this.dialog);this.view=view;this.content.replaceChildren(el('p','muted','학습 기록을 불러오는 중…'));this.notice.textContent='';
+    try{await this.refresh();this.select(view);if(view==='roadmap'&&itemId)focusRoadmapItem(this.content,itemId);}catch(error){this.notice.textContent=error.message;this.content.replaceChildren(button('다시 불러오기',()=>this.open(view,itemId)));}
   }
   select(view){if(!this.loaded)return;this.view=view;this.notice.textContent='';this.updateRoadmap=null;for(const tab of this.nav.children)tab.setAttribute('aria-pressed',String(tab.dataset.learningView===view));this.content.replaceChildren();
     if(view==='roadmap')this.updateRoadmap=renderRoadmap(this.content,{roadmap:this.roadmap,state:this.state,onOpen:resource=>this.openResource(resource),onOpenConcept:this.onOpenConcept&&((id)=>{this.dialog.close();this.onOpenConcept(id);}),onProgress:(id,status)=>this.changeProgress(id,status),onPrepare:event=>this.prepare(event),onComplete:resource=>this.complete(resource)});
@@ -122,8 +124,8 @@ export class LearningUI{
   edit(record,history=false){this.recordOpener=document.activeElement;if(this.dialog.open)this.dialog.close();this.modal(this.recordDialog);this.editor.open(record);if(history){this.editor.history.open=true;this.editor.history.querySelector('summary').focus();}}
   async jump(record){try{const result=await this.onJump(record.anchor);if(result.status==='matched'){if(this.dialog.open)this.dialog.close();this.openPanel('chat');}else this.notice.textContent=result.message;}catch(error){this.notice.textContent=error.message;}}
   async openResource(resource){
-    // Readings and in-app tasks are not lectures: show them in their roadmap stage.
-    if(!resource.lectureId&&!resource.videoId){const phase=this.roadmap?.phases.find(stage=>stage.resources.some(item=>item.id===resource.id));if(phase){await this.openPhase(phase.id);return;}}
+    // Readings and in-app tasks are not lectures: show their own row in the roadmap stage.
+    if(!resource.lectureId&&!resource.videoId&&this.roadmap?.phases.some(stage=>stage.resources.some(item=>item.id===resource.id))){await this.open('roadmap',resource.id);return;}
     this.resourceError='';this.notice.textContent='강의를 여는 중…';try{await this.onOpen(resource);this.closeLibrary();this.dialog.close();this.notice.textContent='';}catch(error){this.resourceError=error.message;this.notice.textContent=error.message;}this.sync();
   }
   async prepare(event){const target=event?.currentTarget;const action=async()=>{this.notice.textContent='강의 순서와 폴더를 준비하는 중…';try{const result=await this.api('/api/learning/prepare',{});await this.onPrepare();this.notice.textContent='강의 폴더를 준비했습니다. 각 강의에서 자막 상태를 확인하세요.'+(result.failed?.length?` 준비하지 못한 항목 ${result.failed.length}개`: '');}catch(error){this.notice.textContent=error.message;}};if(target)await busy(target,action);else await action();}
