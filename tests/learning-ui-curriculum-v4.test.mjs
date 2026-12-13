@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROADMAP} from '../src/learning-roadmap.mjs';
 import {studyCards, stageCheck, missingPrerequisites, requiredPhaseCards, nextStudyStep, stageProgress} from '../src/curriculum-v4-model.mjs';
-import {checkCompatibility, validateCurriculum, PHASE0_WATCHING} from '../scripts/validate-curriculum-v5.mjs';
+import {checkCompatibility, validateCurriculum, checkSpecLinks, PHASE0_WATCHING} from '../scripts/validate-curriculum-v5.mjs';
+import {parseCurriculumV5} from '../scripts/import-curriculum-v5.mjs';
 import {resourceProgressId, resourceCompleted, nextResource} from '../src/learning-model.mjs';
 import {renderRoadmap} from '../src/learning-map-view.mjs';
 import {all, byTag, createRoot, installDom, settle} from './fake-dom.mjs';
@@ -24,8 +25,38 @@ test('the parallel big-picture stage never becomes the next task and has its own
   assert.match(hero().textContent, new RegExp(`큰 그림: 다음 영상 · ${resource('v5-3b1b-llm-brief').title}`));
   update({progress: PHASE0_WATCHING});
   assert.equal(byTag(hero(), 'h3')[0].textContent, resource('mit-1').title);
-  assert.match(hero().textContent, /큰 그림: 다음 영상 · But what is a neural network\?/);
+  assert.match(hero().textContent, new RegExp(`큰 그림: 다음 영상 · ${resource('v5-3b1b-llm-brief').title}`));
   assert.equal(all(root, node => node.dataset.phaseId).find(node => node.open)?.dataset.phaseId, 'learning-phase-1');
+});
+
+test('stage 0 is guided by one 큰 그림 line: the first uncompleted item in section-4 order, and no 권장 line of its own', t => {
+  t.after(installDom());
+  const stage0 = phase('0').resources, progress = {};
+  // The first four done, a later video started, recommended items further down (Nonsquare matrices, item 16).
+  for (const item of stage0.slice(0, 4)) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
+  progress[resourceProgressId(ROADMAP, stage0[9])] = {status: 'watching'};
+  assert.equal(stage0[15].level, 'recommended');
+  const root = createRoot(), update = renderRoadmap(root, {roadmap: ROADMAP, state: {progress}});
+  const line = () => all(root, node => node.className === 'learning-parallel-next')[0].textContent;
+  assert.equal(line(), `큰 그림: 다음 영상 · ${stage0[4].title}`);
+  const section = id => all(root, node => node.dataset.phaseId === `learning-phase-${id}`)[0];
+  assert.equal(all(section('0'), node => node.className === 'learning-recommended-next').length, 0);
+  assert.equal(all(section('2'), node => node.className === 'learning-recommended-next').length, 1);
+  // Completing the first open item moves the line to the next one in order, whatever its level.
+  progress[resourceProgressId(ROADMAP, stage0[4])] = {completed: true};
+  for (const item of stage0.slice(5, 15)) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
+  update({progress});
+  assert.equal(line(), `큰 그림: 다음 영상 · ${stage0[15].title}`);
+});
+
+test('stage 0, new in v5, is labelled a new stage; the other stages keep the earlier guidance label', t => {
+  t.after(installDom());
+  const root = createRoot();
+  renderRoadmap(root, {roadmap: ROADMAP, state: {progress: {}}});
+  const title = id => byTag(all(root, node => node.dataset.phaseId === `learning-phase-${id}`)[0], 'summary')[0].children[0].textContent;
+  assert.match(title('0'), /\(새 단계\) · 추정 /);
+  assert.doesNotMatch(title('0'), /기존 안내/);
+  for (const id of ['1', '5', '8']) assert.match(title(id), /\(기존 안내\) · 추정 /, id);
 });
 
 test('only core resources gate the next task and stage completion; recommended ones get a non-blocking line', t => {
@@ -182,6 +213,33 @@ test('completing either side of an either-or pair completes the pair, and only t
   assert.equal(completeButton(root, 'pytorch-autograd').textContent, '✓ 짝 자료로 완료');
   assert.equal(completeButton(root, 'pytorch-autograd').disabled, true);
   assert.equal(completeButton(root, 'video-DbeIqrwb_dE').textContent, '완료로 표시');
+});
+
+// A section-4 shaped fixture: a DOI with parentheses (as v5-boden-1998) and a video with a segment.
+const DOI = 'https://doi.org/10.1016/S0004-3702(98)00055-1';
+const sectionFour = (doiLink = `[열기](${DOI})`) => [
+  '## 4. 단계별 자료', '### 9. 시험 단계 (`learning-phase-9`, 1주) — 2개',
+  '| 순서 | ID | 변경 | 종류 | 성격 | 등급 | 제목 | 비고 |', '|---|---|---|---|---|---|---|---|',
+  `| 1 | \`v5-doi\` | 새 자료 | 읽기 | 논문 | 선택 | DOI 논문 | ${doiLink} — 괄호가 든 DOI. |`,
+  '| 2 | `v5-clip` | 새 자료 | 영상 | 직관 | 권장 | 구간 영상 | [열기](https://www.youtube.com/watch?v=abcdefghijk) · 구간 1:00–2:00 — 한 구간만. |',
+  '## 5. 다음', '## 부록', '| `v5-clip` | video | 200 | abcdefghijk · 구간 영상 · 채널 |',
+].join('\n');
+const linkedRoadmap = (url, videoId = 'abcdefghijk') => ({phases: [{id: 'learning-phase-9', resources: [
+  {id: 'v5-doi', addedIn: 5, kind: 'reading', url},
+  {id: 'v5-clip', addedIn: 5, kind: 'video', lectureId: `yt_${videoId}`, url: `https://www.youtube.com/watch?v=${videoId}`},
+]}]});
+
+test('the importer keeps a parenthesised URL whole and rejects a link it cannot read', () => {
+  const {resources} = parseCurriculumV5(sectionFour());
+  assert.equal(resources['v5-doi'].url, DOI);
+  assert.deepEqual([resources['v5-clip'].youtubeId, resources['v5-clip'].segment], ['abcdefghijk', '1:00–2:00']);
+  assert.throws(() => parseCurriculumV5(sectionFour('[열기](https://doi.org/10.1016/S0004-3702(98)')), /Malformed link at v5-doi/);
+});
+
+test('validation compares every new reading URL and video id with its section-4 link', () => {
+  assert.equal(checkSpecLinks(sectionFour(), linkedRoadmap(DOI)), 2);
+  assert.throws(() => checkSpecLinks(sectionFour(), linkedRoadmap('https://doi.org/10.1016/S0004-3702(98')), /v5-doi/);
+  assert.throws(() => checkSpecLinks(sectionFour(), linkedRoadmap(DOI, 'zyxwvutsrqp')), /v5-clip/);
 });
 
 test('v4 exercises have unique IDs and reachable, classified prerequisites', () => {

@@ -300,6 +300,7 @@ const catalog = new Map([...legacyResources, ...addedResources].map(resource => 
 const stageNotes = {
   'learning-phase-0': {
     parallel: true,
+    addedIn: 5,
     goal: '1단계 Python과 나란히, 주 10–12시간 안의 1.5–2시간으로 LLM·신경망·미적분·선형대수·Transformer·확률·정보의 전체 그림을 위에서 아래로 먼저 본다. 첫 행동은 여전히 MIT 1강이고, 이 단계는 "큰 그림: 다음 영상" 줄로 따로 안내한다.',
     exercise: '영상마다 보기 전 한 줄 예상, 본 뒤 내 말로 3줄 요약과 남은 질문 1개를 Duvi 질문으로 남긴다.',
     check: '벡터·행렬=변환, 도함수·연쇄법칙, 베이즈 갱신, 경사하강·역전파, 어텐션, 교차 엔트로피를 그림으로 설명한다. 손계산은 각 단계의 손계산 과제에서 한다. 시청은 숙달이 아니다.',

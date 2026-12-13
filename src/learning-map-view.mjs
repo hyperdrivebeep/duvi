@@ -1,10 +1,10 @@
-import {PROGRESS,FIRST_TWO_WEEKS,progressStatus,completionSummary,resourceCompleted,resourceProgressId,completionSource,legacyResources,addedResources,mainPhases,parallelNext,recommendedNext} from './learning-model.mjs';
+import {PROGRESS,FIRST_TWO_WEEKS,progressStatus,completionSummary,resourceCompleted,resourceProgressId,completionSource,legacyResources,addedResources,mainPhases,parallelNext,recommendedNext,inAppTask} from './learning-model.mjs';
 import {el,button,link,field,describe} from './learning-dom.mjs';
 import {focusV4Card,renderV4Phase} from './curriculum-v4-view.mjs';
 import {nextStudyStep,requiredStudy,stageProgress} from './curriculum-v4-model.mjs';
 /** A lecture opens in Duvi, a reading opens its link, and an in-app task (no lecture, no URL) opens its stage. */
 export function resourceAction(resource,label,onOpen,className=''){return resource.unavailable?el('span','muted',resource.unavailable):resource.lectureId||!resource.url?button(label,()=>onOpen(resource),className):link(label,resource.url);}
-const actionLabel=resource=>resource.lectureId?'이 강의 이어서 공부하기':resource.url?'읽기·실습 자료 열기 ↗':'앱 안 과제 · 이 단계에서 보기';
+const actionLabel=resource=>inAppTask(resource)?'앱 안 과제 · 이 단계에서 보기':resource.lectureId?'이 강의 이어서 공부하기':'읽기·실습 자료 열기 ↗';
 /** The roadmap row of an either-or item completed through its partner can only be cancelled on the partner. */
 const partnerOnly=(roadmap,progress,resource)=>{const source=completionSource(roadmap,progress,resource);return !!source&&source!==resource;};
 function requiredProgressText(roadmap,progress){
@@ -62,12 +62,15 @@ export function renderRoadmap(root,{roadmap,state,onOpen,onOpenConcept,onProgres
   for(const phase of roadmap.phases||[]){
     const section=el('details','learning-phase');section.open=phase===firstMain;section.dataset.phaseId=phase.id;
     const hours=roadmap.curriculumV4?.hours[phase.id];
-    const heading=el('summary'),title=el('span','',`${phase.title} · ${describe(phase.weeks)}${hours ? ` (기존 안내) · 추정 ${hours.join('–')}시간` : ''}`),count=el('span','learning-phase-count');heading.append(title,count);section.append(heading);
+    const heading=el('summary'),title=el('span','',`${phase.title} · ${describe(phase.weeks)}${hours ? ` (${phase.addedIn ? '새 단계' : '기존 안내'}) · 추정 ${hours.join('–')}시간` : ''}`),count=el('span','learning-phase-count');heading.append(title,count);section.append(heading);
     const meter=progressMeter(stageProgress(roadmap,state.progress,phase).core,`${phase.title} 핵심 자료 진행률`);section.append(meter);
     updates.push(current=>{const stage=stageProgress(roadmap,current.progress,phase);count.replaceChildren(el('span','learning-stage-core',stage.primary),` · ${stage.secondary}`);meter.value=stage.core.done;});
     section.append(el('p','learning-goal',phase.goal));
-    const recommended=el('p','learning-recommended-next');section.append(recommended);
-    updates.push(current=>{const item=recommendedNext(roadmap,current.progress,phase);recommended.replaceChildren();recommended.hidden=!item;if(item)recommended.append(el('span','muted','권장: 다음 자료 · '),resourceAction(item,item.title,onOpen));});
+    // A parallel stage is guided by the hero's "큰 그림: 다음 영상" line alone, so it gets no second next line.
+    if(!phase.parallel){
+      const recommended=el('p','learning-recommended-next');section.append(recommended);
+      updates.push(current=>{const item=recommendedNext(roadmap,current.progress,phase);recommended.replaceChildren();recommended.hidden=!item;if(item)recommended.append(el('span','muted','권장: 다음 자료 · '),resourceAction(item,item.title,onOpen));});
+    }
     let list=el('ol','learning-resources'),block;
     for(const [index,resource] of (phase.resources||[]).entries()){
       if(resource.block!==block){block=resource.block;if(list.children.length)section.append(list);section.append(el('h4','learning-block',block));list=el('ol','learning-resources');list.start=index+1;}
