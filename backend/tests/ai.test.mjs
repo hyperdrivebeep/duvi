@@ -89,6 +89,7 @@ test('SSE handles split UTF-8/CRLF; only completed responses are accepted',async
 });
 test('Translation validation rejects missing, duplicated and foreign cue IDs',()=>{
   assert.deepEqual(parseTranslation('{"translations":[{"id":2,"ko":"문장"}]}',[2]),{2:'문장'});
+  assert.deepEqual(parseTranslation(String.raw`{"translations":[{"id":2,"ko":"\(2\times5\)는 10"}]}`,[2]),{2:String.raw`\(2\times5\)는 10`});
   assert.throws(()=>parseTranslation('{"translations":[]}',[1]));assert.throws(()=>parseTranslation('{"translations":[{"id":1,"ko":"a"},{"id":1,"ko":"b"}]}',[1,2]));assert.throws(()=>parseTranslation('{"translations":[{"id":9,"ko":"a"}]}',[1]));assert.throws(()=>parseTranslation('not json',[1]));
   const batch=makeBatch(lecture,[5,6]);assert.equal(batch.contextBefore.length,3);assert.equal(batch.contextAfter.length,3);assert.deepEqual(batch.target.map(x=>x.id),[5,6]);
 });

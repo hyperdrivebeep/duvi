@@ -64,6 +64,9 @@ test('model output is validated: malformed items and option answers outside the 
   const {items,dropped}=parseQuiz('```json\n'+JSON.stringify({items:[good,{...good,answer:'c'},{...good,type:'execute'},{...good,extra:1}]})+'\n```');
   assert.deepEqual(items,[good]);assert.equal(dropped,3);
   assert.throws(()=>parseQuiz('not json'),{code:'invalid_quiz'});assert.throws(()=>parseQuiz('{"items":[]}'),{code:'invalid_quiz'});
+  // Unescaped LaTeX in a prompt stays literal; a real \n in code stays a newline.
+  const latex=parseQuiz(String.raw`{"items":[{"type":"predict","prompt":"\(x^2\)는?","code":"print(1)\nprint(2)","answer":"1","source":{"kind":"transcript","ref":"00:01"},"quote":"","concepts":[]}]}`).items[0];
+  assert.equal(latex.prompt,String.raw`\(x^2\)는?`);assert.equal(latex.code,'print(1)\nprint(2)');
 });
 
 test('mock generation goes through preview and the Responses path; only verbatim quotes and real runs become verified',async t=>{

@@ -3,6 +3,7 @@ import path from 'node:path';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {atomicJSON} from './vault.mjs';
 import {AppError} from './chatgpt-auth.mjs';
+import {parseModelJSON} from './model-json.mjs';
 import {consumeResponse,streamResponse} from './chatgpt-translate.mjs';
 import {chatError} from './learning-chat.mjs';
 import {SOURCE_LIMITS} from './learning-sources.mjs';
@@ -91,7 +92,7 @@ export async function verifyItem(item,{rows,segment,excerpts,sources}){
 }
 /** Model output → validated items. Malformed items are dropped and counted, never repaired into a verified state. */
 export function parseQuiz(text){
-  let value;try{value=JSON.parse(text.trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));}
+  let value;try{value=parseModelJSON(text);}
   catch{throw new AppError('AI 응답이 확인 문제 형식과 맞지 않습니다. 다시 시도하세요.','invalid_quiz',502);}
   const rows=Array.isArray(value?.items)?value.items.slice(0,QUIZ_LIMITS.items):[],items=[];
   for(const row of rows){

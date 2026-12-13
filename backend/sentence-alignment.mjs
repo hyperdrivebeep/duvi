@@ -1,4 +1,5 @@
 import {AppError} from './chatgpt-auth.mjs';
+import {parseModelJSON} from './model-json.mjs';
 
 export const ALIGNMENT_VERSION='bilingual-sentences-v1';
 export const SENTENCE_INSTRUCTIONS=`You prepare synchronized English/Korean lecture subtitles.
@@ -10,6 +11,8 @@ each span into natural Korean. Never finish a span inside a grammatical phrase
 Prefer one sentence per span. Keep a long sentence intact if splitting it would
 leave a dangling phrase. Preserve technical meaning, code, names and numbers.
 Do not summarize or include meaning from a different span in its translation.
+ko is plain subtitle text: write formulas as readable plain text such as x^2+3x+5
+or b_1(x)=x, never LaTeX, \\( \\) delimiters or other backslash commands.
 Return only {"sentences":[{"endWord":123,"ko":"한국어 문장.","punctuation":"."}]}.
 Each span begins immediately after the previous endWord; the first begins at the
 first input word. Include each word exactly once and in order. endWord is the
@@ -33,7 +36,7 @@ export function timedWords(cues){
 }
 
 export function parseSentenceBatch(text,words,offset,isLast){
-  let value;try{value=JSON.parse(text.trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));}catch{throw new AppError('문장 구분 응답을 읽지 못했습니다. 다시 시도하세요.','invalid_sentence_alignment',502);}
+  let value;try{value=parseModelJSON(text,{subtitleText:true});}catch{throw new AppError('문장 구분 응답을 읽지 못했습니다. 다시 시도하세요.','invalid_sentence_alignment',502);}
   const invalid=()=>new AppError('문장 구분에 누락 또는 잘못된 번호가 있어 저장하지 않았습니다.','invalid_sentence_alignment',502);
   if(!Array.isArray(value.sentences)||!value.sentences.length)throw invalid();
   let from=offset;
