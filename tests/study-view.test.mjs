@@ -47,25 +47,35 @@ test('scrolling a caption row by hand holds both rows for the rest of the senten
   view.startSentence();assert.deepEqual(tops(),[0,0]);
   view.followCaptions(0.6);assert.deepEqual(tops(),[57,33]);
   rows[1].listeners.keydown[0]({key:'PageDown'});view.followCaptions(0.2);assert.deepEqual(tops(),[57,33]);
-  view.startSentence();rows[0].listeners.pointerdown[0]();view.followCaptions(0.6);assert.deepEqual(tops(),[0,0]);
+  rows[0].clientWidth=760;view.startSentence();rows[0].listeners.pointerdown[0]({offsetX:765});view.followCaptions(0.6);assert.deepEqual(tops(),[0,0]);
 });
-test('touch, ArrowDown, Home, End and Space on a caption row hold it for the sentence like the wheel does',t=>{
+test('a plain click or tap on a row, or a wheel or Space over a row that fits, keeps following; a wheel over an overflowing row holds',t=>{
+  const {view,rows}=studyFixture(t,[57,66]);
+  Object.assign(rows[0],{clientHeight:57,clientWidth:760,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  Object.assign(rows[1],{clientHeight:66,clientWidth:760,scrollTop:0,lastElementChild:{lineHeight:'33px',offsetHeight:66}});
+  const tops=()=>rows.map(row=>row.scrollTop);
+  rows[0].listeners.pointerdown[0]({offsetX:300});rows[1].listeners.pointerdown[0]({offsetX:300});
+  rows[1].listeners.wheel[0]();rows[1].listeners.keydown[0]({key:' '});
+  view.followCaptions(0.6);assert.deepEqual(tops(),[57,0]);
+  rows[0].listeners.wheel[0]();view.followCaptions(0.2);assert.deepEqual(tops(),[57,0]);
+});
+test('a touch drag, ArrowDown, Home, End and Space on an overflowing caption row hold it for the sentence like the wheel does',t=>{
   const {view,rows}=studyFixture(t,[57,66]);
   Object.assign(rows[0],{clientHeight:57,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
   Object.assign(rows[1],{clientHeight:66,scrollTop:0,lastElementChild:{lineHeight:'33px',offsetHeight:99}});
   const tops=()=>rows.map(row=>row.scrollTop);
-  const holds=[()=>rows[0].listeners.touchstart[0](),...['ArrowDown','Home','End',' '].map(key=>()=>rows[1].listeners.keydown[0]({key}))];
+  const holds=[()=>rows[0].listeners.touchmove[0](),...['ArrowDown','Home','End',' '].map(key=>()=>rows[1].listeners.keydown[0]({key}))];
   for(const hold of holds){view.startSentence();hold();view.followCaptions(0.6);assert.deepEqual(tops(),[0,0]);}
   view.startSentence();view.followCaptions(0.6);assert.deepEqual(tops(),[57,33]);
 });
 test('a partly shown line does not count as visible and rounded heights still count whole lines, so the last line is reached',t=>{
-  const {view,rows}=studyFixture(t,[71.25,85]);
-  // 2.5 of 4 lines visible: the sentence end scrolls to the row's real bottom instead of stopping one line short.
-  Object.assign(rows[0],{clientHeight:71.25,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
-  // A three-line row rounded down to 85px still shows three lines, and 113.6px of text is four lines.
-  Object.assign(rows[1],{clientHeight:85,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:113.6}});
+  const {view,rows}=studyFixture(t,[72,85]);
+  // 72px shows 2.5 of 4 lines: the sentence end scrolls to the row's real bottom instead of stopping one line short.
+  Object.assign(rows[0],{clientHeight:72,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:114}});
+  // A three-line row rounded down to 85px still shows three lines, and 113px of text (subpixel rounding) is four lines.
+  Object.assign(rows[1],{clientHeight:85,scrollTop:0,lastElementChild:{lineHeight:'28.5px',offsetHeight:113}});
   view.followCaptions(0.3);assert.deepEqual(rows.map(row=>row.scrollTop),[28.5,0]);
-  view.followCaptions(0.99);assert.deepEqual(rows.map(row=>row.scrollTop),[42.75,28.5]);
+  view.followCaptions(0.99);assert.deepEqual(rows.map(row=>row.scrollTop),[42,28]);
 });
 test('each caption row longer than its cap scrolls by whole lines to the spoken part, a fitting row stays at the top',t=>{
   const {view,rows}=studyFixture(t,[57,99]);
