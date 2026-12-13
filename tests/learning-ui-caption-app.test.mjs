@@ -68,7 +68,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},selectedTab:()=> 'chat'})},
     './app-shell.mjs':{setupShell:()=>({}),installLectureKeys(){},setupWelcome:()=>({update(){}}),accountStatusText:()=>''},
     './learning-ui.mjs':{LearningUI:class {
-      constructor({onTimelineMarkers,cueAt}){this.onTimelineMarkers=onTimelineMarkers;learning.cueAt=cueAt;}
+      constructor({onTimelineMarkers,cueAt,capture}){this.onTimelineMarkers=onTimelineMarkers;Object.assign(learning,{cueAt,capture});}
       chat={setConnectionNotice(){}};tick(){}lectureChanged(){this.onTimelineMarkers($('lecture').value===lecture.number?markers:[]);}init(){}
     }},
     './quiz-api.mjs':{createLearningViewApi:()=>({quizzes:async()=>({sets:[]})})},
@@ -339,6 +339,15 @@ test('saved Korean captions show without LaTeX delimiters in the caption line, t
   assert.equal(ko.textContent,'두 함수 f와 g를 더해 새 함수 f+g를 만듭니다.');
   assert.deepEqual(a.learning.cueAt(11),{en:'Second',ko:'식 x^2'});
   assert.deepEqual(translations,stored);
+});
+
+test('a record captured on a LaTeX sentence keeps the stored translation raw while the screen shows it without delimiters',async t=>{
+  const raw='새 함수 \\(f+g\\)를 만듭니다.';
+  const a=await app(t,{fetchOverride:path=>path==='/api/translations/'+A?{translations:{0:{ko:raw}}}:undefined});
+  await until(()=>a.$('transcript').children[0]?.children[2].textContent==='새 함수 f+g를 만듭니다.');
+  a.media.currentTime=1;a.media.dispatchEvent(new Event('timeupdate'));
+  assert.equal(a.$('korean').textContent,'새 함수 f+g를 만듭니다.');
+  assert.equal(a.learning.capture().anchor.translation,raw);
 });
 
 test('a caption reload rebuilds the transcript with Korean shown without LaTeX delimiters, even when the cache re-read fails',async t=>{
