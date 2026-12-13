@@ -66,8 +66,11 @@ export function renderRoadmap(root,{roadmap,state,onOpen,onOpenConcept,onProgres
     const meter=progressMeter(stageProgress(roadmap,state.progress,phase).core,`${phase.title} 핵심 자료 진행률`);section.append(meter);
     updates.push(current=>{const stage=stageProgress(roadmap,current.progress,phase);count.replaceChildren(el('span','learning-stage-core',stage.primary),` · ${stage.secondary}`);meter.value=stage.core.done;});
     section.append(el('p','learning-goal',phase.goal));
-    const recommended=el('p','learning-recommended-next');section.append(recommended);
-    updates.push(current=>{const item=recommendedNext(roadmap,current.progress,phase);recommended.replaceChildren();recommended.hidden=!item;if(item)recommended.append(el('span','muted','권장: 다음 자료 · '),resourceAction(item,item.title,onOpen));});
+    // A parallel stage is guided by the hero's "큰 그림: 다음 영상" line alone, so it gets no second next line.
+    if(!phase.parallel){
+      const recommended=el('p','learning-recommended-next');section.append(recommended);
+      updates.push(current=>{const item=recommendedNext(roadmap,current.progress,phase);recommended.replaceChildren();recommended.hidden=!item;if(item)recommended.append(el('span','muted','권장: 다음 자료 · '),resourceAction(item,item.title,onOpen));});
+    }
     let list=el('ol','learning-resources'),block;
     for(const [index,resource] of (phase.resources||[]).entries()){
       if(resource.block!==block){block=resource.block;if(list.children.length)section.append(list);section.append(el('h4','learning-block',block));list=el('ol','learning-resources');list.start=index+1;}

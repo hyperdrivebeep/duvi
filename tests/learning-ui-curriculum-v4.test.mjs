@@ -25,8 +25,28 @@ test('the parallel big-picture stage never becomes the next task and has its own
   assert.match(hero().textContent, new RegExp(`큰 그림: 다음 영상 · ${resource('v5-3b1b-llm-brief').title}`));
   update({progress: PHASE0_WATCHING});
   assert.equal(byTag(hero(), 'h3')[0].textContent, resource('mit-1').title);
-  assert.match(hero().textContent, /큰 그림: 다음 영상 · But what is a neural network\?/);
+  assert.match(hero().textContent, new RegExp(`큰 그림: 다음 영상 · ${resource('v5-3b1b-llm-brief').title}`));
   assert.equal(all(root, node => node.dataset.phaseId).find(node => node.open)?.dataset.phaseId, 'learning-phase-1');
+});
+
+test('stage 0 is guided by one 큰 그림 line: the first uncompleted item in section-4 order, and no 권장 line of its own', t => {
+  t.after(installDom());
+  const stage0 = phase('0').resources, progress = {};
+  // The first four done, a later video started, recommended items further down (Nonsquare matrices, item 16).
+  for (const item of stage0.slice(0, 4)) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
+  progress[resourceProgressId(ROADMAP, stage0[9])] = {status: 'watching'};
+  assert.equal(stage0[15].level, 'recommended');
+  const root = createRoot(), update = renderRoadmap(root, {roadmap: ROADMAP, state: {progress}});
+  const line = () => all(root, node => node.className === 'learning-parallel-next')[0].textContent;
+  assert.equal(line(), `큰 그림: 다음 영상 · ${stage0[4].title}`);
+  const section = id => all(root, node => node.dataset.phaseId === `learning-phase-${id}`)[0];
+  assert.equal(all(section('0'), node => node.className === 'learning-recommended-next').length, 0);
+  assert.equal(all(section('2'), node => node.className === 'learning-recommended-next').length, 1);
+  // Completing the first open item moves the line to the next one in order, whatever its level.
+  progress[resourceProgressId(ROADMAP, stage0[4])] = {completed: true};
+  for (const item of stage0.slice(5, 15)) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
+  update({progress});
+  assert.equal(line(), `큰 그림: 다음 영상 · ${stage0[15].title}`);
 });
 
 test('stage 0, new in v5, is labelled a new stage; the other stages keep the earlier guidance label', t => {

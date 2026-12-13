@@ -27,9 +27,9 @@ function firstOpen(roadmap,progress,resources){
   return started||open[0]||null;
 }
 export function nextResource(roadmap,progress={},phases=mainPhases(roadmap)){return firstOpen(roadmap,progress,phases.flatMap(phase=>(phase.resources||[]).filter(isCore)));}
-/** "큰 그림: 다음 영상": the next item of the parallel stages, in their own order and at every level. */
-export function parallelNext(roadmap,progress={}){return firstOpen(roadmap,progress,(roadmap?.phases||[]).filter(phase=>phase.parallel).flatMap(phase=>phase.resources||[]));}
-/** "권장: 다음 자료" of one stage. It never blocks the next task. */
+/** "큰 그림: 다음 영상": the first item of the parallel stages, in section-4 order and at every level, that is not completed.
+ * A started item further down does not jump the order. */
+export function parallelNext(roadmap,progress={}){return (roadmap?.phases||[]).filter(phase=>phase.parallel).flatMap(phase=>phase.resources||[]).find(r=>!resourceCompleted(roadmap,progress,r))||null;}
 export function recommendedNext(roadmap,progress,phase){return firstOpen(roadmap,progress,(phase.resources||[]).filter(r=>r.level==='recommended'));}
 export function phaseComplete(roadmap,progress,phase){return (phase.resources||[]).filter(isCore).every(r=>resourceCompleted(roadmap,progress,r));}
 export function resourceProgressId(roadmap,resource){return resource.lectureId?orderedResources(roadmap).find(r=>String(r.lectureId)===String(resource.lectureId))?.id||resource.id:resource.id;}

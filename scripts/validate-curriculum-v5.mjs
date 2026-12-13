@@ -92,7 +92,8 @@ export function checkCompatibility(roadmap, data = v5) {
     assert.deepEqual([nextStudyStep(roadmap, progress)?.kind, nextStudyStep(roadmap, progress)?.item.id], ['resource', expected]);
   }
   assert.equal(parallelNext(roadmap, {})?.id, 'v5-3b1b-llm-brief');
-  assert.equal(parallelNext(roadmap, PHASE0_WATCHING)?.id, 'video-aircAruvnKk');
+  // "큰 그림: 다음 영상" is the first uncompleted stage-0 item in section-4 order; a started video does not jump it.
+  assert.equal(parallelNext(roadmap, PHASE0_WATCHING)?.id, 'v5-3b1b-llm-brief');
   // (e) Stage membership, order, levels, either-or pairs and blocks equal section 4 ...
   assert.deepEqual(roadmap.phases.map(({id, title, weeks, resources}) => ({
     id, title, weeks, resources: resources.map(({id, level, alternativeOf, block}) => ({id, level, ...(alternativeOf && {alternativeOf}), ...(block && {block})})),
