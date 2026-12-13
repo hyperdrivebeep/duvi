@@ -37,22 +37,31 @@ const roadmap = {phases: [{id: 'learning-phase-9', title: '9. 시험 단계', re
   {id: 'v5-d', title: '추가 권장 D', level: 'recommended', addedIn: 5, url: 'https://example.org/d'},
 ]}]};
 
-function folderRow(t, progress) {
+/** The rendered folder row's text. Each call restores its own fake DOM. */
+function folderRow(progress) {
   const restore = installDom();
-  t.after(restore);
-  const nodes = new Map(), byId = id => nodes.get(id) || nodes.set(id, Object.assign(createRoot(), {value: ''})).get(id);
-  document.getElementById = byId;
-  document.querySelectorAll = () => [];
-  const ui = Object.create(LibraryUI.prototype);
-  Object.assign(ui, {rows: [], folders: [{id: 'learning-phase-9', name: '9. 시험 단계', lectureIds: []}], collapsed: new Set(), learning: {roadmap, progress}});
-  ui.render();
-  return all(byId('libraryList'), node => node.className === 'folder-learning-progress')[0].children[0].textContent;
+  try {
+    const nodes = new Map(), byId = id => nodes.get(id) || nodes.set(id, Object.assign(createRoot(), {value: ''})).get(id);
+    document.getElementById = byId;
+    document.querySelectorAll = () => [];
+    const ui = Object.create(LibraryUI.prototype);
+    Object.assign(ui, {rows: [], folders: [{id: 'learning-phase-9', name: '9. 시험 단계', lectureIds: []}], collapsed: new Set(), learning: {roadmap, progress}});
+    ui.render();
+    return all(byId('libraryList'), node => node.className === 'folder-learning-progress')[0].children[0].textContent;
+  } finally { restore(); }
 }
 
-test('a stage folder row counts legacy and v5-added resources apart and checks only when the core is done', t => {
-  assert.equal(folderRow(t, {}), '기존 자료 0/2개 완료 · 0% · 추가 자료 0/2');
+test('a stage folder row counts legacy and v5-added resources apart and checks only when the core is done', () => {
+  assert.equal(folderRow({}), '기존 자료 0/2개 완료 · 0% · 추가 자료 0/2');
   // Every core item done, the optional and recommended ones open: the stage is complete.
-  assert.equal(folderRow(t, {'core-a': {completed: true}, 'v5-c': {completed: true}}), '✓ 기존 자료 1/2개 완료 · 50% · 추가 자료 1/2');
+  assert.equal(folderRow({'core-a': {completed: true}, 'v5-c': {completed: true}}), '✓ 기존 자료 1/2개 완료 · 50% · 추가 자료 1/2');
   // All legacy items done but the added core exercise open: not complete.
-  assert.equal(folderRow(t, {'core-a': {completed: true}, 'optional-b': {completed: true}}), '기존 자료 2/2개 완료 · 100% · 추가 자료 0/2');
+  assert.equal(folderRow({'core-a': {completed: true}, 'optional-b': {completed: true}}), '기존 자료 2/2개 완료 · 100% · 추가 자료 0/2');
+});
+
+test('the folder row\'s fake DOM is gone once the row is read', () => {
+  const before = globalThis.document;
+  folderRow({});
+  folderRow({'core-a': {completed: true}});
+  assert.equal(globalThis.document, before);
 });
