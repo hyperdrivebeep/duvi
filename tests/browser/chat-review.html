@@ -135,7 +135,7 @@ await check('An in-app exercise in a long, closed stage gets focus on its own ro
   const stage=root.querySelector('[data-phase-id="learning-phase-5c"]');eq(stage.open,false);
   focusRoadmapItem(root,'v5-ex-p5c-handcalc');
   eq(stage.open,true);eq(document.activeElement===stage.querySelector('summary'),false);
-  eq(document.activeElement.dataset.resourceId,'v5-ex-p5c-handcalc');eq(document.activeElement.closest('[data-phase-id]'),stage);
+  eq(document.activeElement.dataset.resourceId,'v5-ex-p5c-handcalc');eq(document.activeElement.closest('[data-phase-id]'),stage);eq(document.activeElement.matches(':focus-visible'),true);
   const box=document.activeElement.getBoundingClientRect();eq(box.top>=0&&box.bottom<=innerHeight,true);
 });
 document.querySelector('#results').textContent=JSON.stringify(results,null,2);
