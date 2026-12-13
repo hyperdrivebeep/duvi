@@ -69,8 +69,9 @@ export function renderReviewScreen(root,api,{now=Date.now}={}){
     const kind=next&&(inAppTask(next)?'task':next.lectureId?'lecture':'reading');
     text.append(el('p','review-muted','다음 할 일'));
     const line=el('p','review-cut');line.append(el('strong','',next?`${next.title} ${{task:'· 앱 안 과제',reading:'· 읽기 자료',lecture:'이어 보기'}[kind]}`:'로드맵 자료를 모두 완료로 표시했습니다 · 복습하기'));if(open)line.append(el('span','review-muted',` · 열린 질문 ${open}개`));text.append(line);
-    if(kind==='reading'){const original=link('자료 열기',next.url);original.className='review-primary';bar.append(text,original);return;}
-    bar.append(text,button(next?kind==='task'?'과제 열기':'이어 보기':'복습하기',()=>api.open(next?{kind:'resource',resource:next}:{kind:'review'}),'review-primary'));
+    if(kind==='reading'&&!next.unavailable){const original=link('자료 열기',next.url);original.className='review-primary';bar.append(text,original);return;}
+    // A reading whose public address is known to fail opens its roadmap row, which shows why.
+    bar.append(text,button(next?{task:'과제 열기',lecture:'이어 보기',reading:'로드맵에서 보기'}[kind]:'복습하기',()=>api.open(next?{kind:'resource',resource:next}:{kind:'review'}),'review-primary'));
   }
   function render(){
     page.replaceChildren();bar.replaceChildren();

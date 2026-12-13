@@ -125,6 +125,14 @@ test('review\'s next task opens a reading\'s original in a new tab instead of of
   assert.deepEqual([original.href,original.target,original.rel.split(' ').includes('noopener')],[url,'_blank',true]);
 });
 
+test('review\'s next task never links a reading whose public address is known to fail; it opens the roadmap row instead',async()=>{
+  const roadmap={phases:[{resources:[{id:'mit-1',lectureId:'1',title:'MIT 1강'},{id:'read-404',title:'읽기 B',url:'https://example.org/gone',unavailable:'공개 주소에서 404가 확인되었습니다.'}]}]};
+  const learning={...LEARNING,progress:{'mit-1':{completed:true}}};
+  const root=createRoot(),api=fakeApi({roadmap:()=>Promise.resolve(roadmap),learning:()=>Promise.resolve(learning)}),view=renderReviewScreen(root,api);await view.ready;
+  assert.equal(byTag(root,'a').filter(node=>node.href==='https://example.org/gone').length,0);
+  byText(root,'로드맵에서 보기','button').click();assert.equal(api.calls.at(-1)[1].resource.id,'read-404');
+});
+
 test('review self-marks keep the legacy count and show v5 additions on their own line',async()=>{
   const roadmap={phases:[{resources:[{id:'mit-1',lectureId:'1',title:'MIT 1강'},{id:'v5-a',title:'추가 A',addedIn:5},{id:'v5-b',title:'추가 B',addedIn:5}]}]};
   const learning={...LEARNING,progress:{'mit-1':{completed:true},'v5-b':{completed:true}}};
