@@ -1,4 +1,4 @@
-import {el,button} from './learning-dom.mjs';
+import {el,button,link} from './learning-dom.mjs';
 import {completionSummary,addedResources,nextResource,isOpenQuestion,inAppTask} from './learning-model.mjs';
 import {NO_EVIDENCE,evidenceSummary,evidenceLog,shortDate} from './quiz-model.mjs';
 import {sourceChip} from './quiz-view.mjs';
@@ -65,11 +65,12 @@ export function renderReviewScreen(root,api,{now=Date.now}={}){
   }
   function nextStep(){
     const next=nextResource(view.roadmap,view.state.progress),open=(view.state.records||[]).filter(isOpenQuestion).length,text=el('div','review-next');
-    // An in-app task is done, not watched: it opens on its own roadmap row.
-    const task=next&&inAppTask(next);
+    // A lecture is continued, an in-app task opens on its own roadmap row, and a reading opens its original in a new tab.
+    const kind=next&&(inAppTask(next)?'task':next.lectureId?'lecture':'reading');
     text.append(el('p','review-muted','다음 할 일'));
-    const line=el('p','review-cut');line.append(el('strong','',next?`${next.title} ${task?'· 앱 안 과제':'이어 보기'}`:'로드맵 자료를 모두 완료로 표시했습니다 · 복습하기'));if(open)line.append(el('span','review-muted',` · 열린 질문 ${open}개`));text.append(line);
-    bar.append(text,button(next?task?'과제 열기':'이어 보기':'복습하기',()=>api.open(next?{kind:'resource',resource:next}:{kind:'review'}),'review-primary'));
+    const line=el('p','review-cut');line.append(el('strong','',next?`${next.title} ${{task:'· 앱 안 과제',reading:'· 읽기 자료',lecture:'이어 보기'}[kind]}`:'로드맵 자료를 모두 완료로 표시했습니다 · 복습하기'));if(open)line.append(el('span','review-muted',` · 열린 질문 ${open}개`));text.append(line);
+    if(kind==='reading'){const original=link('자료 열기',next.url);original.className='review-primary';bar.append(text,original);return;}
+    bar.append(text,button(next?kind==='task'?'과제 열기':'이어 보기':'복습하기',()=>api.open(next?{kind:'resource',resource:next}:{kind:'review'}),'review-primary'));
   }
   function render(){
     page.replaceChildren();bar.replaceChildren();

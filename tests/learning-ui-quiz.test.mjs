@@ -114,6 +114,17 @@ test('review\'s next task names an in-app task as a task, not something to keep 
   byText(root,'과제 열기','button').click();assert.equal(api.calls.at(-1)[1].resource.id,'task-1');
 });
 
+test('review\'s next task opens a reading\'s original in a new tab instead of offering to keep watching',async()=>{
+  const url='https://example.org/reading';
+  const roadmap={phases:[{resources:[{id:'mit-1',lectureId:'1',title:'MIT 1강'},{id:'read-1',title:'읽기 A',url}]}]};
+  const learning={...LEARNING,progress:{'mit-1':{completed:true}}};
+  const root=createRoot(),view=renderReviewScreen(root,fakeApi({roadmap:()=>Promise.resolve(roadmap),learning:()=>Promise.resolve(learning)}));await view.ready;
+  assert.ok(byText(root,'읽기 A · 읽기 자료'));
+  assert.doesNotMatch(root.textContent,/이어 보기/);
+  const original=byText(root,'자료 열기','a');
+  assert.deepEqual([original.href,original.target,original.rel.split(' ').includes('noopener')],[url,'_blank',true]);
+});
+
 test('review self-marks keep the legacy count and show v5 additions on their own line',async()=>{
   const roadmap={phases:[{resources:[{id:'mit-1',lectureId:'1',title:'MIT 1강'},{id:'v5-a',title:'추가 A',addedIn:5},{id:'v5-b',title:'추가 B',addedIn:5}]}]};
   const learning={...LEARNING,progress:{'mit-1':{completed:true},'v5-b':{completed:true}}};
