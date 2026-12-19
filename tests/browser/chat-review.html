@@ -115,6 +115,29 @@ await check('Likely sync mis-pairs show a notice without moving or rewriting mes
   state.chats=[{id:'t',lectureId:'1',messages:[{...q('stopped',8),at},{...q('asked again',8),at},{...a('answer',8),at}]}];chat.sync();
   eq(root.querySelectorAll('.chat-pairing-notice').length,0);
 });
+await check('A late answer for lecture A never shows in lecture B, and lecture A keeps the whole answer',async()=>{
+  // The stream is driven by hand: each server event is delivered only when the test calls it.
+  let lectureId='1',emit,finish;const state={chats:[],records:[]};
+  const thread=answer=>({id:'tA',lectureId:'1',updatedAt:'2026-12-20T00:00:00.000Z',messages:[{id:'qA',role:'user',text:'A lecture question',seconds:7,at:'2026-12-20T00:00:00.000Z'},
+    ...(answer?[{id:'aA',role:'assistant',text:answer,seconds:7,model:'m',status:'stopped',at:'2026-12-20T00:00:01.000Z'}]:[])]});
+  const chat=new ChatPanel(root,{capture:()=>({lectureId}),time:()=>7,getState:()=>state,api:async()=>({models:[{id:'m',name:'M'}]}),
+    applyThread:value=>{state.chats=[...state.chats.filter(row=>row.id!==value.id),value];},pause(){},isPlaying:()=>false,
+    stream:(_route,_body,{onEvent})=>new Promise((resolve,reject)=>{emit=onEvent;finish={resolve,reject};})});
+  chat.sync();await chat.loadModels();
+  chat.input.value='A lecture question';chat.input.dispatchEvent(new Event('input'));
+  const sent=chat.send();emit('start',{thread:thread(),questionId:'qA',revision:1});emit('delta',{text:'A answer start'});
+  lectureId='2';chat.sync();chat.input.value='B draft';chat.input.dispatchEvent(new Event('input'));
+  const shown=()=>root.querySelector('.chat-log').textContent;
+  emit('delta',{text:' and end'});eq(shown().includes('A answer'),false);
+  emit('done',{thread:thread('A answer start and end'),revision:2,status:'stopped'});finish.resolve();await sent;
+  eq(shown().includes('A answer'),false);eq(shown().includes('A lecture question'),false);eq(chat.notice.textContent,'');eq(chat.input.value,'B draft');
+  lectureId='1';chat.sync();eq(shown().includes('A answer start and end'),true);eq(chat.input.value,'');
+  // A failure that arrives after switching away stays out of lecture B; the unstored question returns to lecture A's box.
+  const failed=chat.send('A second question');lectureId='2';chat.sync();eq(shown().includes('A second question'),false);
+  finish.reject(new Error('A connection failed'));await failed;
+  eq(chat.notice.textContent,'');eq(chat.input.value,'B draft');eq(shown().includes('A second question'),false);
+  lectureId='1';chat.sync();eq(chat.input.value,'A second question');
+});
 await check('Resume position warnings remain visible from sync preview through confirmed import',async()=>{
   const warning='기기 시각보다 5분 넘게 앞선 이어보기 위치 2강을 건너뛰었습니다.';
   const peer={deviceId:'peer',deviceName:'Other PC',records:0};
