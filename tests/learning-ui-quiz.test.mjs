@@ -132,12 +132,12 @@ test('review screen separates self-marks from evidence, logs evidence newest fir
   const root=createRoot(),api=fakeApi(),view=renderReviewScreen(root,api,{now:()=>Date.parse('2026-11-25T00:00:00.000Z')});await view.ready;
   assert.ok(byText(root,'1 / 3'));assert.ok(byText(root,SELF_MARK_NOTE));
   assert.ok(byText(root,'2개 (열린 질문 1, 내 설명 1)'));assert.ok(byText(root,'2회 풂 (▶ 실행 결과로 확인 1 · ✕ 예상과 다름 1)'));
-  assert.ok(byText(root,'커밋 2개, 테스트 결과 1개 (통과 1, 실패 1)'));assert.ok(byText(root,'오늘 2개'));
+  assert.ok(byText(root,'커밋 2개, 테스트 결과 1개 (통과 1, 실패 1)'));assert.ok(byText(root,'복습 1 · 확인 문제 복습 1','td'),'the review count names each kind it counts');
   const dates=byTag(root,'tr').filter(row=>row.children[0]?.className==='review-num').map(row=>row.children[0].textContent);
   assert.deepEqual(dates,[...dates].sort().reverse());assert.equal(dates.length,7);
-  byText(root,'푼 기록 보기','button').click();assert.equal(document.activeElement,byText(root,'근거 기록 (최근 순)','h2'),'the opened list takes focus (UI-05)');assert.deepEqual(byTag(root,'tr').filter(row=>row.children[0]?.className==='review-num').map(row=>row.children[1].textContent),['확인 문제','확인 문제']);
+  byText(root,'푼 기록 보기','button').click();assert.equal(document.activeElement,byText(root,'근거 기록 전체 (최근 순)','summary'),'the opened list takes focus (UI-05)');assert.deepEqual(byTag(root,'tr').filter(row=>row.children[0]?.className==='review-num').map(row=>row.children[1].textContent),['확인 문제','확인 문제']);
   for(const [label,kind] of [['기록 보기','records'],['복습하기','review'],['학습 로드맵','roadmap'],['백업·복원','backup']]){byText(root,label,'button').click();assert.deepEqual(api.calls.at(-1),['open',{kind}]);}
-  assert.ok(byText(root,'MIT 2강 이어 보기'));byText(root,'이어 보기','button').click();assert.equal(api.calls.at(-1)[1].resource.id,'mit-2');
+  byText(root,'MIT 2강 시작하기','button').click();assert.equal(api.calls.at(-1)[1].resource.id,'mit-2');
 });
 
 test('review\'s next task names an in-app task as a task, not something to keep watching',async()=>{
@@ -192,7 +192,7 @@ test('review self-marks keep the legacy count and show v5 additions on their own
 test('missing evidence reads 아직 증거 없음 and an unconfigured repository says so, never a 0 as progress',async()=>{
   const empty={...LEARNING,progress:{},records:[],attempts:[]};
   const root=createRoot(),view=renderReviewScreen(root,fakeApi({learning:()=>Promise.resolve(empty),evidence:()=>Promise.resolve({configured:false,message:'설정된 저장소 없음',repos:[]})}));await view.ready;
-  assert.ok(byText(root,'아직 완료 표시 없음'));assert.equal(all(root,node=>node.textContent==='아직 증거 없음').filter(node=>!node.children.length).length,3);
+  assert.ok(byText(root,'아직 완료 표시 없음'));assert.equal(all(root,node=>node.textContent==='아직 증거 없음').filter(node=>!node.children.length).length,4,'질문 기록, 확인 문제, 최근에 남긴 근거 and the log');
   assert.ok(byText(root,'설정된 저장소 없음'));assert.ok(byText(root,'저장소 설정','button'));assert.equal(/(^|\D)0(개|회)/.test(root.textContent),false);
   const configuredEmpty=createRoot(),second=renderReviewScreen(configuredEmpty,fakeApi({learning:()=>Promise.resolve(empty),evidence:()=>Promise.resolve({configured:true,repos:[{...EVIDENCE.repos[0],commits:[],tests:[]}]})}));await second.ready;
   assert.ok(byText(configuredEmpty,'아직 증거 없음','td'));

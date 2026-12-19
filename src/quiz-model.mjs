@@ -65,8 +65,9 @@ export function segmentProgress(segment,attempts){
   const items=(segment.set?.items||[]).filter(item=>item.evidence!=='retired'),latest=latestAttempts(attempts),solved=items.map(item=>latest.get(item.id)).filter(Boolean);
   return {total:items.length,solved:solved.length,marks:countMarks(solved)};
 }
-/** Counts for 돌아보기. A missing kind of evidence stays null so the screen can say so instead of showing 0. */
-export function evidenceSummary(state,evidence,now=Date.now()){
+/** Counts for 돌아보기. A missing kind of evidence stays null so the screen can say so instead of showing 0. Due reviews are
+ * counted per kind by today-model.mjs (reviewScope), never merged into one number. */
+export function evidenceSummary(state,evidence){
   const records=state.records||[],attempts=state.attempts||[];
   const open=records.filter(isOpenQuestion).length,explained=records.filter(row=>row.explanation?.trim()).length;
   const repos=evidence?.configured?evidence.repos:[],commits=repos.reduce((sum,row)=>sum+row.commits.length,0),tests=repos.flatMap(row=>row.tests);
@@ -74,15 +75,16 @@ export function evidenceSummary(state,evidence,now=Date.now()){
     records:records.length?{total:records.length,open,explained}:null,
     attempts:attempts.length?{total:attempts.length,marks:countMarks(attempts)}:null,
     repos:evidence?.configured?(commits||tests.length?{commits,testFiles:tests.length,passed:tests.reduce((sum,row)=>sum+row.passed,0),failed:tests.reduce((sum,row)=>sum+row.failed,0)}:null):'unconfigured',
-    dueToday:dueRecords(records,now).length+dueAttempts(attempts,now).length,
   };
 }
-/** One time-ordered log of questions, explanations, attempts, commits and test results (newest first). */
-export function evidenceLog(state,evidence,{lectureName=id=>`강의 ${id}`,limit=60}={}){
-  const rows=[];
+/** One time-ordered log of questions, explanations, attempts, commits and test results (newest first). A record due for
+ * review is named by its question or title only: its explanation opens after recall. */
+export function evidenceLog(state,evidence,{lectureName=id=>`강의 ${id}`,limit=60,now=Date.now()}={}){
+  const rows=[],due=new Set(dueRecords(state.records||[],now));
   for(const record of state.records||[]){
     const id=record.lectureId||record.anchor?.lectureId,seconds=record.anchor?.seconds;
-    rows.push({at:record.updatedAt,group:'records',kind:isOpenQuestion(record)?'질문':record.explanation?.trim()?'내 설명':'질문',text:record.question||record.explanation||record.title||'',
+    rows.push({at:record.updatedAt,group:'records',kind:isOpenQuestion(record)?'질문':record.explanation?.trim()?'내 설명':'질문',
+      text:record.question||record.title||(due.has(record)?'제목 없는 내 설명 · 회상한 뒤 열림':record.explanation)||'',
       source:id?{label:`${lectureName(id)} ${formatTime(seconds)}`,target:{kind:'lecture',lectureId:String(id),seconds:seconds||0}}:null});
   }
   for(const attempt of state.attempts||[]){

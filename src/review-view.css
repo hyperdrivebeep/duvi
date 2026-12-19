@@ -1,26 +1,93 @@
-/* 돌아보기 (redesign A, #a-review). Shares the tokens and table rules declared in quiz-view.css. */
-.review-screen{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;background:var(--q-bg)}
-.review-page{flex:1;min-height:0;overflow:auto;padding:22px 28px}
-.review-page h1{font-size:22px;line-height:1.3;margin:0 0 8px}
-.review-page h2{font-size:16px;margin:0}
-.review-muted{color:var(--q-muted);font-size:14px;margin:0}
+/* 오늘 hub in #view-review (design alternative C, user selection 2026-12-20; mock 03-alts/alt-c-1920/1440).
+   Colour tokens: quiz-view.css (--q-*). Spacing: library.css --space-*. The heading steps below differ by >= 1.25x.
+   Flat rows separated by 1px lines: no left accent bars, no nested bordered boxes, no coloured pills. Accent only for the
+   primary action, links and the current position; status is glyph + text. */
+.review-screen{--t-display:26px;--t-h1:21px;--t-h2:17px;--t-body:15px;--t-meta:14px;
+  display:grid;grid-template-columns:460px minmax(0,1fr) 360px;grid-template-rows:minmax(0,1fr);height:100%;min-height:0;min-width:0;background:var(--q-surface);overflow-wrap:break-word}
+@media (max-width:1500px){.review-screen{grid-template-columns:380px minmax(0,1fr) 300px}}
+.today-col{min-height:0;min-width:0;overflow:auto;padding:var(--space-6) var(--space-6) calc(var(--space-4)*2);scrollbar-width:thin;scrollbar-color:var(--q-line) transparent}
+.today-main{border-right:1px solid var(--q-line)}
+.today-road{border-left:1px solid var(--q-line);background:var(--q-bg)}
+.review-screen :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.review-muted{color:var(--q-muted);font-size:var(--t-meta);margin:0}
 .review-state{margin:6px 0}
-.review-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;padding:12px 0 18px}
-.review-big{font-size:28px;font-weight:700;line-height:1.2;margin:2px 0;font-variant-numeric:tabular-nums}
+
+/* 오늘 할 수 있는 것 */
+.today-date{font-size:var(--t-meta);color:var(--q-muted);margin:0}
+.today-main h1{font-size:var(--t-display);line-height:1.3;margin:var(--space-1) 0}
+.today-since{font-size:var(--t-body);color:var(--q-muted);margin:0 0 var(--space-6)}
+.today-block{padding:var(--space-4) 0;border-top:1px solid var(--q-line)}
+.today-block-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);margin-bottom:var(--space-2)}
+.today-block-head h2{font-size:var(--t-h2);line-height:1.3;margin:0}
+.today-block-head span{font-size:var(--t-meta);color:var(--q-muted)}
+.today-row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:var(--space-3);align-items:start;padding:var(--space-2) 0}
+.today-row[data-saved]:focus{outline:none}
+.today-time{font-size:var(--t-meta);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.6}
+.today-row-text p{margin:0;font-size:var(--t-body);line-height:1.5}
+.today-row-text .review-muted{display:block}
+.today-block>.review-muted{margin-top:var(--space-2)}
+.today-recall{padding:0 0 var(--space-3)}
+.today-recall form{display:flex;flex-direction:column;gap:var(--space-2)}
+.today-recall .learning-field{margin:0}
+.today-recall button[type=submit]{align-self:flex-start}
+.today-reveal{margin-top:var(--space-2);font-size:var(--t-meta)}
+.today-reveal summary{cursor:pointer;color:var(--q-accent);min-height:24px}
+.today-big{margin-top:var(--space-2)}
+.today-big p{margin:var(--space-2) 0 0}
+.today-big .review-primary{min-height:44px;font-size:var(--t-body)}
+
+/* 내가 다룬 점 */
+.today-title{font-size:var(--t-h1);line-height:1.3;margin:0}
+.today-lead{font-size:var(--t-meta);color:var(--q-muted);margin:var(--space-1) 0 var(--space-4)}
+.today-field{display:grid;grid-template-columns:240px minmax(0,1fr) 96px;gap:var(--space-3);align-items:center;padding:var(--space-2) 0;border-top:1px solid var(--q-line);font-size:var(--t-meta)}
+.today-field.is-focus{background:var(--q-fill);margin:0 calc(var(--space-3)*-1);padding:var(--space-2) var(--space-3);border-radius:8px}
+.today-field-name{font-weight:600}
+.today-field-count{color:var(--q-muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.today-field.is-focus .today-field-count{color:var(--q-body)}
+.review-link.today-concept{font-weight:600}
+.today-section,.review-counts{margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--q-line)}
+.today-section h3,.review-counts h3{font-size:var(--t-h2);line-height:1.3;margin:0 0 var(--space-2)}
+.today-section>.review-muted{margin-top:var(--space-1)}
+.today-path{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--space-1);margin:0;font-size:var(--t-body)}
+.today-edges{margin:var(--space-1) 0 0;padding-left:var(--space-5);font-size:var(--t-meta);color:var(--q-muted);column-gap:var(--space-6)}
+@media (min-width:1800px){.today-edges{columns:2}}
+.today-edges li{break-inside:avoid}
+.today-nowrap{white-space:nowrap}
+.today-recent{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:var(--space-3);align-items:baseline;padding:var(--space-2) 0;border-top:1px solid var(--q-line);font-size:var(--t-meta)}
+@media (max-width:1500px){
+  .today-field{grid-template-columns:180px minmax(0,1fr) 72px}
+  .today-row{grid-template-columns:72px minmax(0,1fr) auto;gap:var(--space-2)}
+}
+
+/* 로드맵 · 핵심 자료 */
+.today-road .today-title{font-size:var(--t-h2);margin-bottom:var(--space-3)}
+.today-stages{list-style:none;margin:0;padding:0}
+.today-stages li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--space-2);padding:var(--space-2) 0;border-top:1px solid var(--q-line);font-size:var(--t-meta)}
+.today-stage-name{flex:1 1 150px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.today-stage-count{margin-left:auto}
+.today-stage-count{color:var(--q-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.today-stages li.is-current{font-weight:700}
+.today-stages li.is-current .today-stage-count{color:var(--q-ink)}
+.today-next{margin-top:var(--space-4)}
+.today-next-title{font-size:var(--t-body);font-weight:700;margin:var(--space-1) 0 var(--space-2)}
+.today-road .review-self{margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--q-line)}
+.today-road .review-self p{margin:0}
+.review-big{font-size:var(--t-h1);font-weight:700;line-height:1.3;margin:var(--space-1) 0;font-variant-numeric:tabular-nums}
+.today-places{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-2);margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--q-line)}
+
+/* Evidence kept from the former 돌아보기 (review-evidence.mjs). Table rules come from quiz-view.css. */
 .review-counts th{width:110px;color:var(--q-ink);font-weight:400}
 .review-counts td:last-child{white-space:nowrap;width:1%}
-.review-log{padding:18px 0;border-top:1px solid var(--q-line)}
-.review-log-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:6px}
-.review-filters{display:flex;flex-wrap:wrap;gap:4px}
-.review-filter{border:0;background:none;font:inherit;font-size:14px;color:var(--q-muted);min-height:32px;padding:0 10px;border-radius:8px;cursor:pointer}
+.review-log{margin-top:var(--space-4);padding-top:var(--space-3);border-top:1px solid var(--q-line)}
+.review-log summary{cursor:pointer;font-size:var(--t-h2);font-weight:600;min-height:32px}
+.review-log .review-muted{margin-top:var(--space-2)}
+.review-filters{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-2) 0}
+.review-filter{border:0;background:none;font:inherit;font-size:var(--t-meta);color:var(--q-muted);min-height:32px;padding:0 10px;border-radius:8px;cursor:pointer}
 .review-filter[aria-pressed=true]{background:var(--q-fill);color:var(--q-ink);font-weight:600}
 .review-num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .review-log td:nth-child(2){white-space:nowrap}
-.review-log .review-muted{margin-top:8px}
-.review-link{border:0;background:none;padding:0;font:inherit;font-size:14px;color:var(--q-accent);cursor:pointer}
-.review-more{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 0;border-top:1px solid var(--q-line)}
-.review-next{flex:1;min-width:0}
-.review-next p{margin:0}
-.review-cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.review-primary{flex:none;white-space:nowrap;min-height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--q-accent);color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.review-link{border:0;background:none;padding:0;min-height:24px;font:inherit;font-size:var(--t-meta);color:var(--q-accent);cursor:pointer;text-align:left}
+.review-link:hover{text-decoration:underline}
+.review-primary{flex:none;white-space:nowrap;min-height:36px;padding:0 var(--space-4);border:0;border-radius:8px;background:var(--q-accent);color:var(--q-surface);font:inherit;font-size:var(--t-meta);font-weight:600;cursor:pointer}
+.review-primary:hover{filter:brightness(.92)}
 a.review-primary{display:inline-flex;align-items:center;text-decoration:none}

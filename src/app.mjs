@@ -470,9 +470,14 @@ letterKeys.checked=readStored('duvi-lecture-letter-keys',true)!==false;
 letterKeys.onchange=()=>{try{localStorage.setItem('duvi-lecture-letter-keys',JSON.stringify(letterKeys.checked));}catch{}};
 installLectureKeys(window,{active:()=>shell.current()==='lecture'&&!document.querySelector('dialog[open]'),press:id=>$(id).click(),letterKeys:()=>letterKeys.checked});
 const libraryUI=new LibraryUI({api,load,openDialog,closeDialog,closeLibrary:()=>shell.closeLibrary(),playPositions,format:fmt});
+/** Screens that redraw whenever the learning state changes (the 오늘 hub); fed by LearningUI.sync after every save. */
+const learningListeners=new Set();
 const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabel('stageChatTab','질문',count),player:{time:()=>video.currentTime,seek:seekTime,pause:()=>video.pause(),play:()=>void video.play(),isPlaying:()=>!video.paused,resumeTime:()=>resumeAt,duration:()=>video.duration||lecture?.duration||lecture?.cues.at(-1)?.end||0,openSettings:async()=>{await studyView.exit();openDialog('settingsDialog',$('openQuestion'));}},openPanel:name=>studyView.openPanel(name),closeLibrary:()=>shell.closeLibrary(),showView:view=>shell.show(view),getModel:()=>$('model').value,
   onTimelineMarkers:items=>timeline.setMarkers(items),
-  onStateChange:(roadmap,progress)=>libraryUI.setLearning({roadmap,progress,onComplete:resource=>learningUI.complete(resource),onPhase:id=>learningUI.openPhase(id)}),
+  onStateChange:(roadmap,progress)=>{
+    libraryUI.setLearning({roadmap,progress,onComplete:resource=>learningUI.complete(resource),onPhase:id=>learningUI.openPhase(id)});
+    for(const listener of learningListeners)listener({state:learningUI.state,roadmap});
+  },
   onRestorePositions:()=>positionState.restore(lecture?.number,video.paused),
   resumeSync:{
     snapshot:()=>{savePosition();return positionState.snapshot();},
@@ -490,7 +495,19 @@ const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabe
 });
 // 확인 문제 and 돌아보기 (quiz-view.mjs, review-view.mjs). Each screen is mounted once and reloaded when shown again;
 // their links come back through openTarget. None of this touches the lecture stage, so playback and drafts survive.
-const views=createLearningViewApi(api,{open:target=>void openTarget(target).catch(error=>{$('status').textContent=error.message;}),lectureName:id=>learningUI.lectureName(id)});
+const views=createLearningViewApi(api,{open:target=>void openTarget(target).catch(error=>{$('status').textContent=error.message;}),lectureName:id=>learningUI.lectureName(id),
+  subscribe:listener=>{learningListeners.add(listener);return ()=>learningListeners.delete(listener);},
+  review:body=>learningUI.mutate('/api/learning/review',body),
+  resume:lastPosition});
+/** Where the learner stopped: the most recently stamped playback position, else the last opened lecture's position. */
+function lastPosition(){
+  savePosition();
+  const stamped=Object.entries(positionState.snapshot()).find(([,row])=>row.updatedAt),last=localStorage.getItem('mit6100-lecture');
+  const [lectureId,seconds,at]=stamped?[stamped[0],stamped[1].seconds,stamped[1].updatedAt]:last&&playPositions[last]>0?[last,playPositions[last],0]:[];
+  if(!lectureId)return null;
+  const duration=libraryUI.rows.find(row=>String(row.number)===lectureId)?.duration;
+  return {lectureId,seconds,at,duration};
+}
 const mounts={quiz:null,lectureQuiz:null,review:null,map:null},sourcesUI=renderSourcesSettings($('sourcesSettings'),views);
 let quizTarget=null;
 function tabLabel(id,label,count){const text=count?`${label} ${count}`:label;if($(id).textContent!==text)$(id).textContent=text;}
@@ -527,7 +544,7 @@ function showQuiz({lectureId,segmentId}={}){
   mounts.quiz={lectureId,...renderQuizScreen($('quizRoot'),views,{lectureId,segmentId,lecturePicker:$('quizPicker')})};
 }
 $('quizLecture').onchange=()=>showQuiz({lectureId:$('quizLecture').value,segmentId:String(lecture?.number)===$('quizLecture').value?segmentIdAt(video.currentTime):undefined});
-function showReview(){if(mounts.review)void mounts.review.reload();else mounts.review=renderReviewScreen($('reviewRoot'),views);}
+function showReview(){if(mounts.review)void mounts.review.reload();else mounts.review=renderReviewScreen($('reviewRoot'),views,{data:mapData});}
 // 개념 지도 (concept-map-view.mjs): mounted again each time it is shown, with the latest learning state, quiz attempts and
 // repository evidence, keeping the chosen view (그래프/표) and selection. Opening a lecture from it only switches views.
 let mapTarget=null;
@@ -557,7 +574,8 @@ function openSources(target){openDialog('settingsDialog');void sourcesUI.reload(
 /** open(target) from the quiz and review modules. Screens outside the lecture first leave fullscreen, which only holds the stage. */
 async function openTarget(target){
   if(['quiz','settings','sources','repo'].includes(target?.kind)&&document.body.classList.contains('study-focused'))await studyView.exit();
-  const opened=await routeTarget(target,{
+  // routeTarget is false only for an unknown kind; an async handler's promise resolves to undefined when it succeeds.
+  const opened=routeTarget(target,{
     lecture:async({lectureId,seconds})=>{
       shell.show('lecture');lectureId=String(lectureId);
       if(String(lecture?.number)!==lectureId){await refreshLibrary(lectureId);if($('lecture').value!==lectureId)throw new Error('이 강의를 내 강의에서 찾을 수 없습니다.');await load(lectureId);}
@@ -565,12 +583,20 @@ async function openTarget(target){
     },
     quiz:({lectureId,segmentId})=>{if(shell.current()==='quiz')showQuiz({lectureId,segmentId});else{quizTarget={lectureId,segmentId};shell.show('quiz');}},
     records:()=>{learningUI.recordFilter='all';return learningUI.open('records');},
-    review:()=>learningUI.open('review'),roadmap:()=>learningUI.open('roadmap'),backup:()=>learningUI.open('backup'),
+    review:()=>learningUI.open('review'),roadmap:({itemId})=>learningUI.open('roadmap',itemId),backup:()=>learningUI.open('backup'),
+    // 쓰기 from the 오늘 hub: the question's lecture at its time, with its explanation editor open in the 질문 tab.
+    explain:async({lectureId,seconds,recordId})=>{
+      await openTarget({kind:'lecture',lectureId,seconds});studyView.openPanel('chat',{focus:false});
+      const item=learningUI.chat.items().find(row=>row.record?.id===recordId);
+      if(!item)throw new Error('이 질문을 질문 탭에서 찾지 못했습니다.');
+      learningUI.chat.edit(item);
+    },
+    concept:({conceptId})=>openMap(conceptId),
     settings:()=>openDialog('settingsDialog'),sources:()=>openSources(),repo:target=>openSources(target),
     resource:({resource})=>learningUI.openResource(resource),
     note:()=>learningUI.question(),
   });
-  if(!opened)$('status').textContent='이 링크는 열 수 없습니다.';
+  if(opened===false)$('status').textContent='이 링크는 열 수 없습니다.';else await opened;
 }
 // The learning state loads beside the lecture, so the 오늘 block and records show while the media still loads.
 void learningUI.init();
