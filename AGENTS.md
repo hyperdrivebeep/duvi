@@ -168,6 +168,22 @@ no-jump reserve below their compact status row. In YouTube fullscreen the row
 is visually hidden except for failures; keep its live region available and the
 status and current-section translation in ⚙, without covering the iframe.
 
+## Redesign selection (2026-12-20)
+
+On 2026-12-20 the user chose the conditional recommendation of the 2026-12-18 redesign
+(local design folder duvi-work/redesign-2026-12-18, critique-r2) and confirmed it in this repository's
+session. Normal screen: alternative A is the base (today block at the top of the 질문 tab, inline recall
+inside the time-ordered stream, one concept-connection line); from B only the quote label "질문 시각의 자막 ·
+answer's evidence is not this" (질문 시각의 자막 · 답의 근거 아님) and the visual separation of 내 설명 and AI 제안;
+the side panel stays 372px (B's 440px note column is not adopted). C's 오늘 hub (5/15/45-minute groups,
+concepts covered per field, roadmap column) replaces the current 돌아보기 view; renaming the rail item is
+reported, not done. Fullscreen: FS-1 (the toolbar band keeps its space when the controls hide, so the video
+does not move; the reveal handle sits top-left with an icon other than ⚙; Tab reveals the controls, also from the
+transcript). Evidence marks are display only: ❝ lecture quote, △ same as AI suggestion · answer unverified,
+● self-graded, ▶ execution result, ✕ different. Not approved and not to be implemented: the 7-day interval of an
+unverified match, merging check questions into the review list, and review scheduling for records saved without
+AI. Progress, grading and review-interval logic stay unchanged; numbers carry their scope (이 강의 n · 다른 강의 m).
+
 ## Check questions and review evidence
 
 On 2026-11-24 the user chose the redesign and answered its defaults: check questions (확인 문제) are
