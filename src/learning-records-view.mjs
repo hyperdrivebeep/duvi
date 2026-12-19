@@ -10,7 +10,7 @@ export function renderRecords(root,{state,review=false,filter='all',onFilter=()=
   if(!review){
     const bar=el('div','learning-actions learning-record-filter');bar.setAttribute('role','group');bar.setAttribute('aria-label','기록 보기');
     for(const [id,label] of [['all',`전체 ${all.length}`],['open',`열린 질문 ${open.length}`]]){const tab=button(label,()=>onFilter(id));tab.setAttribute('aria-pressed',String(filter===id));bar.append(tab);}
-    const exportAll=button('전체 기록 Markdown 내려받기',()=>download(`duvi-learning-records-${new Date().toISOString().slice(0,10)}.md`,recordsMarkdown(state.records),'text/markdown;charset=utf-8'));exportAll.disabled=!all.length;bar.append(exportAll);
+    const exportAll=button('전체 기록 Markdown 내려받기',()=>download(`duvi-learning-records-${new Date().toISOString().slice(0,10)}.md`,recordsMarkdown(state.records,new Date(),{lectureName}),'text/markdown;charset=utf-8'));exportAll.disabled=!all.length;bar.append(exportAll);
     root.append(bar);
     if(filter==='open')root.append(el('p','muted','열린 질문: 질문은 남겼지만 아직 내 설명도 복습도 없는 기록입니다. 하나를 골라 내 말로 설명해 보세요.'));
   }
@@ -28,7 +28,7 @@ export function renderRecords(root,{state,review=false,filter='all',onFilter=()=
     }else if(record.explanation)card.append(el('p','learning-label','내 설명'),el('p','learning-preserve',record.explanation));
     if(!review&&record.aiAnswer){const answer=el('details','learning-ai-saved');answer.append(el('summary','','AI 제안 보기'),el('p','learning-preserve',record.aiAnswer));card.append(answer);}
     else card.append(el('p','learning-open-tag',isOpenQuestion(record)?'○ 열린 질문 · 아직 내 설명 전':'● 질문만 저장 · 복습 기록 있음'));
-    const actions=el('div','learning-actions');actions.append(button(record.explanation?'기록 열기 · 수정 이력':'기록 열기 · 내 설명 쓰기',()=>onEdit(record)),button('원문 시점 확인',()=>onJump(record)),button('Markdown 내려받기',()=>download('duvi-learning-note.md',recordMarkdown(record),'text/markdown;charset=utf-8')));card.append(actions);root.append(card);
+    const actions=el('div','learning-actions');actions.append(button(record.explanation?'기록 열기 · 수정 이력':'기록 열기 · 내 설명 쓰기',()=>onEdit(record)),button('원문 시점 확인',()=>onJump(record)),button('Markdown 내려받기',()=>download('duvi-learning-note.md',recordMarkdown(record,{lectureName}),'text/markdown;charset=utf-8')));card.append(actions);root.append(card);
   }
   if(review){
     const upcoming=upcomingReviews(state.records),box=el('details','learning-upcoming');box.open=!records.length&&upcoming.length>0;
