@@ -1,5 +1,12 @@
-/** Typing a note, or clicking and pointing in the notes panel beside the video, must not pop the toolbar over the video. */
-export function revealsControls(event){return !event.target?.closest?.('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,[contenteditable=true],.transcript-panel');}
+/**
+ * Tab reveals the fullscreen controls from anywhere, the transcript and note fields included. No other key does: arrows
+ * scroll an overflowing caption row and move in the transcript, and letters are lecture keys. A pointer reveals them
+ * except while typing or pointing in the notes panel, or resting on the handle (it would vanish under the pointer).
+ */
+export function revealsControls(event){
+  if(event.type==='keydown')return event.key==='Tab';
+  return !event.target?.closest?.('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,[contenteditable=true],.transcript-panel,#showStudyControls');
+}
 /** Keyboard focus in the toolbar holds fullscreen controls open; focus a mouse click leaves on a toolbar button (대본, 질문하기) does not. */
 export function holdsControls(active){return !!active&&(active.matches(':focus-visible')||!active.matches('button'));}
 /** Hiding the toolbar would drop the focus a click left on its button, and that focusout reveals the toolbar again; move focus to the stage first. */
@@ -37,7 +44,7 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
     if(entered&&stage.dataset.captionPlacement==='top'){
       // "영상 위쪽 여백" never covers the video: the slot keeps the tallest caption band seen clear above it, and the
       // bottom-aligned video shrinks only when the letterbox above it is shorter than that band.
-      topSpace=Math.max(topSpace,dock.offsetTop+dock.offsetHeight);
+      topSpace=Math.max(topSpace,dock.offsetTop+dock.offsetHeight-slot.offsetTop);
       stage.style.setProperty('--top-caption-space',`${topSpace}px`);
       return;
     }
@@ -130,7 +137,9 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
     document.body.classList.toggle('study-focused',active);
     $('exitFullscreen').hidden=!active;
     $('fullscreen').setAttribute('aria-label',active?'전체화면 종료':'자막 포함 전체화면');
-    if(active){stage.focus({preventScroll:true});showControls();}
+    // Below the desktop width the panel would leave the video about as tall as a long caption band, so fullscreen
+    // starts with it closed there; 질문하기 and 대본 open it.
+    if(active){$('studyKeyGuideLetters').hidden=!$('lectureLetterKeys').checked;if(!desktop.matches)showPanel(false);stage.focus({preventScroll:true});showControls();}
     else{clearTimeout(hideTimer);stage.classList.remove('controls-hidden');showPanel(true);opener.focus({preventScroll:true});}
     resetCaptions();
   }
@@ -154,6 +163,14 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&entered&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){event.preventDefault();exit();}
     if(entered&&revealsControls(event))showControls();
+  });
+  // A control disabled while focused (강의 완료 while it saves) drops focus to the page, so the next Escape would leave
+  // fullscreen instead of closing the ⚙ popover. Once the browser has settled where focus went (it may be the YouTube
+  // iframe), focus that fell to the page returns to ⚙ for a control inside its popover, otherwise to the stage.
+  stage.addEventListener('focusout',event=>{
+    if(!entered||event.relatedTarget)return;
+    const fallback=settings.contains(event.target)?settingsButton:stage;
+    setTimeout(()=>{if(entered&&document.activeElement===document.body)fallback.focus({preventScroll:true});});
   });
   const revealFromPointer=event=>{if(revealsControls(event))showControls();};
   stage.addEventListener('pointermove',revealFromPointer,{passive:true});
@@ -185,7 +202,7 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   document.addEventListener('pointerdown',event=>{if(!settings.hidden&&!settings.parentElement.contains(event.target))setSettings(false);});
   const speedLabel=()=>{$('studySettingsLabel').textContent=$('speed').selectedOptions[0]?.textContent||'';};
   $('speed').addEventListener('change',speedLabel);speedLabel();
-  $('showStudyControls').onclick=()=>{showControls();setSettings(true,{focus:true});};
+  $('showStudyControls').onclick=()=>{showControls();$('back').focus({preventScroll:true});};
   const size=stored('duvi-fullscreen-caption-size',22);
   $('captionSize').value=String([18,22,26,30].includes(size)?size:22);
   const updateSize=()=>{stage.style.setProperty('--fullscreen-caption-size',$('captionSize').value+'px');persist('duvi-fullscreen-caption-size',Number($('captionSize').value));resetCaptions();};
@@ -194,8 +211,6 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   $('captionPlacement').value=['dock','bottom','top'].includes(placement)?placement:'dock';
   const applyPlacement=()=>{stage.dataset.captionPlacement=stage.dataset.media==='youtube'?'dock':$('captionPlacement').value;resetCaptions();};
   $('captionPlacement').onchange=()=>{persist('duvi-caption-placement',$('captionPlacement').value);applyPlacement();};
-  // "영상 위쪽 여백" captions start below the fullscreen toolbar, which can wrap to a second row.
-  new ResizeObserver(()=>{stage.style.setProperty('--toolbar-bottom',`${toolbar.offsetTop+toolbar.offsetHeight}px`);resetCaptions();}).observe(toolbar);
   function setMedia(youtube){
     stage.dataset.media=youtube?'youtube':'native';
     $('videoFullscreen').hidden=youtube;

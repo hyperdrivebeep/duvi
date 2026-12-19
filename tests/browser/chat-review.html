@@ -7,6 +7,7 @@ import {LearningSyncUI} from '../../src/learning-sync-ui.mjs';
 import {PlaybackTimeline} from '../../src/learning-timeline.mjs';
 import {renderRoadmap,focusRoadmapItem} from '../../src/learning-map-view.mjs';
 import {ROADMAP} from '../../src/learning-roadmap.mjs';
+import {setupStudyView,hideControls} from '../../src/study-view.mjs';
 const results=[],root=document.querySelector('#fixture');
 const eq=(a,b)=>{if(a!==b)throw Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -160,6 +161,42 @@ await check('An in-app exercise in a long, closed stage gets focus on its own ro
   eq(stage.open,true);eq(document.activeElement===stage.querySelector('summary'),false);
   eq(document.activeElement.dataset.resourceId,'v5-ex-p5c-handcalc');eq(document.activeElement.closest('[data-phase-id]'),stage);eq(document.activeElement.matches(':focus-visible'),true);
   const box=document.activeElement.getBoundingClientRect();eq(box.top>=0&&box.bottom<=innerHeight,true);
+});
+/** The real lecture stage from index.html in app fullscreen (headless Chrome refuses requestFullscreen without a gesture). */
+async function fullscreenStage(){
+  const page=new DOMParser().parseFromString(await (await fetch('/index.html')).text(),'text/html');
+  const letters=Object.assign(document.createElement('input'),{type:'checkbox',id:'lectureLetterKeys',checked:true});
+  root.append(document.importNode(page.getElementById('stage'),true),letters);
+  const view=setupStudyView({onTranscriptOpen(){}});
+  document.getElementById('fullscreen').click();await tick();
+  return view;
+}
+await check('FS-1: hiding the controls keeps the toolbar band, the video does not move, nothing covers it; the handle sits top-left; Tab reveals from the transcript, arrows do not',async()=>{
+  const view=await fullscreenStage(),$=id=>document.getElementById(id),stage=$('stage'),box=id=>$(id).getBoundingClientRect();
+  eq(stage.classList.contains('study-focus'),true);eq($('transcriptPanel').hidden,innerWidth<1101);
+  $('english').textContent='A caption long enough to need more than one line in the fullscreen caption band. '.repeat(3);await tick();
+  const shown={band:box('studyToolbar'),video:box('video')};
+  eq(shown.band.bottom<=shown.video.top,true);
+  hideControls(stage,$('studyToolbar'),$('showStudyControls'));
+  const band=box('studyToolbar'),video=box('video'),handle=box('showStudyControls'),exit=box('exitFullscreen');
+  eq(band.height,shown.band.height);eq(video.top,shown.video.top);eq(video.height,shown.video.height);
+  eq(handle.height>0&&handle.bottom<=band.bottom&&handle.left<band.width/2&&handle.right<exit.left,true);
+  const cue=Object.assign(document.createElement('button'),{className:'cue'});$('transcript').append(cue);
+  view.openPanel('transcript',{focus:false});cue.focus();
+  cue.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));eq(stage.classList.contains('controls-hidden'),true);
+  cue.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true}));eq(stage.classList.contains('controls-hidden'),false);
+  await view.exit();
+});
+await check('A control disabled while focused in the fullscreen ⚙ popover returns focus to ⚙, so Escape closes the popover and fullscreen stays',async()=>{
+  const view=await fullscreenStage(),$=id=>document.getElementById(id);
+  const toggle=document.createElement('button');$('fullscreenComplete').append(toggle);
+  $('studySettings').click();eq($('studySettingsPanel').hidden,false);
+  toggle.focus();
+  const refocused=new Promise((resolve,reject)=>{$('studySettings').addEventListener('focus',resolve,{once:true});setTimeout(()=>reject(Error('focus did not return to ⚙')),2000);});
+  toggle.disabled=true;await refocused;
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  eq($('studySettingsPanel').hidden,true);eq($('stage').classList.contains('study-focus'),true);
+  await view.exit();
 });
 document.querySelector('#results').textContent=JSON.stringify(results,null,2);
 document.documentElement.dataset.result=results.every(row=>row.passed)?'pass':'fail';

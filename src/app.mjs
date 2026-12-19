@@ -25,9 +25,9 @@ import './quiz-view.css';
 import './review-view.css';
 // After the app's own CSS so the map's button reset wins over the global button rule of the same specificity.
 import './concept-map.css';
-import {createIcons, Search, Plus, Settings, X, PanelLeft, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Minimize, Languages, ChevronRight, ChevronDown, Play, Pause, Volume2, VolumeX, PictureInPicture2} from 'lucide';
+import {createIcons, Search, Plus, Settings, X, PanelLeft, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Minimize, Languages, ChevronRight, ChevronDown, Play, Pause, Volume2, VolumeX, PictureInPicture2, MessageCircleQuestionMark, Captions} from 'lucide';
 const $=id=>document.getElementById(id),video=new MediaPlayer($('video'),$('youtubeWrap'));
-createIcons({icons:{Search,Plus,Settings,X,PanelLeft,SkipBack,SkipForward,RotateCcw,RotateCw,Maximize,Minimize,Languages,ChevronRight,ChevronDown,Play,Pause,Volume2,VolumeX,PictureInPicture2},attrs:{'aria-hidden':'true'}});
+createIcons({icons:{Search,Plus,Settings,X,PanelLeft,SkipBack,SkipForward,RotateCcw,RotateCw,Maximize,Minimize,Languages,ChevronRight,ChevronDown,Play,Pause,Volume2,VolumeX,PictureInPicture2,MessageCircleQuestionMark,Captions},attrs:{'aria-hidden':'true'}});
 let follow=true,resumeSaved=0,lectureReady=false,captionLoadingKey='',cacheRequest=0;
 let aiCacheCountState=null,captionCheckError='',chromeAvailability='checking',translatorPromise,autoTranslate=false,sectionError='';
 let announcedEnglish='',announcedTranslation='',announcedError='',chromePhase='',providerRevision=0;

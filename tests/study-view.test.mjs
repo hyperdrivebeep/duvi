@@ -123,19 +123,31 @@ test('the video overlay fullscreen button is hidden only for YouTube, leaving it
   assert.match(css,/\.video-fullscreen\[hidden\][^{]*\{display:none\}/);
 });
 
-const target=matches=>({target:{closest:selector=>matches(selector)?{}:null}});
-test('typing in a note field keeps fullscreen controls hidden; other keys reveal them',()=>{
-  assert.equal(revealsControls(target(selector=>selector.includes('textarea'))),false);
+const target=(matches,extra={})=>({type:'pointermove',...extra,target:{closest:selector=>matches(selector)?{}:null}});
+test('Tab reveals fullscreen controls from anywhere, the transcript and note fields included; arrows, letters and Space do not',()=>{
+  for(const where of [()=>false,selector=>selector.includes('textarea'),selector=>selector.includes('.transcript-panel')])
+    assert.equal(revealsControls(target(where,{type:'keydown',key:'Tab'})),true);
+  for(const key of ['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','r','k',' ','PageDown'])
+    assert.equal(revealsControls(target(()=>false,{type:'keydown',key})),false);
+});
+test('a pointer reveals fullscreen controls except while typing, in the notes panel, or resting on the handle',()=>{
   assert.equal(revealsControls(target(()=>false)),true);
-  assert.equal(revealsControls({target:null}),true);
+  assert.equal(revealsControls({type:'pointerdown',target:null}),true);
+  for(const part of ['textarea','.transcript-panel','#showStudyControls'])assert.equal(revealsControls(target(selector=>selector.includes(part))),false);
 });
-test('the top-edge reveal band leaves the notes panel column uncovered',async()=>{
+test('FS-1: the fullscreen toolbar is a grid band and hiding hides only its buttons; the handle sits at the band\'s left',async()=>{
   const css=await readFile(new URL('../src/study-view.css',import.meta.url),'utf8');
-  const panelWidth=css.match(/\.stage\.study-focus\.has-transcript\{grid-template-columns:minmax\(0,1fr\) (\d+px)\}/)[1];
-  assert.match(css,new RegExp(`\\.study-focus\\.has-transcript\\.controls-hidden::after\\{right:${panelWidth}\\}`));
-});
-test('pointing or clicking in the notes panel keeps fullscreen controls hidden',()=>{
-  assert.equal(revealsControls(target(selector=>selector.includes('.transcript-panel'))),false);
+  const rule=selector=>css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\>]/g,'\\$&')}\\{([^}]*)\\}`))?.[1];
+  assert.match(rule('.study-focus>.toolbar'),/grid-row:1/);
+  assert.doesNotMatch(rule('.study-focus>.toolbar'),/position:absolute/);
+  assert.match(rule('.study-focus.controls-hidden>.toolbar>*'),/visibility:hidden/);
+  assert.equal(rule('.study-focus.controls-hidden>.toolbar'),undefined);
+  assert.match(rule('.study-focus .study-controls-handle'),/left:/);
+  assert.doesNotMatch(rule('.study-focus .study-controls-handle'),/right:/);
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const handle=html.match(/<button id="showStudyControls"[^>]*>.*?<\/button>/)[0];
+  assert.match(handle,/aria-controls="studyToolbar"/);
+  assert.doesNotMatch(handle,/data-lucide="settings"/);
 });
 test('only keyboard focus or a non-button control in the toolbar holds fullscreen controls open',()=>{
   const focused=({tag,visible})=>({matches:selector=>selector===':focus-visible'?visible:selector==='button'&&tag==='button'});
