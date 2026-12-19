@@ -1,4 +1,4 @@
-import {cueAt,koreanCaptionText} from './core.mjs';
+import {cueAt,citedCue,koreanCaptionText} from './core.mjs';
 import {MediaPlayer,youtubeStallURL} from './media.mjs';
 import {LibraryUI} from './library-ui.mjs';
 import {setupStudyView} from './study-view.mjs';
@@ -17,7 +17,7 @@ import {captionStatus,renderCaptionControls} from './caption-status.mjs';
 import {setupLocalASR} from './local-asr-ui.mjs';
 import mapData from './concept-map-data.json';
 import {renderConceptMap,renderLectureConcepts} from './concept-map-view.mjs';
-import {lectureConcepts,attemptsByConcept,evidenceByConcept} from './concept-map-model.mjs';
+import {lectureConcepts,lectureConnection,attemptsByConcept,evidenceByConcept} from './concept-map-model.mjs';
 import './library.css';
 import './study-view.css';
 import './learning.css';
@@ -28,7 +28,7 @@ import './concept-map.css';
 import {createIcons, Search, Plus, Settings, X, PanelLeft, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Minimize, Languages, ChevronRight, ChevronDown, Play, Pause, Volume2, VolumeX, PictureInPicture2, MessageCircleQuestionMark, Captions} from 'lucide';
 const $=id=>document.getElementById(id),video=new MediaPlayer($('video'),$('youtubeWrap'));
 createIcons({icons:{Search,Plus,Settings,X,PanelLeft,SkipBack,SkipForward,RotateCcw,RotateCw,Maximize,Minimize,Languages,ChevronRight,ChevronDown,Play,Pause,Volume2,VolumeX,PictureInPicture2,MessageCircleQuestionMark,Captions},attrs:{'aria-hidden':'true'}});
-let follow=true,resumeSaved=0,lectureReady=false,captionLoadingKey='',cacheRequest=0;
+let follow=true,resumeSaved=0,resumeAt=null,lectureReady=false,captionLoadingKey='',cacheRequest=0;
 let aiCacheCountState=null,captionCheckError='',chromeAvailability='checking',translatorPromise,autoTranslate=false,sectionError='';
 let announcedEnglish='',announcedTranslation='',announcedError='',chromePhase='',providerRevision=0;
 function readStored(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
@@ -115,7 +115,7 @@ async function loadAICache(number=lecture?.number){
 }
 function paintTranslations(){nodes.forEach((node,i)=>node.querySelector('.ko').textContent=shownKorean(i));update();progress();}
 async function load(number){
-  savePosition();save();lectureReady=false;positionState.beginLecture();const requestGeneration=++generation;video.pause();lecture=null;current=-1;repeat=false;follow=true;translationError='';$('repeatLabel').textContent='다시';$('repeat').setAttribute('aria-pressed','false');
+  savePosition();save();lectureReady=false;resumeAt=null;positionState.beginLecture();const requestGeneration=++generation;video.pause();lecture=null;current=-1;repeat=false;follow=true;translationError='';$('repeatLabel').textContent='다시';$('repeat').setAttribute('aria-pressed','false');
   timeline.setMarkers([]);
   renderPlayback();
   $('status').textContent='강의와 자막을 불러오는 중…';$('captionNotice').hidden=true;$('localASRLabel').hidden=true;captionCheckError='';aiCacheCountState=null;sectionError='';
@@ -133,7 +133,7 @@ async function load(number){
   renderTranscript();renderCaptionNotice();
   localStorage.setItem('mit6100-lecture',String(number));history.replaceState(null,'',`?lecture=${encodeURIComponent(number)}`);renderLibrary();progress();
   if(!lecture.cues.length&&lecture.captionStatus==='pending'&&!lecture.unavailable)void prepareCaptions();
-  await loadAICache(number);await mediaLoading;if(requestGeneration!==generation)return;video.playbackRate=Number($('speed').value);const resume=Number(playPositions[number]);if(Number.isFinite(resume)&&resume>0)video.currentTime=Math.min(resume,lecture.duration||lecture.cues.at(-1)?.end||resume);lectureReady=true;renderPlayback();update();if(translator&&chromeMode())void translateAhead();renderAI();learningUI.lectureChanged();lectureQuizChanged();
+  await loadAICache(number);await mediaLoading;if(requestGeneration!==generation)return;video.playbackRate=Number($('speed').value);const resume=Number(playPositions[number]);if(Number.isFinite(resume)&&resume>0)video.currentTime=resumeAt=Math.min(resume,lecture.duration||lecture.cues.at(-1)?.end||resume);lectureReady=true;renderPlayback();update();if(translator&&chromeMode())void translateAhead();renderAI();learningUI.lectureChanged();lectureQuizChanged();
 }
 function renderTranscript(){
   $('transcript').replaceChildren();nodes=lecture.cues.map((cue,i)=>{const b=document.createElement('button');b.className='cue';const t=document.createElement('time');t.textContent=fmt(cue.start);const e=document.createElement('span');e.className='en';e.textContent=cue.en;const k=document.createElement('span');k.className='ko';k.textContent=shownKorean(i);b.append(t,e,k);b.onclick=()=>seek(i);$('transcript').append(b);return b;});
@@ -470,7 +470,7 @@ letterKeys.checked=readStored('duvi-lecture-letter-keys',true)!==false;
 letterKeys.onchange=()=>{try{localStorage.setItem('duvi-lecture-letter-keys',JSON.stringify(letterKeys.checked));}catch{}};
 installLectureKeys(window,{active:()=>shell.current()==='lecture'&&!document.querySelector('dialog[open]'),press:id=>$(id).click(),letterKeys:()=>letterKeys.checked});
 const libraryUI=new LibraryUI({api,load,openDialog,closeDialog,closeLibrary:()=>shell.closeLibrary(),playPositions,format:fmt});
-const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabel('stageChatTab','질문',count),player:{time:()=>video.currentTime,seek:seekTime,pause:()=>video.pause(),isPlaying:()=>!video.paused,duration:()=>video.duration||lecture?.duration||lecture?.cues.at(-1)?.end||0,openSettings:async()=>{await studyView.exit();openDialog('settingsDialog',$('openQuestion'));}},openPanel:name=>studyView.openPanel(name),closeLibrary:()=>shell.closeLibrary(),showView:view=>shell.show(view),getModel:()=>$('model').value,
+const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabel('stageChatTab','질문',count),player:{time:()=>video.currentTime,seek:seekTime,pause:()=>video.pause(),play:()=>void video.play(),isPlaying:()=>!video.paused,resumeTime:()=>resumeAt,duration:()=>video.duration||lecture?.duration||lecture?.cues.at(-1)?.end||0,openSettings:async()=>{await studyView.exit();openDialog('settingsDialog',$('openQuestion'));}},openPanel:name=>studyView.openPanel(name),closeLibrary:()=>shell.closeLibrary(),showView:view=>shell.show(view),getModel:()=>$('model').value,
   onTimelineMarkers:items=>timeline.setMarkers(items),
   onStateChange:(roadmap,progress)=>libraryUI.setLearning({roadmap,progress,onComplete:resource=>learningUI.complete(resource),onPhase:id=>learningUI.openPhase(id)}),
   onRestorePositions:()=>positionState.restore(lecture?.number,video.paused),
@@ -478,7 +478,10 @@ const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabe
     snapshot:()=>{savePosition();return positionState.snapshot();},
     merge:positions=>positionState.merge(positions,lecture?.number,video.paused)
   },
-  cueAt:seconds=>{const i=lecture?.cues.length?cueAt(lecture.cues,seconds):-1;return i>=0?{en:lecture.cues[i].en,ko:shownKorean(i)}:null;},
+  cueAt:(seconds,{cited=false}={})=>{const i=lecture?.cues.length?(cited?citedCue:cueAt)(lecture.cues,seconds):-1;return i>=0?{en:lecture.cues[i].en,ko:shownKorean(i),start:lecture.cues[i].start}:null;},
+  startPositions:positionState.snapshot(),
+  openLecture:({lectureId,seconds})=>openTarget({kind:'lecture',lectureId,seconds}).catch(error=>{$('status').textContent=error.message;}),
+  connection:lectureId=>{const link=lectureConnection(mapData,lectureId);return link&&{...link,open:id=>void openMap(id)};},
   capture:()=>lecture?{lectureId:String(lecture.number),title:lecture.title,anchor:makeAnchor({lecture,seconds:video.currentTime,cue:lecture.cues[Math.max(current,0)],translation:translated(Math.max(current,0))||''})}:null,
   onOpen:async resource=>{const {lectureId}=resource.videoId?await api('/api/learning/v4-video',{videoId:resource.videoId}):resource;shell.show('lecture');await refreshLibrary(lectureId);if(!libraryUI.rows.some(row=>String(row.number)===String(lectureId)))throw new Error('이 강의는 아직 준비되지 않았습니다. “순서대로 강의 폴더 준비”를 먼저 눌러주세요.');$('lecture').value=lectureId;await load(lectureId);if(resource.start!==undefined)video.currentTime=resource.start;},
   onPrepare:()=>refreshLibrary($('lecture').value),
@@ -569,9 +572,10 @@ async function openTarget(target){
   });
   if(!opened)$('status').textContent='이 링크는 열 수 없습니다.';
 }
+// The learning state loads beside the lecture, so the 오늘 block and records show while the media still loads.
+void learningUI.init();
 try{
   await refreshSession();const wanted=new URLSearchParams(location.search).get('lecture')||localStorage.getItem('mit6100-lecture')||'1';await refreshLibrary(wanted);await load($('lecture').value);
 }catch(error){$('aiStatus').textContent=error.message;$('status').textContent=error.message;}
 studyView.openPanel('chat',{focus:false});
-void learningUI.init();
 setInterval(async()=>{if(polling||accountBusy)return;polling=true;try{await refreshSession();}catch(error){$('aiStatus').textContent=error.message;}finally{polling=false;}},3000);

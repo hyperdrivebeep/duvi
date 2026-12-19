@@ -5,7 +5,66 @@ import {parseEvents,textSegments,parseClock,composerAction,lectureThreads,withTh
 import {recordInput} from '../src/learning-ui.mjs';
 import {recordMarkdown} from '../src/learning-model.mjs';
 import {ChatPanel} from '../src/learning-chat.mjs';
-import {installDom,createRoot,byTag,byText} from './fake-dom.mjs';
+import {cueAt,citedCue} from '../src/core.mjs';
+import {installDom,createRoot,byTag,byText,settle} from './fake-dom.mjs';
+
+/** Text a learner can see: hidden subtrees left out. */
+const shown=node=>node.hidden?'':node.text+node.childNodes.map(shown).join('');
+class BarePanel extends ChatPanel{build(){} render(){}}
+const dueItem={key:'t:q1',kind:'qa',seconds:100,due:true,explained:true,open:false,question:{id:'q1',role:'user',text:'이전 값은?',seconds:100},
+  record:{id:'d1',revision:2,explanation:'이름표 비유 설명',anchor:{sourceText:'Ana and Bob',translation:'아나와 밥'}},answers:[{id:'a1',role:'assistant',text:'AI 답 본문',seconds:100}]};
+
+test('a due record is recalled before its explanation or AI answer can be seen; the explanation opens only on request',()=>{
+  const restore=installDom();
+  try{
+    const panel=new BarePanel(createRoot(),{getState:()=>({records:[]})});
+    const root=createRoot();root.append(panel.group(dueItem),panel.mine(dueItem));
+    assert.doesNotMatch(shown(root),/이름표 비유|AI 답 본문/);
+    assert.match(shown(root),/보지 않고 먼저 떠올려 보세요/);
+    assert.deepEqual(byTag(root,'input').filter(node=>node.type==='radio').map(node=>[node.value,!!node.checked]),[['1',false],['3',true],['7',false]]);
+    byText(root,'내 이전 설명 열기','button').click();
+    assert.match(shown(root),/이름표 비유 설명/);assert.doesNotMatch(shown(root),/AI 답 본문/);
+  }finally{restore();}
+});
+
+test('recall saves through the review route: empty input says why and keeps it, the chosen interval is sent, a 409 keeps the input',async()=>{
+  const restore=installDom(),calls=[];let fail=null;
+  try{
+    const panel=new BarePanel(createRoot(),{getState:()=>({records:[]}),reload:async()=>{},saveReview:async body=>{calls.push(body);if(fail)throw fail;return {records:[{id:'d1',reviewDueAt:'2026-12-27T00:00:00Z'}]};}});
+    panel.notice={textContent:''};
+    const card=panel.mine(dueItem),form=byTag(card,'form')[0],text=byTag(form,'textarea')[0],notice=()=>byTag(form,'p').find(node=>node.getAttribute('role')==='status');
+    text.value='   ';form.dispatch('submit');await settle();
+    assert.deepEqual(calls,[]);assert.match(notice().textContent,/한 줄이라도/);assert.equal(text.value,'   ');
+    text.value='떠올린 내용';const [one,three,seven]=byTag(form,'input');three.checked=false;seven.checked=true;
+    fail=Object.assign(new Error('다른 창에서 바뀜'),{status:409});form.dispatch('submit');await settle();
+    assert.equal(text.value,'떠올린 내용');assert.match(notice().textContent,/입력은 유지됩니다/);assert.ok(byText(notice(),'최신 기록 확인 · 입력 유지','button'));
+    fail=null;form.dispatch('submit');await settle();
+    assert.deepEqual(calls.at(-1),{id:'d1',reflection:'떠올린 내용',help:'none',intervalDays:7});
+    assert.match(panel.notice.textContent,/회상을 저장했습니다/);assert.equal(one.checked,false);
+  }finally{restore();}
+});
+
+test('a [mm:ss] time link in an AI answer goes to the sentence the tutor saw under that label, not the one playing at that second',()=>{
+  const cues=[{start:65,end:70.75,en:'A'},{start:70.75,end:75,en:'B'}];
+  assert.equal(cueAt(cues,70),0);assert.equal(citedCue(cues,70),1);assert.equal(citedCue(cues,66),0);assert.equal(citedCue(cues,90),-1);
+  const restore=installDom(),seeks=[];
+  try{
+    const panel=new BarePanel(createRoot(),{seek:seconds=>seeks.push(seconds),cueAt:(seconds,{cited}={})=>{const i=(cited?citedCue:cueAt)(cues,seconds);return i<0?null:{...cues[i],start:cues[i].start};}});
+    const node=createRoot();panel.fill(node,'여기 [01:10] 봐요',true);byTag(node,'button')[0].click();
+    assert.ok(Math.abs(seeks[0]-70.77)<1e-9);
+    // The question's own chip keeps its exact time.
+    panel.chip(70.9,'질문한 시점').click();assert.equal(seeks[1],70.9);
+  }finally{restore();}
+});
+
+test('the "멈췄습니다" notice of a send stays only while the video is still paused there',()=>{
+  let playing=false;const text='영상을 01:40에서 멈췄습니다. 답을 읽고 다시 재생하세요.';
+  const panel=()=>Object.assign(Object.create(ChatPanel.prototype),{notice:{textContent:text},paused:{seconds:100,text},isPlaying:()=>playing,played:new Set(),clock:''});
+  const still=panel();still.tick(100.6);assert.equal(still.notice.textContent,text);
+  const moved=panel();moved.tick(240);assert.equal(moved.notice.textContent,'');assert.equal(moved.paused,null);
+  const resumed=panel();playing=true;resumed.tick(100.2);assert.equal(resumed.notice.textContent,'');
+  const replaced=panel();playing=false;replaced.notice.textContent='답변을 멈췄습니다.';replaced.tick(240);assert.equal(replaced.notice.textContent,'답변을 멈췄습니다.');
+});
 
 test('empty notice styling clips status regions without removing them or occupying layout space',()=>{
   const css=file=>readFileSync(new URL(`../src/${file}.css`,import.meta.url),'utf8');
@@ -116,7 +175,7 @@ test('saving a reloaded explanation without typing clears its old revision',asyn
 
 test('switching lectures isolates the draft and typing time, including a failure arriving after the switch',async()=>{
   let lectureId='1',reject;
-  const panel=Object.assign(Object.create(ChatPanel.prototype),{questions:new Map(),input:{value:''},capture:()=>({lectureId}),getState:()=>({chats:[]}),time:()=>300,editing:new Set(),notice:{},fit(){},render(){},reveal(){},hideCite(){},liveNode(){},autoPause:{checked:false},modelSelect:{value:'m'},sendTranscript:{input:{checked:true}},sendNotes:{input:{checked:false}},stream:()=>new Promise((_resolve,no)=>{reject=no;})});
+  const panel=Object.assign(Object.create(ChatPanel.prototype),{questions:new Map(),input:{value:''},capture:()=>({lectureId}),getState:()=>({chats:[]}),time:()=>300,editing:new Set(),notice:{},fit(){},render(){},reveal(){},hideCite(){},liveNode(){},renderConnection(){},position(){},autoPause:{checked:false},modelSelect:{value:'m'},sendTranscript:{input:{checked:true}},sendNotes:{input:{checked:false}},stream:()=>new Promise((_resolve,no)=>{reject=no;})});
   panel.sync();panel.input.value='첫 강의';panel.anchor=72;
   lectureId='2';panel.sync();assert.deepEqual([panel.input.value,panel.anchor],['',null]);panel.input.value='둘째 강의';panel.anchor='detached';
   lectureId='1';panel.sync();assert.deepEqual([panel.input.value,panel.anchor],['첫 강의',72]);

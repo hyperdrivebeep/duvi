@@ -21,7 +21,7 @@ export function renderRecords(root,{state,review=false,filter='all',onFilter=()=
     if(record.question&&record.title)card.append(el('p','muted',`제목: ${record.title}`));
     card.append(el('p','muted',`${where(record,lectureName)} · ${HELP[record.help]||'도움 미기록'}`));
     if(record.reviewDueAt)card.append(el('p','muted',`다음 복습: ${new Date(record.reviewDueAt).toLocaleString('ko-KR')}`));
-    if(review)card.append(...recallForm(record,{onReview,onReload}));
+    if(review)card.append(recallForm(record,{onReview,onReload}));
     else if(record.explanation)card.append(el('p','learning-label','내 설명'),el('p','learning-preserve',record.explanation));
     if(!review&&record.aiAnswer){const answer=el('details','learning-ai-saved');answer.append(el('summary','','AI 제안 보기'),el('p','learning-preserve',record.aiAnswer));card.append(answer);}
     else card.append(el('p','learning-open-tag',isOpenQuestion(record)?'○ 열린 질문 · 아직 내 설명 전':'● 질문만 저장 · 복습 기록 있음'));

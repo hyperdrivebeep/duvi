@@ -35,9 +35,9 @@ export function composerAction(event){
  */
 export function typingAnchor(anchor,value,now){if(!value.trim())return null;return anchor??now;}
 export function questionSeconds(anchor,now){return typeof anchor==='number'?anchor:now;}
-/** The summary line of the composer's ⋯ 보낼 설정 disclosure: what the next question carries, e.g. "대본 ±1분 · 노트 포함". */
+/** The composer's send line ("보낼 자료: …"): what the next question carries, e.g. "대본 ±1분 · 내 노트 · 보내면 멈춤". */
 export function sendSettingsSummary({transcript,notes,autoPause=false,startNew=false,span=CONTEXT_SECONDS}){
-  const parts=[transcript?`대본 ±${span%60?`${span}초`:`${span/60}분`}`:'대본 안 보냄',notes?'노트 포함':'노트 없음'];
+  const parts=[transcript?`대본 ±${span%60?`${span}초`:`${span/60}분`}`:'대본 안 보냄',notes?'내 노트':'내 노트 안 보냄'];
   if(autoPause)parts.push('보내면 멈춤');
   if(startNew)parts.push('새 대화');
   return parts.join(' · ');

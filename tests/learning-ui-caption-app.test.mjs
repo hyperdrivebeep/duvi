@@ -74,7 +74,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     './quiz-api.mjs':{createLearningViewApi:()=>({quizzes:async()=>({sets:[]})})},
     './sources-settings.mjs':{renderSourcesSettings:()=>({})},
     './concept-map-data.json':{default:{}},
-    './concept-map-model.mjs':{lectureConcepts:()=>[],attemptsByConcept(){},evidenceByConcept(){}},
+    './concept-map-model.mjs':{lectureConcepts:()=>[],lectureConnection:()=>null,attemptsByConcept(){},evidenceByConcept(){}},
     lucide:{createIcons(){},...Object.fromEntries('Search Plus Settings X PanelLeft SkipBack SkipForward RotateCcw RotateCw Maximize Minimize Languages ChevronRight ChevronDown Play Pause Volume2 VolumeX PictureInPicture2 MessageCircleQuestionMark Captions'.split(' ').map(icon=>[icon,null]))}
   };
   const url=new URL(`../src/app.mjs?caption-test=${encodeURIComponent(t.name)}`,import.meta.url);
@@ -337,7 +337,7 @@ test('saved Korean captions show without LaTeX delimiters in the caption line, t
   const [,en,ko]=a.$('transcript').children[0].children;
   assert.equal(en.textContent,'Add \\(f\\) and \\(g\\).');
   assert.equal(ko.textContent,'두 함수 f와 g를 더해 새 함수 f+g를 만듭니다.');
-  assert.deepEqual(a.learning.cueAt(11),{en:'Second',ko:'식 x^2'});
+  assert.deepEqual(a.learning.cueAt(11),{en:'Second',ko:'식 x^2',start:10});
   assert.deepEqual(translations,stored);
 });
 

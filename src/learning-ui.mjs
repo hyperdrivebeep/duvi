@@ -8,7 +8,7 @@ import {LearningBackupUI} from './learning-backup-ui.mjs';
 import {LearningSyncUI} from './learning-sync-ui.mjs';
 import {ChatPanel} from './learning-chat.mjs';
 import {withThread} from './learning-chat-model.mjs';
-import {lectureStream} from './learning-stream-model.mjs';
+import {lectureStream,lastStudy,daysSince} from './learning-stream-model.mjs';
 export function recordInput(record){return Object.fromEntries(['id','resourceId','lectureId',...RECORD_FIELDS,'aiAnswer','help','anchor','reviewDueAt'].filter(key=>record[key]!==undefined).map(key=>[key,record[key]]));}
 /** The panel re-renders while the dialog loads, so fall back to the re-created control with the same label. */
 export function returnFocusTarget({opener,label,root}){
@@ -16,8 +16,8 @@ export function returnFocusTarget({opener,label,root}){
   return label&&root?[...root.querySelectorAll('button,a,summary')].find(node=>node.textContent===label)||null:null;
 }
 export class LearningUI{
-  constructor({api,stream,capture,onOpen,onOpenConcept,onJump,onPrepare,onRestorePositions=()=>{},resumeSync,onStateChange=()=>{},getModel,openPanel,closeLibrary,showView=()=>{},player,cueAt,onChatCount=()=>{},onTimelineMarkers=()=>{}}){
-    Object.assign(this,{api,capture,onOpen,onOpenConcept,onJump,onPrepare,onRestorePositions,resumeSync,onStateChange,getModel,openPanel,closeLibrary,showView,player,onTimelineMarkers});
+  constructor({api,stream,capture,onOpen,onOpenConcept,onJump,onPrepare,onRestorePositions=()=>{},resumeSync,onStateChange=()=>{},getModel,openPanel,closeLibrary,showView=()=>{},player,cueAt,onChatCount=()=>{},onTimelineMarkers=()=>{},startPositions={},openLecture,connection}){
+    Object.assign(this,{api,capture,onOpen,onOpenConcept,onJump,onPrepare,onRestorePositions,resumeSync,onStateChange,getModel,openPanel,closeLibrary,showView,player,onTimelineMarkers,startPositions});
     this.state={revision:0,records:[],progress:{},chats:[]};this.roadmap=null;this.view='roadmap';this.loaded=false;this.saving=false;
     this.dialog=document.getElementById('learningDialog');this.content=document.getElementById('learningContent');this.notice=document.getElementById('learningNotice');
     const header=this.dialog.querySelector('.dialog-header');
@@ -34,7 +34,10 @@ export class LearningUI{
     this.chat=new ChatPanel(document.getElementById('learningChat'),{api,stream,capture,...player,getState:()=>this.state,
       applyThread:(thread,revision,record)=>this.applyThread(thread,revision,record),openDetails:(record,history)=>this.edit(record,history),cueAt,onCount:onChatCount,
       saveExplanation:(item,text,help,revision)=>this.saveExplanation(item,text,help,revision),
-      latestExplanation:async key=>{await this.refresh();return this.streamItems().find(row=>row.key===key)?.record;}});
+      latestExplanation:async key=>{await this.refresh();return this.streamItems().find(row=>row.key===key)?.record;},
+      saveReview:body=>this.mutate('/api/learning/review',body),reload:()=>this.refresh(),loaded:()=>this.loaded,lectureName:id=>this.lectureName(id),
+      returning:()=>this.returning&&{...this.returning,days:daysSince(this.returning.at)},openLecture,connection,
+      nextTask:()=>{const label=this.loaded&&this.nextLabel();return label&&{label,action:()=>this.nextAction(label,'chat-link today-next-action')};}});
     this.nav=document.getElementById('learningNav');for(const [id,title]of Object.entries({roadmap:'학습 로드맵',records:'내 기록',review:'복습',backup:'백업·동기화'})){const tab=button(title,()=>this.select(id));tab.dataset.learningView=id;this.nav.append(tab);}
     document.getElementById('openLearning').onclick=()=>this.open('roadmap');
     for(const opener of document.querySelectorAll('[data-open-learning]'))opener.onclick=()=>this.open(opener.dataset.openLearning);
@@ -79,17 +82,25 @@ export class LearningUI{
     // A just-created chat record starts at 1. A later revision belongs to another edit.
     return this.saveRecord({...record,revision:baseRevision??1,explanation,help,reviewDueAt:record.reviewDueAt??new Date(Date.now()+86400000).toISOString()});
   }
-  async refresh(){const [state,roadmap]=await Promise.all([this.api('/api/learning'),this.api('/api/learning/roadmap')]);if(!this.loaded||state.revision>=this.state.revision)this.state=state;this.roadmap=roadmap;this.loaded=true;this.sync();this.chat.sync();}
+  async refresh(){
+    const [state,roadmap]=await Promise.all([this.api('/api/learning'),this.api('/api/learning/roadmap')]);
+    // The return line describes the visit before this one, so it is read once, from the state and positions found at start.
+    if(!this.loaded)this.returning=lastStudy(state,this.startPositions);
+    if(!this.loaded||state.revision>=this.state.revision)this.state=state;this.roadmap=roadmap;this.loaded=true;this.sync();this.chat.sync();
+  }
+  /** The roadmap's next task (nextStudyStep): its label, and the control that opens it. */
+  nextLabel(){const step=nextStudyStep(this.roadmap,this.state.progress);return step?`${step.item.label?`${step.item.label} · `:''}${step.item.title}`:'';}
+  nextAction(text,className){
+    const {item,kind}=nextStudyStep(this.roadmap,this.state.progress);
+    const action=kind==='resource'?resourceAction(item,text,r=>this.openResource(r)):button(text,()=>this.open('roadmap',item.id));
+    action.classList.add(...className.split(' '));return action;
+  }
   sync(){
     this.renderPanel();this.onTimelineMarkers(this.streamItems());this.chat.renderLog();this.updateRoadmap?.(this.state);this.onStateChange(this.roadmap,this.state.progress);
-    const {progress}=this.state,step=nextStudyStep(this.roadmap,progress);
+    const {progress}=this.state,next=this.nextLabel();
     this.resume.replaceChildren(el('p','muted',progressText(this.roadmap,progress)));
-    if(step){
-      const {item,kind}=step;
-      const label=`다음 · ${item.label?`${item.label} · `:''}${item.title}`;
-      const action=kind==='resource'?resourceAction(item,label,r=>this.openResource(r)):button(label,()=>this.open('roadmap',item.id));
-      action.classList.add('learning-resume-action');this.resume.append(action);
-    }else this.resume.append(button('✓ 계획 완료 · 복습하기',()=>this.open('review')));
+    if(next)this.resume.append(this.nextAction(`다음 · ${next}`,'learning-resume-action'));
+    else this.resume.append(button('✓ 계획 완료 · 복습하기',()=>this.open('review')));
     if(this.resourceError){const error=el('p','notice',this.resourceError);error.setAttribute('role','status');this.resume.append(error,button('로드맵에서 강의 준비',()=>this.open('roadmap')));}
   }
   async openPhase(id){await this.open('roadmap');const section=[...this.content.querySelectorAll('[data-phase-id]')].find(node=>node.dataset.phaseId===id);if(section){section.open=true;section.querySelector('summary').focus();section.scrollIntoView({block:'start'});}}

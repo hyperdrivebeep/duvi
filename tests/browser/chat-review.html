@@ -56,12 +56,15 @@ await check('Composer preserves starter focus, clears the edited unsent draft, a
   eq(reloaded.input.value,'replacement');eq(reloaded.unsent,false);eq(reloaded.questionId,null);eq(reloaded.notice.textContent,'');
   const settings=root.querySelector('details.chat-settings');eq(!!settings,true);eq(settings.open,false);
   for(const selector of ['select[aria-label="답변 모델"]','.chat-toggle input','.chat-new','.chat-send-context'])eq(settings.contains(root.querySelector(selector)),true);
-  eq(root.querySelector('.chat-context').textContent,'보내면 이 시각의 질문으로 자동 기록 · AI 답은 제안');
-  eq(settings.contains(root.querySelector('.chat-context')),false);eq(settings.contains(root.querySelector('.chat-composer')),false);
+  // Above the input the question's time and that it is recorded; under it the send line whose summary opens the settings.
+  eq(root.querySelector('.chat-anchor').textContent.replace('×',''),'00:07에 질문보내면 이 시각 기록으로 저장');
+  eq(root.querySelector('.chat-anchor-label').control,chat.input);
+  eq(settings.contains(root.querySelector('.chat-anchor')),false);eq(settings.contains(root.querySelector('.chat-composer')),false);
+  eq(root.querySelector('.chat-settings>summary').textContent.startsWith('보낼 자료: '),true);eq(root.querySelector('.chat-settings-title').textContent,'바꾸기');
   eq([...root.querySelectorAll('.chat-filters button')].map(node=>node.textContent).join(),'전체 1,열린 질문 0');
-  const state=()=>root.querySelector('.chat-settings-state').textContent;eq(state(),'대본 ±1분 · 노트 포함');
-  const transcript=root.querySelector('.chat-send-context input');transcript.click();eq(state(),'대본 안 보냄 · 노트 포함');
-  chat.autoPause.click();eq(state(),'대본 안 보냄 · 노트 포함 · 보내면 멈춤');
+  const state=()=>root.querySelector('.chat-settings-state').textContent;eq(state(),'대본 ±1분 · 내 노트');
+  const transcript=root.querySelector('.chat-send-context input');transcript.click();eq(state(),'대본 안 보냄 · 내 노트');
+  chat.autoPause.click();eq(state(),'대본 안 보냄 · 내 노트 · 보내면 멈춤');
   root.querySelector('.chat-new').click();eq(state().endsWith('새 대화'),true);
   eq(counts.at(-1),1);transcript.click();
 });
@@ -95,10 +98,31 @@ await check('Saving my explanation updates the 보낼 설정 summary and the not
   const {chat,record,state:learning}=panel({saveExplanation:async(_item,text)=>{record.explanation=text;record.revision+=1;}});
   record.explanation='';learning.chats=[{id:'t',lectureId:'1',updatedAt:'2026-11-25T00:00:00.000Z',messages:[{role:'user',text:'Q',seconds:7,recordId:'r'}]}];chat.sync();
   const state=()=>root.querySelector('.chat-settings-state').textContent;
-  eq(chat.sendNotes.text.textContent,'이 강의 내 노트 0');eq(chat.sendNotes.input.disabled,true);eq(state().includes('노트 없음'),true);
+  eq(chat.sendNotes.text.textContent,'이 강의 내 노트 0');eq(chat.sendNotes.input.disabled,true);eq(state().split(' · ')[1],'내 노트 안 보냄');
   root.querySelector('.chat-link').click();const input=root.querySelector('.chat-mine-edit textarea');
   input.value='내 말로 쓴 설명';input.dispatchEvent(new Event('input'));root.querySelector('.chat-mine-edit [type=submit]').click();await tick();await tick();
-  eq(chat.sendNotes.text.textContent,'이 강의 내 노트 1');eq(chat.sendNotes.input.disabled,false);eq(state().includes('노트 포함'),true);
+  eq(chat.sendNotes.text.textContent,'이 강의 내 노트 1');eq(chat.sendNotes.input.disabled,false);eq(state().split(' · ')[1],'내 노트');
+});
+await check('A due question is recalled in place: explanation and AI answer hidden until asked, scoped today counts, filter kept',async()=>{
+  const reviews=[];
+  const {chat,record,state:learning}=panel({saveReview:async body=>{reviews.push(body);record.reviewDueAt='2099-01-01T00:00:00.000Z';record.reviews=[{at:'x'}];chat.renderLog();return {records:[record]};}});
+  Object.assign(record,{explanation:'비밀 설명',reviewDueAt:'2020-01-01T00:00:00.000Z',anchor:{seconds:7,sourceText:'Caption then',translation:'그때 자막'}});
+  learning.chats=[{id:'t',lectureId:'1',updatedAt:'2026-12-01T00:00:00.000Z',messages:[{id:'q',role:'user',text:'Q',seconds:7,recordId:'r'},{id:'a',role:'assistant',text:'AI 비밀 답',seconds:7}]}];
+  learning.records.push({id:'o',lectureId:'2',question:'다른 질문',explanation:'',anchor:{lectureId:'2',seconds:30},reviews:[]});
+  chat.sync();
+  eq(root.innerText.includes('비밀 설명')||root.innerText.includes('AI 비밀 답'),false);
+  eq(root.querySelector('.chat-today').innerText.replace(/\s+/g,' ').trim().startsWith('오늘 복습 1 · 이 강의 1 · 다른 강의 0 열린 질문 1 · 이 강의 0 · 다른 강의 1'),true);
+  eq(root.querySelector('.chat-recall .chat-quote-label').textContent,'질문 시각의 자막 · 답의 근거 아님');
+  eq([...root.querySelectorAll('.chat-recall input[type=radio]')].map(node=>`${node.value}:${node.checked}`).join(),'1:false,3:true,7:false');
+  [...root.querySelectorAll('.chat-recall button')].find(node=>node.textContent==='내 이전 설명 열기').click();
+  eq(root.innerText.includes('비밀 설명'),true);eq(root.innerText.includes('AI 비밀 답'),false);
+  root.querySelector('.chat-recall textarea').value='떠올림';root.querySelector('.chat-recall form').requestSubmit();await tick();
+  eq(JSON.stringify(reviews),JSON.stringify([{id:'r',reflection:'떠올림',help:'none',intervalDays:3}]));
+  eq(!!root.querySelector('.chat-recall'),false);eq(document.activeElement.textContent,'고치기');
+  // After recall the answer folds under 내 설명 and opens on request; the 열린 질문 filter is still there.
+  eq(root.innerText.includes('AI 비밀 답'),false);
+  [...root.querySelectorAll('.chat-link')].find(node=>node.textContent==='AI 제안 보기').click();eq(root.innerText.includes('AI 비밀 답'),true);
+  eq([...root.querySelectorAll('.chat-filters button')].map(node=>node.textContent).join(),'전체 1,열린 질문 0');
 });
 await check('Likely sync mis-pairs show a notice without moving or rewriting messages',()=>{
   const {chat,state}=panel();state.records=[];

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lectureStream,filterStream,streamCounts,nowIndex,timelineMarkers} from '../src/learning-stream-model.mjs';
+import {lectureStream,filterStream,streamCounts,nowIndex,timelineMarkers,todayScope,lastStudy,daysSince} from '../src/learning-stream-model.mjs';
 import {typingAnchor,questionSeconds,contextRange,chatContextChoice,lectureNoteCount,CHAT_CONTEXT_KEY} from '../src/learning-chat-model.mjs';
 
 const message=(id,role,seconds,extra={})=>({id,role,text:`${role} ${id}`,at:`2026-11-21T09:00:${String(seconds%60).padStart(2,'0')}Z`,seconds,model:'m',...extra});
@@ -24,6 +24,29 @@ test('one lecture stream orders chat questions and other records by lecture time
   assert.deepEqual(streamCounts(items),{all:3,open:2});
   assert.deepEqual(filterStream(items,'open').map(item=>item.key),['record:r2','t1:u2']);
   assert.deepEqual(lectureStream({chats:[],records:[]},'1'),[]);
+});
+test('today counts carry their scope (this lecture, other lectures) and list the other lectures\' items by title only',()=>{
+  const now=Date.parse('2026-12-20T12:00:00Z'),past='2026-12-19T00:00:00Z',later='2026-12-25T00:00:00Z';
+  const scoped={
+    chats:[{id:'t',lectureId:'1',messages:[message('q1','user',100,{recordId:'d1'}),message('q2','user',200)]},{id:'u',lectureId:'2',messages:[message('q3','user',50)]}],
+    records:[record('d1',100,{explanation:'first secret',reviewDueAt:past}),record('f',300,{explanation:'not due',reviewDueAt:later}),
+      record('d2',830,{lectureId:'2',anchor:{lectureId:'2',seconds:830},question:'',explanation:'other secret',reviewDueAt:past})],
+  };
+  const scope=todayScope(scoped,'1',now);
+  assert.deepEqual([scope.here,scope.other],[{due:1,open:1},{due:1,open:1}]);
+  assert.deepEqual(scope.others.map(row=>[row.lectureId,row.seconds,row.title,row.due]),[['2',830,'내 설명',true],['2',50,'user q3',false]]);
+  assert.doesNotMatch(JSON.stringify(scope),/secret/);
+  assert.deepEqual(lectureStream(scoped,'1',now).map(item=>item.due),[true,false,false]);
+  assert.deepEqual(todayScope(scoped,'2',now).here,{due:1,open:1});
+});
+test('the last study is the latest record, review, chat or saved position, and the stop is the latest position',()=>{
+  const state={records:[record('r',10,{createdAt:'2026-12-14T09:00:00Z',updatedAt:'2026-12-15T09:00:00Z',reviews:[{at:'2026-12-16T09:00:00Z'}]})],chats:[{id:'c',lectureId:'1',updatedAt:'2026-12-13T09:00:00Z',messages:[]}]};
+  const at=Date.parse('2026-12-17T09:00:00Z');
+  assert.deepEqual(lastStudy(state,{1:{seconds:1258,updatedAt:at},2:{seconds:30,updatedAt:at-1000},3:{seconds:0,updatedAt:at+1}}),{at,lectureId:'1',seconds:1258});
+  assert.deepEqual(lastStudy(state,{1:{seconds:40,updatedAt:0}}),{at:Date.parse('2026-12-16T09:00:00Z')});
+  assert.equal(lastStudy({records:[],chats:[]},{}),null);
+  assert.equal(daysSince(new Date(2026,11,17,23,0).getTime(),new Date(2026,11,20,1,0).getTime()),3);
+  assert.equal(daysSince(new Date(2026,11,20,0,5).getTime(),new Date(2026,11,20,23,0).getTime()),0);
 });
 test('the 지금 line sits before the first question asked later than the playback time',()=>{
   const items=lectureStream(state,'1');
