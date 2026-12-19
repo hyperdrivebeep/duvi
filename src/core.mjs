@@ -36,6 +36,15 @@ export function sentences(cues) {
   return result;
 }
 
+/**
+ * The cue a whole-second [mm:ss] reference in an AI answer means. The transcript sent to the tutor labels each line with
+ * its start floored to the second, so a cue starting within that second wins over the cue playing at the second itself.
+ */
+export function citedCue(cues, seconds) {
+  const exact = cues.findIndex(cue => Math.floor(cue.start) === seconds);
+  return exact >= 0 ? exact : cueAt(cues, seconds);
+}
+
 export function cueAt(cues, time) {
   let lo = 0, hi = cues.length - 1;
   while (lo <= hi) {

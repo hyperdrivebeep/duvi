@@ -53,7 +53,8 @@ test('a chat turn streams deltas and stores both messages with time and model',a
   assert.deepEqual((await store.get()).chats,[thread]);
   const body=calls[0].body;assert.equal(body.instructions,CHAT_INSTRUCTIONS);assert.equal(body.store,false);assert.equal(body.stream,true);
   const context=JSON.parse(body.input[0].content.split('\n').slice(1).join('\n'));
-  assert.equal(context.lecture.title,'MIT 1. Introduction');assert.equal(context.playback,'01:42');assert.equal(context.roadmap.concept,'MIT 1. Introduction to CS and Programming Using Python');
+  // The playback time at 102 s is labelled like the line playing then (01:40), so a cited [01:40] names that sentence.
+  assert.equal(context.lecture.title,'MIT 1. Introduction');assert.equal(context.playback,'01:40');assert.equal(context.roadmap.concept,'MIT 1. Introduction to CS and Programming Using Python');
   // ±60 s around 102 s covers cues 8..32; the cue playing is marked and carries its Korean translation.
   assert.equal(context.transcript[0].at,'00:40');assert.equal(context.transcript.at(-1).at,'02:40');
   assert.deepEqual(context.transcript.find(row=>row.current),{at:'01:40',en:'Sentence 20.',ko:'문장 20.',current:true});
@@ -194,7 +195,8 @@ test('the chat route streams server-sent events with the explicit mock provider 
   const text=await response.text(),names=[...text.matchAll(/^event: (\w+)$/gm)].map(match=>match[1]);
   assert.equal(names[0],'start');assert.equal(names.at(-1),'done');assert.ok(names.includes('delta'));
   const saved=JSON.parse(await readFile(path.join(root,'learning/state.json'),'utf8'));
-  assert.match(saved.chats[0].messages[1].text,/모의 답변 · 실제 ChatGPT 아님[\s\S]*\[00:03\]/);
+  // Asked at 3 s inside the sentence starting at 0 s: the answer's time link names that sentence.
+  assert.match(saved.chats[0].messages[1].text,/모의 답변 · 실제 ChatGPT 아님[\s\S]*\[00:00\]/);
 });
 
 test('the QA upstream stub is loopback only and never sends the learner token', async () => {
