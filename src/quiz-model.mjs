@@ -84,7 +84,7 @@ export function evidenceLog(state,evidence,{lectureName=id=>`강의 ${id}`,limit
   for(const record of state.records||[]){
     const id=record.lectureId||record.anchor?.lectureId,seconds=record.anchor?.seconds;
     rows.push({at:record.updatedAt,group:'records',kind:isOpenQuestion(record)?'질문':record.explanation?.trim()?'내 설명':'질문',
-      text:record.question||record.title||(due.has(record)?'제목 없는 내 설명 · 회상한 뒤 열림':record.explanation)||'',
+      text:record.question||record.title||(due.has(record)?'제목 없음 · 회상한 뒤 열림':record.explanation)||'',
       source:id?{label:`${lectureName(id)} ${formatTime(seconds)}`,target:{kind:'lecture',lectureId:String(id),seconds:seconds||0}}:null});
   }
   for(const attempt of state.attempts||[]){

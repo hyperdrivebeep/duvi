@@ -58,6 +58,15 @@
   .today-field{grid-template-columns:180px minmax(0,1fr) 72px}
   .today-row{grid-template-columns:72px minmax(0,1fr) auto;gap:var(--space-2)}
 }
+/* Zoomed or narrow windows (200% of 1280 is 640 CSS px): one column that scrolls as a page, nothing sideways. */
+@media (max-width:1100px){
+  .review-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;overflow:auto}
+  .today-col{overflow:visible}
+  .today-main{border-right:0}
+  .today-covered,.today-road{border-left:0;border-top:1px solid var(--q-line)}
+  .today-field{grid-template-columns:minmax(0,1fr) auto}
+  .today-field-touch{grid-column:1/-1;grid-row:2}
+}
 
 /* 로드맵 · 핵심 자료 */
 .today-road .today-title{font-size:var(--t-h2);margin-bottom:var(--space-3)}

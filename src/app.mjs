@@ -497,7 +497,8 @@ const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabe
 // their links come back through openTarget. None of this touches the lecture stage, so playback and drafts survive.
 const views=createLearningViewApi(api,{open:target=>void openTarget(target).catch(error=>{$('status').textContent=error.message;}),lectureName:id=>learningUI.lectureName(id),
   subscribe:listener=>{learningListeners.add(listener);return ()=>learningListeners.delete(listener);},
-  review:body=>learningUI.mutate('/api/learning/review',body),
+  // On a conflict the learning state is re-read, so the recall (still in its form) can be saved again.
+  review:body=>learningUI.mutate('/api/learning/review',body).catch(async error=>{if(error.status===409)await learningUI.refresh().catch(()=>{});throw error;}),
   resume:lastPosition});
 /** Where the learner stopped: the most recently stamped playback position, else the last opened lecture's position. */
 function lastPosition(){
