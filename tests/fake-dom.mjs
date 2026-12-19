@@ -18,6 +18,7 @@ class FakeElement{
   querySelectorAll(selector){return all(this,node=>matchesSelector(node,selector));}
   querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
   closest(selector){for(let node=this;node;node=node.parentNode)if(matchesSelector(node,selector))return node;return null;}
+  contains(node){return node===this||all(this,child=>child===node).length>0;}
   focus(options){this.focusOptions=options;document.activeElement=this;}
   scrollIntoView(options){this.scrolledIntoView=options;}
 }

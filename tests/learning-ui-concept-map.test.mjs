@@ -63,12 +63,12 @@ test('counts come from the learning state; missing evidence is null, not zero', 
   const state = {
     progress: {[first.id]: {completed: true}},
     records: [record(first.lectureId), record(first.lectureId, {explanation: '내 설명'}), record('unrelated')],
-    attempts: [{conceptId: concept.id, correct: true}, {conceptId: concept.id, correct: false}, {conceptId: 'other', correct: true}],
+    attempts: [{conceptId: concept.id, mark: 'ai'}, {conceptId: concept.id, mark: 'wrong'}, {conceptId: concept.id, mark: 'ai'}, {conceptId: 'other', mark: 'executed'}],
   };
   const counts = conceptCounts(data, concept, state, {[concept.id]: {commits: 2, testsPassed: 1, testsFailed: 0}});
   assert.deepEqual(counts.marked, {done: 1, total: concept.resources.length});
   assert.deepEqual(counts.questions, {total: 2, open: 1});
-  assert.deepEqual(counts.checks, {total: 2, correct: 1});
+  assert.deepEqual(counts.checks, {total: 3, marks: {ai: 2, wrong: 1}});
   assert.deepEqual(counts.work, {commits: 2, testsPassed: 1, testsFailed: 0});
   assert.deepEqual(conceptCounts(data, concept, {}), {marked: null, questions: null, checks: null, work: null});
   assert.deepEqual(conceptCounts(data, concept, {progress: {}, records: []}).questions, {total: 0, open: 0});
@@ -346,14 +346,14 @@ import {attemptsByConcept, evidenceByConcept} from '../src/concept-map-model.mjs
 test('quiz attempts count for the concepts they name, else for their lecture\'s concepts', () => {
   const concept = named('연쇄법칙(합성함수의 미분)'), [lecture] = lecturesOf(concept), lectureIds = lectureConcepts(data, lecture.lectureId).map(item => item.id);
   const rows = attemptsByConcept(data, [
-    {lectureId: lecture.lectureId, result: 'right', item: {concepts: [` ${concept.name.toUpperCase()} `]}},
-    {lectureId: lecture.lectureId, result: 'wrong', item: {concepts: ['지도에 없는 이름']}},
+    {lectureId: lecture.lectureId, result: 'right', grading: 'option', evidence: 'source_quoted', item: {concepts: [` ${concept.name.toUpperCase()} `], source: {kind: 'transcript'}}},
+    {lectureId: lecture.lectureId, result: 'wrong', grading: 'option', evidence: 'executed', item: {concepts: ['지도에 없는 이름'], source: {kind: 'transcript'}}},
   ]);
-  assert.deepEqual(rows[0], {conceptId: concept.id, correct: true});
+  assert.deepEqual(rows[0], {conceptId: concept.id, mark: 'quote:transcript'});
   assert.deepEqual(rows.slice(1).map(row => row.conceptId), lectureIds);
-  assert.ok(rows.slice(1).every(row => row.correct === false));
+  assert.ok(rows.slice(1).every(row => row.mark === 'wrong'));
   const counts = conceptCounts(data, concept, {attempts: rows});
-  assert.deepEqual(counts.checks, {total: 1 + (lectureIds.includes(concept.id) ? 1 : 0), correct: 1});
+  assert.deepEqual(counts.checks, lectureIds.includes(concept.id) ? {total: 2, marks: {'quote:transcript': 1, wrong: 1}} : {total: 1, marks: {'quote:transcript': 1}});
   assert.deepEqual(attemptsByConcept(data, []), []);
 });
 test('repository evidence counts only commits and tests that name a concept; no repository means no evidence', () => {

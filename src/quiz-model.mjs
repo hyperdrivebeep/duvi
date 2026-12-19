@@ -1,11 +1,40 @@
 import {formatTime,isOpenQuestion,dueRecords} from './learning-model.mjs';
 
 // Shared wording and derived values for the 확인 문제 and 돌아보기 screens. Counts are evidence, never a mastery score.
-export const EVIDENCE_LABEL=Object.freeze({executed:'정답: 실제 실행 결과',source_quoted:'원문 인용 확인',learner_confirmed:'내가 확인',ai_unverified:'AI 제안 · 정답 미검증',retired:'신고해 뺌'});
-export const EVIDENCE_GLYPH=Object.freeze({executed:'▶',source_quoted:'✓',learner_confirmed:'●',ai_unverified:'△',retired:'—'});
+// source_quoted means the backend found the answer's quote verbatim in the cited source; it does not check that the quote
+// proves the answer, so it never reads as a confirmation (critique-r2 N14).
+export const EVIDENCE_LABEL=Object.freeze({executed:'정답: 실제 실행 결과',source_quoted:'원문에 인용 있음',learner_confirmed:'내가 확인',ai_unverified:'AI 제안 · 정답 미검증',retired:'신고해 뺌'});
+export const EVIDENCE_GLYPH=Object.freeze({executed:'▶',source_quoted:'❝',learner_confirmed:'●',ai_unverified:'△',retired:'—'});
+/**
+ * What an attempt's result rests on, shown with each result and counted in place of a single '맞음' total. Display only:
+ * results, grading and review intervals are unchanged. `label` is the single result, `count` the label in a tally.
+ */
+export const MARKS=Object.freeze({
+  'quote:transcript':{glyph:'❝',label:'강의 원문이 뒷받침'},'quote:wiki':{glyph:'❝',label:'위키 원문이 뒷받침'},'quote:repo':{glyph:'❝',label:'내 저장소 원문이 뒷받침'},
+  ai:{glyph:'△',label:'AI 제안 답과 같음 · 정답 미검증',count:'AI 제안과 같음(미검증)'},self:{glyph:'●',label:'내가 채점: 맞음'},
+  executed:{glyph:'▶',label:'실행 결과로 확인'},wrong:{glyph:'✕',label:'예상과 다름'},
+});
+const ALWAYS_LISTED=['quote:transcript','ai','self','executed','wrong'];
+/**
+ * The mark of one attempt: ✕ for a wrong result; for a right one △ while the answer is an unverified AI suggestion (whoever
+ * graded it), ● when the learner judged it (self-graded, or graded against an answer the learner confirmed), ▶ against the
+ * real output of the question's code, ❝ against an answer whose quote was found verbatim in the cited source.
+ */
+export function markOf(attempt){
+  if(attempt.result==='wrong')return 'wrong';
+  if(attempt.evidence==='ai_unverified')return 'ai';
+  if(attempt.grading==='self'||attempt.evidence==='learner_confirmed')return 'self';
+  return attempt.evidence==='executed'?'executed':`quote:${attempt.item.source.kind}`;
+}
+export function markText(attempt){const mark=MARKS[markOf(attempt)];return `${mark.glyph} ${mark.label}`;}
+export function countMarks(attempts){const counts={};for(const row of attempts){const key=markOf(row);counts[key]=(counts[key]||0)+1;}return counts;}
+/** Tally rows in a fixed order; `every` also lists the five main kinds at 0 (a detail view), otherwise only kinds that occur. */
+export function markRows(counts,{every=false}={}){
+  return Object.keys(MARKS).filter(key=>counts[key]||every&&ALWAYS_LISTED.includes(key)).map(key=>({key,text:`${MARKS[key].glyph} ${MARKS[key].count||MARKS[key].label}`,count:counts[key]||0}));
+}
+export function markSummary(counts){return markRows(counts).map(row=>`${row.text} ${row.count}`).join(' · ');}
 export const TYPE_LABEL=Object.freeze({predict:'예측',recall:'원문 회상',discriminate:'구별 실험',withhold:'판단 보류'});
 export const CONFIDENCE_LABEL=Object.freeze({low:'낮음',medium:'보통',high:'높음'});
-export const RESULT_LABEL=Object.freeze({right:'예상과 같음',wrong:'예상과 다름'});
 export const NO_EVIDENCE='아직 증거 없음';
 const time=value=>Date.parse(value)||0;
 export function evidenceText(status){return `${EVIDENCE_GLYPH[status]} ${EVIDENCE_LABEL[status]}`;}
@@ -29,21 +58,21 @@ export function latestAttempts(attempts){
 export function dueAttempts(attempts,now=Date.now()){return [...latestAttempts(attempts).values()].filter(row=>row.reviewDueAt&&time(row.reviewDueAt)<=now);}
 export function itemResult(item,latest){
   if(item.evidence==='retired')return '신고해 뺌';
-  const row=latest.get(item.id);return row?`풂 · ${row.result==='right'?'✓ 맞음':'✕ 틀림'}`:'안 풂';
+  const row=latest.get(item.id);return row?`풂 · ${markText(row)}`:'안 풂';
 }
+/** Questions in a segment, how many have an attempt, and the marks of their latest attempts. */
 export function segmentProgress(segment,attempts){
-  const items=(segment.set?.items||[]).filter(item=>item.evidence!=='retired'),latest=latestAttempts(attempts);
-  return {total:items.length,solved:items.filter(item=>latest.has(item.id)).length};
+  const items=(segment.set?.items||[]).filter(item=>item.evidence!=='retired'),latest=latestAttempts(attempts),solved=items.map(item=>latest.get(item.id)).filter(Boolean);
+  return {total:items.length,solved:solved.length,marks:countMarks(solved)};
 }
 /** Counts for 돌아보기. A missing kind of evidence stays null so the screen can say so instead of showing 0. */
 export function evidenceSummary(state,evidence,now=Date.now()){
   const records=state.records||[],attempts=state.attempts||[];
   const open=records.filter(isOpenQuestion).length,explained=records.filter(row=>row.explanation?.trim()).length;
-  const byEvidence=Object.fromEntries(['executed','source_quoted','learner_confirmed','ai_unverified','retired'].map(key=>[key,attempts.filter(row=>row.evidence===key).length]));
   const repos=evidence?.configured?evidence.repos:[],commits=repos.reduce((sum,row)=>sum+row.commits.length,0),tests=repos.flatMap(row=>row.tests);
   return {
     records:records.length?{total:records.length,open,explained}:null,
-    attempts:attempts.length?{total:attempts.length,right:attempts.filter(row=>row.result==='right').length,byEvidence}:null,
+    attempts:attempts.length?{total:attempts.length,marks:countMarks(attempts)}:null,
     repos:evidence?.configured?(commits||tests.length?{commits,testFiles:tests.length,passed:tests.reduce((sum,row)=>sum+row.passed,0),failed:tests.reduce((sum,row)=>sum+row.failed,0)}:null):'unconfigured',
     dueToday:dueRecords(records,now).length+dueAttempts(attempts,now).length,
   };
@@ -58,7 +87,7 @@ export function evidenceLog(state,evidence,{lectureName=id=>`강의 ${id}`,limit
   }
   for(const attempt of state.attempts||[]){
     const target=sourceTarget(attempt.item.source,attempt.lectureId);
-    rows.push({at:attempt.createdAt,group:'quiz',kind:'확인 문제',text:`${attempt.item.prompt} · ${attempt.result==='right'?'✓ 예상과 같음':'✕ 예상과 다름'} (${EVIDENCE_LABEL[attempt.evidence]})`,
+    rows.push({at:attempt.createdAt,group:'quiz',kind:'확인 문제',text:`${attempt.item.prompt} · ${markText(attempt)}`,
       source:{label:attempt.item.source.kind==='transcript'?`${lectureName(attempt.lectureId)} ${attempt.item.source.ref}`:sourceLabel(attempt.item.source),target}});
   }
   for(const repo of evidence?.configured?evidence.repos:[]){

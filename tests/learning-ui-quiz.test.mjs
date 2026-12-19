@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {installDom,createRoot,all,byTag,byText,settle} from './fake-dom.mjs';
-import {fakeApi,quizStatus,ITEMS,LEARNING,EVIDENCE} from './quiz-fixtures.mjs';
+import {fakeApi,quizStatus,ITEMS,LEARNING,EVIDENCE,attemptOf} from './quiz-fixtures.mjs';
+import {markOf,countMarks,markRows} from '../src/quiz-model.mjs';
 import {renderQuizScreen,renderLectureQuizTab} from '../src/quiz-view.mjs';
 import {renderReviewScreen,SELF_MARK_NOTE} from '../src/review-view.mjs';
 import {createLearningViewApi} from '../src/quiz-api.mjs';
@@ -22,7 +23,7 @@ test('quiz screen shows one question with its source chip, evidence label, code 
   byText(root,'대본 08:41','a').click();assert.deepEqual(api.calls.at(-1),['open',{kind:'lecture',lectureId:'1',seconds:521}]);
   const rows=byTag(root,'tr');assert.equal(rows.length,4);
   assert.deepEqual(rows.slice(1).map(row=>row.children[2].textContent),['▶ 정답: 실제 실행 결과','△ AI 제안 · 정답 미검증','● 내가 확인']);
-  assert.deepEqual(rows.slice(1).map(row=>row.children[3].textContent),['풂 · ✓ 맞음','풂 · ✕ 틀림','안 풂']);
+  assert.deepEqual(rows.slice(1).map(row=>row.children[3].textContent),['풂 · ▶ 실행 결과로 확인','풂 · ✕ 예상과 다름','안 풂']);
   assert.ok(byText(root,'내 저장소 glorious-purpose/src/attentive_experimenter.py:141-143','a'));
   assert.equal(all(root,node=>node.tagName==='TEXTAREA'||node.tagName==='INPUT'&&node.type==='text').length,0,'an option question has no free-text box, and nothing here runs code');
 });
@@ -49,6 +50,39 @@ test('a free-text AI question is self-graded after revealing the unverified answ
   byText(root,'맞았음','button').click();await settle();
   assert.equal(api.calls.find(call=>call[0]==='attempt')[1].result,'right');
   byText(root,'내가 확인 (답이 맞다)','button').click();await settle();assert.deepEqual(api.calls.filter(call=>call[0]==='item').at(-1)[1],{lectureId:'1',segmentId:'s0',itemId:'q2',action:'confirm'});
+});
+
+test('each result is marked by what it rests on; marks are display only and never change result or grading',()=>{
+  const at=(evidence,extra={})=>({evidence,result:'right',grading:'option',item:{source:{kind:'transcript'}},...extra});
+  const cases=[[at('ai_unverified'),'ai'],[at('ai_unverified',{grading:'self'}),'ai'],[at('learner_confirmed'),'self'],[at('executed'),'executed'],
+    [at('executed',{grading:'self'}),'self'],[at('source_quoted'),'quote:transcript'],[at('source_quoted',{grading:'self'}),'self'],
+    [at('source_quoted',{item:{source:{kind:'repo'}}}),'quote:repo'],[at('executed',{result:'wrong'}),'wrong'],[at('ai_unverified',{result:'wrong',grading:'self'}),'wrong']];
+  for(const [attempt,mark] of cases)assert.equal(markOf(attempt),mark,JSON.stringify(attempt));
+  const counts=countMarks(cases.map(([attempt])=>attempt));
+  assert.deepEqual(counts,{ai:2,self:3,executed:1,'quote:transcript':1,'quote:repo':1,wrong:2});
+  assert.deepEqual(markRows(counts).map(row=>row.key),['quote:transcript','quote:repo','ai','self','executed','wrong']);
+  assert.deepEqual(markRows({wrong:1},{every:true}).map(row=>[row.key,row.count]),[['quote:transcript',0],['ai',0],['self',0],['executed',0],['wrong',1]]);
+});
+
+test('a right answer against a verified lecture quote shows ❝ with the quote; an unchecked AI quote says it was not verified',async()=>{
+  const quoted={...ITEMS[2],id:'q4',type:'predict',options:['레시피','사실'],answer:'레시피',evidence:'source_quoted'};
+  const answer=item=>Promise.resolve({attempt:attemptOf(item,{prediction:'레시피',result:'right'}),revision:5});
+  const root=createRoot(),api=fakeApi({quiz:()=>Promise.resolve(quizStatus({items:[quoted]})),attempt:()=>answer(quoted)}),view=renderQuizScreen(root,api,{lectureId:'1'});await view.ready;
+  assert.ok(byText(root,'❝ 원문에 인용 있음','p'));
+  choose(root,'prediction','레시피');choose(root,'confidence','medium');byText(root,'확인','button').click();await settle();
+  assert.ok(byText(root,'❝ 강의 원문이 뒷받침','p'));assert.ok(byText(root,'정답 근거로 고른 문장 · 원문에서 글자 그대로 찾음','p'));
+  const unchecked={...quoted,evidence:'ai_unverified'};
+  const second=createRoot(),view2=renderQuizScreen(second,fakeApi({quiz:()=>Promise.resolve(quizStatus({items:[unchecked]})),attempt:()=>answer(unchecked)}),{lectureId:'1'});await view2.ready;
+  choose(second,'prediction','레시피');choose(second,'confidence','medium');byText(second,'확인','button').click();await settle();
+  assert.ok(byText(second,'△ AI 제안 답과 같음 · 정답 미검증','p'));assert.ok(byText(second,'AI가 든 인용 · 원문 대조로 확인되지 않음','p'));
+});
+
+test('focus stays on the chosen option and moves to the result line after 확인, never to the page body (UI-05)',async()=>{
+  const root=createRoot(),api=fakeApi(),view=renderQuizScreen(root,api,{lectureId:'1'});await view.ready;
+  const option=radio(root,'prediction','3.5\n3.5');option.focus();option.checked=true;option.dispatch('change');
+  assert.notEqual(document.activeElement,option,'the option was drawn again');assert.equal(document.activeElement,radio(root,'prediction','3.5\n3.5'));
+  choose(root,'confidence','high');const check=byText(root,'확인','button');check.focus();check.click();await settle();
+  assert.equal(document.activeElement.className,'quiz-outcome');assert.equal(document.activeElement.tabIndex,-1);
 });
 
 test('with code execution off a coded AI question reads 꺼짐, not a failed run, and stays unverified',async()=>{
@@ -89,6 +123,7 @@ test('lecture tab lists segment-end checkpoints with 안 풂/풂 and opens the q
   const root=createRoot(),api=fakeApi(),tab=renderLectureQuizTab(root,api,{lectureId:'1'});await tab.ready;
   const rows=all(root,node=>node.className==='quiz-checkpoint');assert.equal(rows.length,3);
   assert.match(rows[0].textContent,/00:00~10:00 구간 끝 · 문제 3 · 풂 2\/3/);assert.match(rows[1].textContent,/문제 없음/);
+  assert.deepEqual(byTag(rows[0],'li').map(row=>row.textContent),['▶ 실행 결과로 확인 1','✕ 예상과 다름 1'],'the latest tries are counted by mark');
   byText(rows[1],'만들기','button').click();assert.deepEqual(api.calls.at(-1),['open',{kind:'quiz',lectureId:'1',segmentId:'s600'}]);
   byText(rows[0],'10:00','a').click();assert.deepEqual(api.calls.at(-1),['open',{kind:'lecture',lectureId:'1',seconds:600}]);
 });
@@ -96,11 +131,11 @@ test('lecture tab lists segment-end checkpoints with 안 풂/풂 and opens the q
 test('review screen separates self-marks from evidence, logs evidence newest first and links each count to its list',async()=>{
   const root=createRoot(),api=fakeApi(),view=renderReviewScreen(root,api,{now:()=>Date.parse('2026-11-25T00:00:00.000Z')});await view.ready;
   assert.ok(byText(root,'1 / 3'));assert.ok(byText(root,SELF_MARK_NOTE));
-  assert.ok(byText(root,'2개 (열린 질문 1, 내 설명 1)'));assert.ok(byText(root,'2회 풂 (실행 근거 1, 원문 인용 확인 0, 내가 확인 0, AI 제안 · 미검증 1)'));
+  assert.ok(byText(root,'2개 (열린 질문 1, 내 설명 1)'));assert.ok(byText(root,'2회 풂 (▶ 실행 결과로 확인 1 · ✕ 예상과 다름 1)'));
   assert.ok(byText(root,'커밋 2개, 테스트 결과 1개 (통과 1, 실패 1)'));assert.ok(byText(root,'오늘 2개'));
   const dates=byTag(root,'tr').filter(row=>row.children[0]?.className==='review-num').map(row=>row.children[0].textContent);
   assert.deepEqual(dates,[...dates].sort().reverse());assert.equal(dates.length,7);
-  byText(root,'푼 기록 보기','button').click();assert.deepEqual(byTag(root,'tr').filter(row=>row.children[0]?.className==='review-num').map(row=>row.children[1].textContent),['확인 문제','확인 문제']);
+  byText(root,'푼 기록 보기','button').click();assert.equal(document.activeElement,byText(root,'근거 기록 (최근 순)','h2'),'the opened list takes focus (UI-05)');assert.deepEqual(byTag(root,'tr').filter(row=>row.children[0]?.className==='review-num').map(row=>row.children[1].textContent),['확인 문제','확인 문제']);
   for(const [label,kind] of [['기록 보기','records'],['복습하기','review'],['학습 로드맵','roadmap'],['백업·복원','backup']]){byText(root,label,'button').click();assert.deepEqual(api.calls.at(-1),['open',{kind}]);}
   assert.ok(byText(root,'MIT 2강 이어 보기'));byText(root,'이어 보기','button').click();assert.equal(api.calls.at(-1)[1].resource.id,'mit-2');
 });

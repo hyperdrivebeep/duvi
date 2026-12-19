@@ -51,6 +51,8 @@
 .cmap-table tr[aria-selected="true"] > * { background: var(--cmap-selected); }
 .cmap-table tr[aria-selected="true"] .cmap-concept { color: var(--cmap-accent); }
 .cmap-num { font-variant-numeric: tabular-nums; }
+.cmap-marks { list-style: none; margin: 0; padding: 0; }
+.cmap-marks .cmap-num { font-weight: 600; }
 
 /* A + B: fixed-size type and native buttons; only the SVG curves stretch. */
 .cmap-diagram { padding: 16px 24px; }

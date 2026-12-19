@@ -38,6 +38,20 @@ test('Markdown escapes HTML, links, headings and formatting in user content',()=
   assert.ok(!escaped.includes('<script>'));assert.ok(!escaped.includes('[run]('));assert.ok(escaped.includes('\\# fake'));
   const markdown=recordMarkdown({...record,explanation:hostile,originalExplanation:'first',history:[{help:'none'}]});assert.ok(markdown.includes('first'));assert.ok(markdown.includes('미기록'));assert.ok(!markdown.includes('<script>'));
 });
+test('Markdown names the lecture by title and mm:ss and lists edits and reviews as lines, not JSON (UI-07)',()=>{
+  const at=new Date(2026,11,18,21,31),due=new Date(2026,11,25,21,41);
+  const saved={...record,anchor:{...anchor,lectureId:'1',seconds:1405,alignmentRevision:'9c94abd9-24bc-41b9-8710-540d319e279c'},
+    history:[{revision:1,at:at.toISOString(),record:{...record,question:'이전 값은?',explanation:'',help:'none'}}],
+    reviews:[{id:'v1',at:at.toISOString(),reflection:'이름표를 다시 붙인다',intervalDays:7,help:'hint',nextDueAt:due.toISOString()}]};
+  const markdown=recordMarkdown(saved,{lectureName:id=>`MIT ${id}. Introduction to CS`});
+  assert.match(markdown,/^출처: MIT 1\\\. Introduction to CS · 23:25$/m);
+  assert.match(markdown,/^자막 정렬 버전: 9c94abd9 \(추적용\)$/m);assert.doesNotMatch(markdown,/1405초|540d319e279c/);
+  assert.match(markdown,/^- 수정 1 · 2026-12-18 21:31 · 도움 없이\n  - 질문: 이전 값은\?$/m);
+  assert.match(markdown,/^- 2026-12-18 21:31 · 힌트 사용 · 다음 복습 7일 뒤 \(2026-12-25\)\n  - 회상: 이름표를 다시 붙인다$/m);
+  assert.doesNotMatch(markdown,/"history"|"reviews"|\\\{/);
+  assert.doesNotMatch(recordMarkdown({...saved,anchor:{...saved.anchor,alignmentRevision:null}}),/자막 정렬 버전/);
+  assert.match(recordMarkdown(record),/수정 이력 없음[\s\S]*복습 이력 없음/);
+});
 test('progress is explicit and continuation respects source order without mastery inference',()=>{
   const roadmap={phases:[{resources:[{id:'a',lectureId:'1'},{id:'b',lectureId:'2'},{id:'c'}]}]};
   assert.equal(firstLecture(roadmap).id,'a');assert.equal(nextResource(roadmap,{}).id,'a');assert.equal(nextResource(roadmap,{a:{status:'explained'},b:{status:'practicing'}}).id,'b');
