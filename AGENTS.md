@@ -171,7 +171,7 @@ status and current-section translation in ⚙, without covering the iframe.
 ## Redesign selection (2026-12-20)
 
 On 2026-12-20 the user chose the conditional recommendation of the 2026-12-18 redesign
-(local design folder duvi-work/redesign-2026-12-18, critique-r2) and confirmed it in this repository's
+(local design folder outside Git, 2026-12-18 redesign, critique-r2) and confirmed it in this repository's
 session. Normal screen: alternative A is the base (today block at the top of the 질문 tab, inline recall
 inside the time-ordered stream, one concept-connection line); from B only the quote label "질문 시각의 자막 ·
 answer's evidence is not this" (질문 시각의 자막 · 답의 근거 아님) and the visual separation of 내 설명 and AI 제안;
