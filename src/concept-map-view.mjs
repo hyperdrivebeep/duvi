@@ -7,6 +7,7 @@ import {
   lectureConcepts, materialLabel, nodesBox, prerequisiteChain, prerequisites, searchConcepts, zoomAt,
 } from './concept-map-model.mjs';
 import {renderConceptDiagram} from './concept-map-diagram.mjs';
+import {markRows} from './quiz-model.mjs';
 
 export const NO_EVIDENCE = '아직 증거 없음';
 export const EVIDENCE_NOTE = '내가 표시는 자기 표시이고, 오른쪽 세 칸은 기록에서 나온 증거입니다';
@@ -33,7 +34,10 @@ const setClass = (el, name, on) => { const names = new Set((el.getAttribute('cla
 
 const formatMarked = marked => marked ? `${marked.done} / ${marked.total}` : '-';
 const formatQuestions = questions => !questions ? NO_EVIDENCE : questions.total ? `${questions.total} (열린 ${questions.open})` : '없음';
-const formatChecks = checks => !checks ? NO_EVIDENCE : checks.total ? `${checks.correct} / ${checks.total} 맞음` : '없음';
+// Check questions by what each result rests on (quiz-model MARKS), never one '맞음' total that mixes an unverified AI match with
+// a confirmed answer. The detail view lists the five main kinds, zeros included; a table cell only the kinds that occur.
+const formatChecks = (checks, every = false) => !checks ? NO_EVIDENCE : !checks.total ? '없음'
+  : h('ul', {className: 'cmap-marks'}, markRows(checks.marks, {every}).map(row => h('li', {}, `${row.text} `, h('span', {className: 'cmap-num', text: String(row.count)}))));
 const formatWork = work => !work ? NO_EVIDENCE : `커밋 ${work.commits ?? 0} · 테스트 ✓ ${work.testsPassed ?? 0} · ✕ ${work.testsFailed ?? 0}`;
 /** Node phrases from the records (questions, checks), or '아직 증거 없음' when neither was supplied. */
 function evidenceParts({questions, checks}) {
@@ -73,7 +77,7 @@ function renderInspector(root, {data, state, evidence, onOpenLecture, onOpenRoad
         : h('a', {href: resource.url, target: '_blank', rel: 'noreferrer', className: 'cmap-link'}, resource.title))) : null,
       row('내가 표시', counts.marked ? `${counts.marked.done} / ${counts.marked.total} 완료로 표시 (자기 표시)` : '-'),
       row('질문', formatQuestions(counts.questions)),
-      row('확인 문제', formatChecks(counts.checks)),
+      row('확인 문제', formatChecks(counts.checks, true)),
       row('커밋·테스트', formatWork(counts.work)),
       concept.gap ? row('출처', `${concept.source}${concept.prerequisiteSource ? ` · 선수 연결: ${concept.prerequisiteSource}` : ''}`) : null,
     ),
@@ -101,7 +105,7 @@ function renderTable(root, {data, state, evidence, onOpenLecture, onSelect}) {
         h('td', {text: materialLabel(data, concept)}),
         h('td', {className: 'cmap-num', text: formatMarked(counts.marked)}),
         h('td', {className: 'cmap-num', text: formatQuestions(counts.questions)}),
-        h('td', {className: 'cmap-num', text: formatChecks(counts.checks)}),
+        h('td', {}, formatChecks(counts.checks)),
         h('td', {text: formatWork(counts.work)}));
       rows.set(concept.id, tr); return tr;
     });

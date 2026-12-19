@@ -1,6 +1,6 @@
-import {el,button,link} from './learning-dom.mjs';
+import {el,button,link,keepFocus} from './learning-dom.mjs';
 import {completionSummary,addedResources,nextResource,isOpenQuestion,inAppTask} from './learning-model.mjs';
-import {NO_EVIDENCE,evidenceSummary,evidenceLog,shortDate} from './quiz-model.mjs';
+import {NO_EVIDENCE,evidenceSummary,evidenceLog,markSummary,shortDate} from './quiz-model.mjs';
 import {sourceChip} from './quiz-view.mjs';
 
 // 돌아보기: what I marked myself (left) kept apart from what my records show (right), then one time-ordered evidence log.
@@ -22,7 +22,8 @@ export function renderReviewScreen(root,api,{now=Date.now}={}){
     }catch(error){view.loadError=error.message||'기록을 불러오지 못했습니다.';}
     render();
   }
-  function showLog(group){view.filter=group;render();logSection?.scrollIntoView?.({block:'start'});}
+  // The opened list's heading takes focus, so the keyboard lands where the list now starts (UI-05).
+  function showLog(group){view.filter=group;render();const head=logSection.querySelector('h2');head.tabIndex=-1;logSection.scrollIntoView?.({block:'start'});head.focus({preventScroll:true});}
   function selfMark(){
     const box=el('div','review-self'),summary=completionSummary(view.roadmap,view.state.progress),added=completionSummary(view.roadmap,view.state.progress,addedResources(view.roadmap));
     box.append(el('p','review-muted','내가 완료로 표시한 것'));
@@ -37,8 +38,7 @@ export function renderReviewScreen(root,api,{now=Date.now}={}){
     box.append(el('p','review-muted','기록이 보여 주는 것'));
     const row=(label,value,action)=>{const tr=el('tr');const cell=el('td');if(action)cell.append(action);tr.append(el('th','',label),el('td',value===NO_EVIDENCE?'review-muted':'',value),cell);table.append(tr);};
     row('질문 기록',s.records?`${s.records.total}개 (열린 질문 ${s.records.open}, 내 설명 ${s.records.explained})`:NO_EVIDENCE,linkButton('기록 보기',()=>api.open({kind:'records'})));
-    const e=s.attempts?.byEvidence;
-    row('확인 문제',s.attempts?`${s.attempts.total}회 풂 (실행 근거 ${e.executed}, 원문 인용 확인 ${e.source_quoted}, 내가 확인 ${e.learner_confirmed}, AI 제안 · 미검증 ${e.ai_unverified}${e.retired?`, 신고 ${e.retired}`:''})`:NO_EVIDENCE,linkButton('푼 기록 보기',()=>showLog('quiz')));
+    row('확인 문제',s.attempts?`${s.attempts.total}회 풂 (${markSummary(s.attempts.marks)})`:NO_EVIDENCE,linkButton('푼 기록 보기',()=>showLog('quiz')));
     if(view.evidenceError)row('커밋·테스트','✕ '+view.evidenceError,linkButton('저장소 설정',()=>api.open({kind:'sources'})));
     else if(s.repos==='unconfigured')row('커밋·테스트',view.evidence?.message||'설정된 저장소 없음',linkButton('저장소 설정',()=>api.open({kind:'sources'})));
     else row('커밋·테스트',s.repos?`커밋 ${s.repos.commits}개, 테스트 결과 ${s.repos.testFiles}개 (통과 ${s.repos.passed}, 실패 ${s.repos.failed})`:NO_EVIDENCE,linkButton('목록 보기',()=>showLog('repo')));
@@ -76,7 +76,8 @@ export function renderReviewScreen(root,api,{now=Date.now}={}){
     if(kind==='linked'&&!next.unavailable){const original=link(opener,next.url);original.className='review-primary';bar.append(text,original);return;}
     bar.append(text,button(next?{task:'과제 열기',lecture:'이어 보기',linked:'로드맵에서 보기'}[kind]:'복습하기',()=>api.open(next?{kind:'resource',resource:next}:{kind:'review'}),'review-primary'));
   }
-  function render(){
+  function render(){keepFocus(screen,draw,()=>page.querySelector('h1'));}
+  function draw(){
     page.replaceChildren();bar.replaceChildren();
     page.append(el('h1','','돌아보기'));
     if(view.loadError){page.append(el('p','review-state','✕ '+view.loadError),button('다시 불러오기',load,'review-link'));return;}

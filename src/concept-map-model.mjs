@@ -1,6 +1,7 @@
 // Pure helpers for the 개념 지도 screen. Input: src/concept-map-data.json and the learner's local state.
 // Evidence that was not supplied is null ("아직 증거 없음"), never 0: 0 means "looked and found none".
 import {isOpenQuestion, resourceCompleted} from './learning-model.mjs';
+import {markOf} from './quiz-model.mjs';
 
 const cleanName = text => text.replace(/\([^)]*\)/g, '').trim();
 // "우도·최대우도(MLE)" -> ['우도', '최대우도', 'MLE']
@@ -123,7 +124,7 @@ export function materialLabel(data, concept) {
  * Per-concept counts.
  * - marked: self-marked completion of linked resources {done,total} (one per lecture); null without linked resources or progress.
  * - questions: records anchored on the concept's lectures {total,open}; null without lectures or records.
- * - checks: attempts [{conceptId, correct}] {total,correct}; null when attempts were not supplied.
+ * - checks: attempts [{conceptId, mark}] {total,marks:{[mark]:count}} (marks from quiz-model markOf); null when attempts were not supplied.
  * - work: evidence {[conceptId]: {commits, testsPassed, testsFailed}}; null when the concept has no entry.
  */
 export function conceptCounts(data, concept, {progress, records, attempts} = {}, evidence) {
@@ -134,7 +135,7 @@ export function conceptCounts(data, concept, {progress, records, attempts} = {},
   const anchored = records && lectureIds.size ? records.filter(record => lectureIds.has(String(record.anchor?.lectureId))) : null;
   const questions = anchored && {total: anchored.length, open: anchored.filter(isOpenQuestion).length};
   const tried = attempts ? attempts.filter(attempt => attempt.conceptId === concept.id) : null;
-  const checks = tried && {total: tried.length, correct: tried.filter(attempt => attempt.correct === true).length};
+  const checks = tried && {total: tried.length, marks: tried.reduce((marks, attempt) => ({...marks, [attempt.mark]: (marks[attempt.mark] || 0) + 1}), {})};
   const work = evidence?.[concept.id] ?? null;
   return {marked, questions, checks, work};
 }
@@ -223,7 +224,7 @@ export function nodesBox(nodes) {
 }
 
 /**
- * Quiz attempts (learning state `attempts`) as the map counts them: [{conceptId, correct}]. An attempt counts for the
+ * Quiz attempts (learning state `attempts`) as the map counts them: [{conceptId, mark}]. An attempt counts for the
  * concepts its question names (a concept id or full name); when it names none on the map, for every concept of its
  * lecture, the same rule the map uses for questions.
  */
@@ -232,7 +233,7 @@ export function attemptsByConcept(data, attempts = []) {
   return attempts.flatMap(attempt => {
     const named = [...new Set((attempt.item?.concepts || []).map(name => byName.get(String(name).trim().toLowerCase())).filter(Boolean))];
     const ids = named.length ? named : lectureConcepts(data, attempt.lectureId).map(concept => concept.id);
-    return ids.map(conceptId => ({conceptId, correct: attempt.result === 'right'}));
+    return ids.map(conceptId => ({conceptId, mark: markOf(attempt)}));
   });
 }
 

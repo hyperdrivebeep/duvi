@@ -9,4 +9,19 @@ export function field(label,name,{value,options,rows=3,required=false}={}){
 }
 export function download(name,text,type='text/plain;charset=utf-8'){const url=URL.createObjectURL(new Blob([text],{type})),a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function describe(value){return typeof value==='string'?value:JSON.stringify(value,null,2);}
+const CONTROL=/^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/;
+const focusKey=node=>[node.tagName,node.name||'',node.type==='radio'?node.value:'',node.textContent.trim()].join('|');
+/**
+ * Runs a render that replaces a region's children without dropping keyboard focus to the page body: focus returns to the same
+ * control when the render draws it again (same tag, name, radio value and text), otherwise to fallback() (made focusable).
+ */
+export function keepFocus(region,render,fallback){
+  const active=document.activeElement,inside=!!active&&active!==region&&region.contains(active),key=inside&&focusKey(active);
+  render();
+  if(!inside||region.contains(active))return;
+  const target=[...region.querySelectorAll('button,input,select,textarea,a')].find(node=>focusKey(node)===key)||fallback();
+  if(!target)return;
+  if(!CONTROL.test(target.tagName))target.tabIndex=-1;
+  target.focus();
+}
 export async function busy(node,action){node.disabled=true;try{return await action();}finally{node.disabled=false;}}

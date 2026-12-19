@@ -1,6 +1,6 @@
-import {el,button} from './learning-dom.mjs';
+import {el,button,keepFocus} from './learning-dom.mjs';
 import {formatTime} from './learning-model.mjs';
-import {EVIDENCE_LABEL,TYPE_LABEL,CONFIDENCE_LABEL,RESULT_LABEL,evidenceText,segmentLabel,sourceLabel,sourceTarget,latestAttempts,itemResult,segmentProgress} from './quiz-model.mjs';
+import {EVIDENCE_LABEL,TYPE_LABEL,CONFIDENCE_LABEL,evidenceText,markOf,markText,markRows,segmentLabel,sourceLabel,sourceTarget,latestAttempts,itemResult,segmentProgress} from './quiz-model.mjs';
 
 // 확인 문제: one question at a time for a lecture segment. Predict first, pick a confidence, then check against the
 // stored answer and its evidence status. AI-only answers are always labelled unverified; nothing here runs code.
@@ -28,6 +28,11 @@ function answerLabel(item,grading=false){
   if(item.evidence==='executed')return EVIDENCE_LABEL.executed;
   if(item.evidence==='ai_unverified')return grading?'AI 제안 답 (정답 미검증 · 채점은 내가)':'AI 제안 답 (정답 미검증)';
   return `답 (${EVIDENCE_LABEL[item.evidence]})`;
+}
+// Only a quote the backend found verbatim in the cited source reads as found there; any other quote is the AI's, unchecked.
+function quoteBlock(item){
+  if(!item.quote)return [];
+  return [el('blockquote','quiz-quote',item.quote),el('p','quiz-muted',item.evidence==='source_quoted'?'정답 근거로 고른 문장 · 원문에서 글자 그대로 찾음':'AI가 든 인용 · 원문 대조로 확인되지 않음')];
 }
 function executionNotes(item){
   const run=item.execution;if(!run)return [];
@@ -92,12 +97,12 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     const box=el('div','quiz-generate'),gen=view.gen,status=view.status,stale=segment()?.set?.stale;
     if(!status.connected){box.append(el('p','quiz-state','○ '+CONNECT),sourceChip(api,'설정에서 ChatGPT 연결하기',{kind:'settings'}));return box;}
     if(gen.state==='generating'){
-      box.append(el('p','quiz-state','◌ 확인 문제를 만드는 중입니다. 내 ChatGPT 연결로 보냈습니다.'),button('취소',cancel,'quiz-button'));return box;
+      anchor=el('p','quiz-state','◌ 확인 문제를 만드는 중입니다. 내 ChatGPT 연결로 보냈습니다.');box.append(anchor,button('취소',cancel,'quiz-button'));return box;
     }
     if(gen.state==='failed'){
-      const p=el('p','quiz-state','✕ 만들지 못했습니다: '+gen.error);p.setAttribute('role','alert');box.append(p);
+      anchor=el('p','quiz-state','✕ 만들지 못했습니다: '+gen.error);anchor.setAttribute('role','alert');box.append(anchor);
       const actions=el('div','quiz-actions');if(gen.preview)actions.append(button('다시 시도',generate,'quiz-button primary'));actions.append(button('보낼 자료 다시 확인',makePreview,'quiz-button'));box.append(actions);
-    }else box.append(el('p','quiz-state',stale?'△ 이 구간의 자막이 바뀌었습니다. 문제를 다시 만들 수 있습니다.':'○ 이 구간에는 아직 확인 문제가 없습니다.'));
+    }else{anchor=el('p','quiz-state',stale?'△ 이 구간의 자막이 바뀌었습니다. 문제를 다시 만들 수 있습니다.':'○ 이 구간에는 아직 확인 문제가 없습니다.');box.append(anchor);}
     box.append(el('h2','','보낼 자료'));
     box.append(textInput('개념 이름 (쉼표로 구분, 선택)',gen.concepts,value=>{gen.concepts=value;}).wrap);
     const excerptList=el('ul','quiz-excerpts');
@@ -148,7 +153,8 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
   function question(item,list){
     const card=el('div','quiz-question'),meta=el('div','quiz-meta');
     meta.append(el('span','',`확인 문제 ${list.indexOf(item)+1}/${list.length} · ${TYPE_LABEL[item.type]}`),el('span','','출처: '),sourceChip(api,sourceLabel(item.source),sourceTarget(item.source,view.lectureId)));
-    card.append(meta,el('p','quiz-evidence',evidenceText(item.evidence)),el('h2','quiz-prompt',item.prompt));
+    const prompt=el('h2','quiz-prompt',item.prompt);card.append(meta,el('p','quiz-evidence',evidenceText(item.evidence)),prompt);
+    if(view.phase!=='result')anchor||=prompt;
     // The question's fixed code is shown, never run here: its output was recorded once when the set was generated.
     if(item.code)card.append(el('pre','quiz-code',item.code));
     const answering=view.phase==='answer';
@@ -157,14 +163,14 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     const confidence=el('div','quiz-confidence');confidence.append(el('span','quiz-muted','확신'),radios('confidence',Object.entries(CONFIDENCE_LABEL),view.draft.confidence,value=>{if(answering){view.draft.confidence=value;render();}}));card.append(confidence);
     if(view.phase==='grade'){
       card.append(el('p','quiz-label',answerLabel(item,true)),el('p','quiz-answer',item.answer),...executionNotes(item));
-      if(item.quote)card.append(el('blockquote','quiz-quote',item.quote));
+      card.append(...quoteBlock(item));
       const grade=el('div','quiz-actions');grade.append(el('span','quiz-muted','내 답은'),button('맞았음',()=>save(item,'right'),'quiz-button'),button('틀렸음',()=>save(item,'wrong'),'quiz-button'));card.append(grade);
     }
     if(view.phase==='result'&&view.attempt){
       const a=view.attempt,result=el('div','quiz-result');
-      result.append(el('p','quiz-outcome',`${a.result==='right'?'✓':'✕'} ${RESULT_LABEL[a.result]}${a.grading==='self'?' (내가 채점)':''} · 확신 ${CONFIDENCE_LABEL[a.confidence]}`));
-      result.append(el('p','quiz-label',answerLabel(item)),el('p','quiz-answer',item.answer),...executionNotes(item));
-      if(item.quote){result.append(el('blockquote','quiz-quote',item.quote));}
+      const outcome=el('p','quiz-outcome',markText(a));anchor||=outcome;
+      result.append(outcome,el('p','quiz-muted',`확신 ${CONFIDENCE_LABEL[a.confidence]}${a.grading==='self'&&markOf(a)!=='self'?' · 내가 채점':''}`));
+      result.append(el('p','quiz-label',answerLabel(item)),el('p','quiz-answer',item.answer),...executionNotes(item),...quoteBlock(item));
       result.append(el('p','quiz-muted',`다음 복습: ${new Date(a.reviewDueAt).toLocaleDateString('ko-KR')}`));
       const why=textInput(a.result==='wrong'?'왜 달랐나 · 내 말로':'내 말로 설명',view.explanation||a.explanation,value=>{view.explanation=value;},{rows:3});
       const actions=el('div','quiz-actions');actions.append(button('설명 저장',saveExplanation,'quiz-button'));
@@ -187,10 +193,13 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     }
     wrap.append(tableNode);return wrap;
   }
-  let primary=null;
+  // anchor: where focus goes when the control that had it is not drawn again (UI-05): the generation state, the question, or
+  // the result line; otherwise the screen title.
+  let primary=null,anchor=null;
   function syncBar(){if(primary&&view.phase==='answer')primary.disabled=!view.draft.prediction.trim()||!view.draft.confidence;}
-  function render(){
-    page.replaceChildren();bar.replaceChildren();primary=null;
+  function render(){keepFocus(screen,draw,()=>anchor||page.querySelector('h1'));}
+  function draw(){
+    page.replaceChildren();bar.replaceChildren();primary=null;anchor=null;
     const bare=()=>{const head=el('div','quiz-head');head.append(el('h1','','확인 문제'));if(lecturePicker)head.append(lecturePicker);return head;};
     if(view.loadError){page.append(bare(),el('p','quiz-state','✕ '+view.loadError),button('다시 불러오기',load,'quiz-button'));return;}
     if(!view.status){page.append(bare(),el('p','quiz-muted','불러오는 중…'));return;}
@@ -223,18 +232,23 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
 export function renderLectureQuizTab(root,api,{lectureId}={}){
   const box=el('div','quiz-tab');root.replaceChildren(box);
   async function load(){
+    // 다시 불러오기 is replaced while loading; focus then goes to the tab's first line instead of the page body (UI-05).
+    const focused=box.contains(document.activeElement);
     box.replaceChildren(el('p','quiz-muted','불러오는 중…'));
     let status,learning;
     try{[status,learning]=await Promise.all([api.quiz(String(lectureId)),api.learning()]);}
-    catch(error){box.replaceChildren(el('p','quiz-state','✕ '+errorText(error)),button('다시 불러오기',load,'quiz-button'));return;}
-    box.replaceChildren(el('p','quiz-muted','구간 끝 체크포인트 · 예측하고 확인합니다. 점수가 아닙니다.'));
+    catch(error){box.replaceChildren(el('p','quiz-state','✕ '+errorText(error)),button('다시 불러오기',load,'quiz-button'));if(focused)box.children[1].focus();return;}
+    const intro=el('p','quiz-muted','구간 끝 체크포인트 · 예측하고 확인합니다. 점수가 아닙니다.');box.replaceChildren(intro);
+    if(focused){intro.tabIndex=-1;intro.focus();}
     if(!status.segments.length){box.append(el('p','quiz-state','○ 자막이 준비되면 10분 구간마다 확인 문제를 만들 수 있습니다.'));return;}
     const list=el('ul','quiz-checkpoints');
     for(const segment of status.segments){
       const row=el('li','quiz-checkpoint'),progress=segmentProgress(segment,learning.attempts||[]);
       const time=sourceChip(api,formatTime(segment.end),{kind:'lecture',lectureId:String(lectureId),seconds:segment.end});
       const label=!segment.set?'문제 없음':`문제 ${progress.total} · ${progress.solved?`풂 ${progress.solved}/${progress.total}`:'안 풂'}${segment.set.stale?' · △ 예전 대본 기준':''}`;
-      row.append(el('span','quiz-glyph',segment.set?(progress.total&&progress.solved===progress.total?'◆':'◇'):'·'),time,el('span','quiz-checkpoint-text',`${segmentLabel(segment)} 구간 끝 · ${label}`),
+      const text=el('span','quiz-checkpoint-text',`${segmentLabel(segment)} 구간 끝 · ${label}`);
+      if(progress.solved){const marks=el('ul','quiz-marks');for(const mark of markRows(progress.marks))marks.append(el('li','',`${mark.text} ${mark.count}`));text.append(marks);}
+      row.append(el('span','quiz-glyph',segment.set?(progress.total&&progress.solved===progress.total?'◆':'◇'):'·'),time,text,
         button(segment.set?'풀기':'만들기',()=>api.open({kind:'quiz',lectureId:String(lectureId),segmentId:segment.id}),'quiz-text-button'));
       list.append(row);
     }
