@@ -1,89 +1,178 @@
 import {el,button,link,keepFocus} from './learning-dom.mjs';
-import {completionSummary,addedResources,nextResource,isOpenQuestion,inAppTask} from './learning-model.mjs';
-import {NO_EVIDENCE,evidenceSummary,evidenceLog,markSummary,shortDate} from './quiz-model.mjs';
-import {sourceChip} from './quiz-view.mjs';
+import {inAppTask,formatTime,progressStatus,resourceProgressId} from './learning-model.mjs';
+import {NO_EVIDENCE,evidenceLog} from './quiz-model.mjs';
+import {recallForm} from './recall-form.mjs';
+import {todayWork,reviewScope,dueText,nextReview,returnLine,remainingMinutes,recordLecture,recordTitle,shortLecture,dayText,
+  coveredByField,focusConcept,followingConcepts,fieldRelations,roadmapColumn} from './today-model.mjs';
+import {SELF_MARK_NOTE,linkButton,selfMark,evidenceCounts,evidenceLogSection} from './review-evidence.mjs';
+export {SELF_MARK_NOTE};
 
-// 돌아보기: what I marked myself (left) kept apart from what my records show (right), then one time-ordered evidence log.
-// A missing kind of evidence reads '아직 증거 없음', never a 0 that looks like progress.
-/** A linked resource outside Duvi by kind: its label in the next-task line and the button that opens it. */
+// 오늘 hub (design alternative C, user selection 2026-12-20) in #view-review: what I can do today by session length,
+// the concepts my self-marked lectures covered, and the roadmap. Recall happens in place, before the explanation is shown;
+// check questions due today are counted on their own and solved on the existing 확인 문제 screen.
+// api: createLearningViewApi (quiz-api.mjs). Links go through api.open and never rebuild the lecture stage.
 const LINKED={video:['· 외부 영상','영상 열기'],reading:['· 읽기 자료','자료 열기'],exercise:['· 실습','실습 열기']};
-export const SELF_MARK_NOTE='자기 표시입니다. 이해나 숙달을 뜻하지 않습니다.';
-const GROUPS=[['all','전체'],['records','질문·설명'],['quiz','확인 문제'],['repo','커밋·테스트']];
-function linkButton(text,action){return button(text,action,'review-link');}
+const ROWS=5;
+const EMPTY_MAP=Object.freeze({fields:[],concepts:[],resources:[]});
 
-export function renderReviewScreen(root,api,{now=Date.now}={}){
-  const view={state:null,roadmap:null,evidence:null,evidenceError:'',loadError:'',filter:'all'};
-  const page=el('div','review-page'),bar=el('div','review-bar'),screen=el('section','review-screen');screen.append(page,bar);root.replaceChildren(screen);
-  let logSection=null;
+export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
+  const view={state:null,roadmap:null,evidence:undefined,evidenceError:'',loadError:'',filter:'all',logOpen:false,recall:null,saved:new Set()};
+  const screen=el('section','review-screen'),today=el('section','today-col today-main'),middle=el('section','today-col today-covered'),road=el('aside','today-col today-road');
+  today.setAttribute('aria-label','오늘 할 수 있는 것');middle.setAttribute('aria-label','내가 다룬 점');road.setAttribute('aria-label','로드맵 · 핵심 자료');
+  screen.append(today,middle,road);root.replaceChildren(screen);
+  const short=id=>shortLecture(id,api.lectureName),at=record=>`${short(recordLecture(record))} ${formatTime(record.anchor?.seconds)}`;
   async function load(){
-    try{
-      const [state,roadmap]=await Promise.all([api.learning(),api.roadmap()]);Object.assign(view,{state,roadmap,loadError:''});
-      try{view.evidence=await api.evidence();view.evidenceError='';}catch(error){view.evidence=null;view.evidenceError=error.message||'저장소 기록을 읽지 못했습니다.';}
-    }catch(error){view.loadError=error.message||'기록을 불러오지 못했습니다.';}
+    try{const [state,roadmap]=await Promise.all([api.learning(),api.roadmap()]);Object.assign(view,{state,roadmap,loadError:''});}
+    catch(error){view.loadError=error.message||'기록을 불러오지 못했습니다.';render();return;}
     render();
+    // Repository evidence is read-only and slower; the lists above never wait for it.
+    try{view.evidence=await api.evidence();view.evidenceError='';}catch(error){view.evidence=null;view.evidenceError=error.message||'저장소 기록을 읽지 못했습니다.';}
+    renderMiddle();
   }
-  // The opened list's heading takes focus, so the keyboard lands where the list now starts (UI-05).
-  function showLog(group){view.filter=group;render();const head=logSection.querySelector('h2');head.tabIndex=-1;logSection.scrollIntoView?.({block:'start'});head.focus({preventScroll:true});}
-  function selfMark(){
-    const box=el('div','review-self'),summary=completionSummary(view.roadmap,view.state.progress),added=completionSummary(view.roadmap,view.state.progress,addedResources(view.roadmap));
-    box.append(el('p','review-muted','내가 완료로 표시한 것'));
-    box.append(el('p','review-big',summary.done?`${summary.done} / ${summary.total}`:'아직 완료 표시 없음'));
-    if(!summary.done)box.append(el('p','review-muted',`기존 로드맵 자료 ${summary.total}개`));
-    if(added.total)box.append(el('p','review-muted',`추가 자료 ${added.done} / ${added.total}`));
-    box.append(el('p','review-muted',SELF_MARK_NOTE));
-    return box;
+  /** A learning-state change made anywhere in the app (recall, completion, explanation) redraws the hub at once. */
+  function apply({state,roadmap}){view.state=state;if(roadmap)view.roadmap=roadmap;view.loadError='';render();}
+  function group(minutes,scope){const block=el('section','today-block'),head=el('div','today-block-head');head.append(el('h2','',minutes),el('span','',scope));block.append(head);return block;}
+  function row(time,title,sub,action){
+    const node=el('div','today-row'),text=el('div','today-row-text');text.append(el('p','',title));if(sub)text.append(el('span','review-muted',sub));
+    node.append(el('span','today-time',time),text);if(action)node.append(action);return node;
   }
-  function counts(){
-    const s=evidenceSummary(view.state,view.evidence,now()),box=el('div','review-counts'),table=el('table');
-    box.append(el('p','review-muted','기록이 보여 주는 것'));
-    const row=(label,value,action)=>{const tr=el('tr');const cell=el('td');if(action)cell.append(action);tr.append(el('th','',label),el('td',value===NO_EVIDENCE?'review-muted':'',value),cell);table.append(tr);};
-    row('질문 기록',s.records?`${s.records.total}개 (열린 질문 ${s.records.open}, 내 설명 ${s.records.explained})`:NO_EVIDENCE,linkButton('기록 보기',()=>api.open({kind:'records'})));
-    row('확인 문제',s.attempts?`${s.attempts.total}회 풂 (${markSummary(s.attempts.marks)})`:NO_EVIDENCE,linkButton('푼 기록 보기',()=>showLog('quiz')));
-    if(view.evidenceError)row('커밋·테스트','✕ '+view.evidenceError,linkButton('저장소 설정',()=>api.open({kind:'sources'})));
-    else if(s.repos==='unconfigured')row('커밋·테스트',view.evidence?.message||'설정된 저장소 없음',linkButton('저장소 설정',()=>api.open({kind:'sources'})));
-    else row('커밋·테스트',s.repos?`커밋 ${s.repos.commits}개, 테스트 결과 ${s.repos.testFiles}개 (통과 ${s.repos.passed}, 실패 ${s.repos.failed})`:NO_EVIDENCE,linkButton('목록 보기',()=>showLog('repo')));
-    row('복습',s.dueToday?`오늘 ${s.dueToday}개`:'오늘 예정된 복습 없음',linkButton('복습하기',()=>api.open({kind:'review'})));
-    box.append(table);return box;
+  function more(block,hidden,label,target){if(hidden>0){const line=el('p','review-muted',`외 ${hidden}개 · `);line.append(linkButton(label,()=>api.open(target)));block.append(line);}}
+  function recallNode(record){
+    // The previous explanation enters the page only after the learner has written a recall.
+    const node=el('div','today-recall'),form=recallForm(record,{onReview:saveRecall,onReload:load,hideEarlier:true}),reflection=form.querySelector('textarea');node.dataset.recall=record.id;
+    node.append(form);return {id:record.id,node,reflection};
   }
-  function log(){
-    const section=el('div','review-log'),rows=evidenceLog(view.state,view.evidence,{lectureName:api.lectureName}).filter(row=>view.filter==='all'||row.group===view.filter);
-    const head=el('div','review-log-head');head.append(el('h2','','근거 기록 (최근 순)'));
-    const filters=el('div','review-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label','근거 종류');
-    for(const [id,label] of GROUPS){const tab=button(label,()=>{view.filter=id;render();},'review-filter');tab.setAttribute('aria-pressed',String(view.filter===id));filters.append(tab);}
-    head.append(filters);section.append(head);
-    if(!rows.length)section.append(el('p','review-muted',NO_EVIDENCE));
-    else{
-      const table=el('table'),top=el('tr');for(const text of ['날짜','종류','내용','출처'])top.append(el('th','',text));table.append(top);
-      for(const row of rows){const tr=el('tr'),source=el('td');if(row.source)source.append(sourceChip(api,row.source.label,row.source.target));tr.append(el('td','review-num',shortDate(row.at)),el('td','',row.kind),el('td','',row.text),source);table.append(tr);}
-      section.append(table);
+  async function saveRecall(body){
+    const state=await api.review(body);view.saved.add(body.id);view.recall=null;apply({state});
+    today.querySelector('[data-saved]')?.focus({preventScroll:true});
+  }
+  function toggleRecall(record){view.recall=view.recall?.id===record.id?null:recallNode(record);renderToday();view.recall?.reflection.focus({preventScroll:true});}
+  function reviewBlock(work){
+    const scope=reviewScope(work),block=group('5분',scope?`${scope} · 보지 않고 떠올리기`:'오늘 복습 없음');
+    for(const record of work.due.slice(0,ROWS)){
+      const open=view.recall?.id===record.id,toggle=button('회상',()=>toggleRecall(record),'quiz-button');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',`회상 · ${at(record)}`);
+      block.append(row(at(record),recordTitle(record),`${dueText(record,now())} · 내 설명은 회상한 뒤 열려요`,toggle));
+      if(open)block.append(view.recall.node);
     }
-    section.append(el('p','review-muted','커밋과 테스트 결과는 이 PC의 저장소 기록을 읽기만 합니다. Duvi는 코드를 실행하거나 올리지 않습니다.'));
-    return section;
+    more(block,work.due.length-ROWS,'복습 탭에서 모두 보기',{kind:'review'});
+    for(const record of (view.state.records||[]).filter(record=>view.saved.has(record.id)&&!work.due.includes(record))){
+      const saved=row(at(record),recordTitle(record),`✓ 회상 저장 · 다음 복습 ${record.reviewDueAt?dayText(record.reviewDueAt):'없음'}`);saved.dataset.saved='';saved.tabIndex=-1;saved.setAttribute('role','status');block.append(saved);
+    }
+    for(const attempt of work.attempts.slice(0,ROWS)){
+      const solve=button('풀기',()=>api.open({kind:'quiz',lectureId:String(attempt.lectureId),segmentId:attempt.segmentId}),'quiz-button');solve.setAttribute('aria-label',`확인 문제 풀기 · ${short(attempt.lectureId)}`);
+      block.append(row(`${short(attempt.lectureId)} 확인 문제`,attempt.item.prompt,`${dueText(attempt,now())} · 확인 문제 화면에서 풉니다`,solve));
+    }
+    more(block,work.attempts.length-ROWS,'확인 문제 화면에서 보기',{kind:'quiz'});
+    if(!scope){
+      const next=nextReview(work.upcoming),line=el('p','review-muted',next?`다음 복습 ${next.day} (${next.count}개). `:'내 설명을 저장하면 다음 날 복습에 나옵니다.');
+      if(next)line.append(linkButton('예정된 복습 보기',()=>api.open({kind:'review'})));block.append(line);
+    }
+    return block;
   }
-  function more(){
-    const nav=el('div','review-more');nav.append(el('span','review-muted','다른 곳:'));
-    for(const [label,kind] of [['학습 로드맵','roadmap'],['내 기록','records'],['복습','review'],['백업·복원','backup'],['현재 시점 기록 남기기','note']])nav.append(linkButton(label,()=>api.open({kind})));
-    return nav;
+  function openBlock(work){
+    const block=group('15분',work.open.length?`열린 질문 ${work.open.length}개에 내 말로 설명`:'열린 질문 없음');
+    for(const record of work.open.slice(0,ROWS)){
+      const write=button('쓰기',()=>api.open({kind:'explain',lectureId:recordLecture(record),seconds:record.anchor?.seconds??0,recordId:record.id}),'quiz-button');write.setAttribute('aria-label',`내 설명 쓰기 · ${at(record)} 질문`);
+      block.append(row(at(record),recordTitle(record),'',write));
+    }
+    more(block,work.open.length-ROWS,'내 기록에서 보기',{kind:'records'});
+    if(!work.open.length)block.append(el('p','review-muted',view.state.records?.length?'남긴 질문마다 내 설명을 썼습니다.':'강의 옆 질문 탭에서 질문을 보내면 여기에 모입니다.'));
+    return block;
   }
-  function nextStep(){
-    const next=nextResource(view.roadmap,view.state.progress),open=(view.state.records||[]).filter(isOpenQuestion).length,text=el('div','review-next');
-    // A lecture is continued and an in-app task opens on its own roadmap row. Anything else is a link outside Duvi, named by
-    // its kind and opened in a new tab; one whose public address is known to fail opens its roadmap row, which shows why.
-    const kind=next&&(inAppTask(next)?'task':next.lectureId?'lecture':'linked');
-    const [tag,opener]=kind==='linked'?LINKED[next.kind]:[];
-    text.append(el('p','review-muted','다음 할 일'));
-    const line=el('p','review-cut');line.append(el('strong','',next?`${next.title} ${{task:'· 앱 안 과제',lecture:'이어 보기',linked:tag}[kind]}`:'로드맵 자료를 모두 완료로 표시했습니다 · 복습하기'));if(open)line.append(el('span','review-muted',` · 열린 질문 ${open}개`));text.append(line);
-    if(kind==='linked'&&!next.unavailable){const original=link(opener,next.url);original.className='review-primary';bar.append(text,original);return;}
-    bar.append(text,button(next?{task:'과제 열기',lecture:'이어 보기',linked:'로드맵에서 보기'}[kind]:'복습하기',()=>api.open(next?{kind:'resource',resource:next}:{kind:'review'}),'review-primary'));
+  /** The roadmap's next task as one control: a lecture or task opens in Duvi, a link outside opens in a new tab. */
+  function nextAction(step,className){
+    const {item,kind}=step;
+    if(kind!=='resource')return button('로드맵에서 보기',()=>api.open({kind:'roadmap',itemId:item.id}),className);
+    const type=inAppTask(item)?'task':item.lectureId?'lecture':'linked';
+    if(type==='linked'&&!item.unavailable){const original=link((LINKED[item.kind]||LINKED.reading)[1],item.url);original.className=className;return original;}
+    const started=['watching','practicing'].includes(progressStatus(view.state.progress?.[resourceProgressId(view.roadmap,item)]));
+    const name=/^\d+$/.test(String(item.lectureId))?`MIT ${item.lectureId}강`:'이 강의';
+    return button({task:'과제 열기',lecture:`${name} ${started?'이어 보기':'시작하기'}`,linked:'로드맵에서 보기'}[type],()=>api.open({kind:'resource',resource:item}),className);
   }
-  function render(){keepFocus(screen,draw,()=>page.querySelector('h1'));}
+  function stepTitle({item,kind}){
+    if(kind==='check')return `${item.title}`;if(kind==='card')return `${item.label} · ${item.title}`;
+    return `${item.title}${inAppTask(item)?' · 앱 안 과제':!item.lectureId?` ${(LINKED[item.kind]||LINKED.reading)[0]}`:''}`;
+  }
+  function resumeBlock(resume,step){
+    const block=group('45분 이상',resume?'강의 이어 보기':'로드맵 다음 할 일'),big=el('div','today-big');block.append(big);
+    if(resume){
+      const minutes=remainingMinutes(resume);
+      big.append(button(`▶ ${short(resume.lectureId)} ${formatTime(resume.seconds)}부터 이어 보기${minutes?` · 남은 ${minutes}분`:''}`,()=>api.open({kind:'lecture',lectureId:String(resume.lectureId),seconds:resume.seconds}),'review-primary'));
+      if(step)big.append(el('p','review-muted',`로드맵 다음 할 일: ${stepTitle(step)}`));
+    }else if(step)big.append(nextAction(step,'review-primary'),el('p','review-muted',stepTitle(step)));
+    else big.append(el('p','review-muted','로드맵 자료를 모두 완료로 표시했습니다.'));
+    return block;
+  }
+  function state(column){
+    if(view.loadError){column.append(el('p','review-state','✕ '+view.loadError),button('다시 불러오기',load,'quiz-button'));return true;}
+    if(!view.state){column.append(el('p','review-muted','불러오는 중…'));return true;}
+    return false;
+  }
+  function renderToday(){
+    today.replaceChildren(el('p','today-date',new Date(now()).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'})),el('h1','','오늘 할 수 있는 것'));
+    if(state(today))return;
+    const work=todayWork(view.state,now()),resume=api.resume(),line=returnLine(resume,now(),api.lectureName);
+    const fresh=!view.state.records?.length&&!Object.keys(view.state.progress||{}).length;
+    today.append(el('p','today-since',line||(fresh?'첫 학습이에요. 학습 로드맵의 첫 강의부터 시작합니다.':'이 PC에 저장된 재생 위치가 없습니다.')));
+    today.append(reviewBlock(work),openBlock(work),resumeBlock(resume,view.column.step));
+  }
+  // Redraws keep keyboard focus on the same control, or on the column heading when it is gone (UI-05).
+  function renderMiddle(){keepFocus(middle,drawMiddle,()=>middle.querySelector('h2'));}
+  function drawMiddle(){
+    middle.replaceChildren();if(!view.state)return;
+    const fields=coveredByField(data,view.roadmap,view.state.progress),focus=focusConcept(fields,data,api.resume()?.lectureId);
+    const concept=item=>{const node=linkButton(item.name,()=>api.open({kind:'concept',conceptId:item.id}));node.classList.add('today-concept');return node;};
+    middle.append(el('h2','today-title','내가 다룬 점'),el('p','today-lead',`${fields.length?`분야 ${fields.length}개 · `:''}완료로 표시한 강의가 다룬 개념만 이름으로 보여 줍니다(숙달 표시 아님). 개념을 누르면 개념 지도에서 열립니다.`));
+    const list=el('div','today-fields');
+    for(const field of fields){
+      const node=el('div',field.covered.includes(focus)?'today-field is-focus':'today-field'),touch=el('span','today-field-touch');
+      if(field.covered.length)field.covered.forEach((item,index)=>{if(index)touch.append(' · ');touch.append(concept(item));});else touch.append(el('span','review-muted','아직 다룬 개념 없음'));
+      node.append(el('span','today-field-name',field.name),touch,el('span','today-field-count',field.covered.length?`${field.total}개 중 ${field.covered.length}`:`${field.total}개`));list.append(node);
+    }
+    middle.append(list);
+    if(focus){
+      const section=el('section','today-section'),next=followingConcepts(data,focus);section.append(el('h3','',`${focus.name}에서 이어지는 곳`));
+      if(!next.length)section.append(el('p','review-muted','개념 지도에는 이 개념 다음으로 이어지는 개념이 없습니다.'));
+      for(const item of next){const path=el('p','today-path');path.append(concept(focus),el('span','review-muted',' → '),concept(item),el('span','review-muted',` · ${item.field} · ${item.material}${item.lectures?` ${item.lectures}`:''}`));section.append(path,el('p','review-muted',`왜 필요한가: ${item.why}`));}
+      middle.append(section);
+    }
+    const relations=fieldRelations(data);
+    if(relations.pairs.length){
+      const section=el('section','today-section'),list=el('ul','today-edges');section.append(el('p','review-muted',`분야 사이 선수 관계 ${relations.total}개(개념 지도에 있는 관계만):`));
+      for(const pair of relations.pairs){const item=el('li');item.append(el('span','today-nowrap',pair.from),' → ',el('span','today-nowrap',`${pair.to} ${pair.count}`));list.append(item);}
+      section.append(list);middle.append(section);
+    }
+    const recent=el('section','today-section'),rows=evidenceLog(view.state,view.evidence,{lectureName:short,now:now()}).filter(item=>item.source?.target?.kind==='lecture').slice(0,ROWS);
+    recent.append(el('h3','','최근에 남긴 근거'));
+    if(!rows.length)recent.append(el('p','review-muted',NO_EVIDENCE));
+    for(const item of rows){const jump=linkButton('원문 시점',()=>api.open(item.source.target));jump.setAttribute('aria-label',`원문 시점 · ${item.source.label}`);const node=el('div','today-recent');node.append(el('span','today-time',item.source.label),el('span','',`${item.kind} · ${item.text}`),jump);recent.append(node);}
+    middle.append(recent);
+    const work=todayWork(view.state,now()),showLog=filter=>{view.filter=filter;view.logOpen=true;renderMiddle();const summary=middle.querySelector('summary');summary.tabIndex=-1;summary.scrollIntoView?.({block:'start'});summary.focus({preventScroll:true});};
+    middle.append(evidenceCounts(view,api,{due:reviewScope(work),showLog}));
+    const log=evidenceLogSection(view,api,{filter:view.filter,open:view.logOpen,onFilter:showLog,lectureName:short,now:now()});
+    log.addEventListener('toggle',()=>{view.logOpen=log.open;});middle.append(log);
+  }
+  function renderRoad(){
+    road.replaceChildren();if(!view.state)return;
+    const {step,stages}=view.column,list=el('ol','today-stages');road.append(el('h2','today-title','로드맵 · 핵심 자료'));
+    for(const {phase,progress,current} of stages){
+      const item=el('li',current?'is-current':''),name=el('span','today-stage-name',phase.title);name.title=phase.title;if(current)item.setAttribute('aria-current','step');
+      item.append(name,el('span','today-stage-count',progress.primary));list.append(item);
+    }
+    road.append(list);
+    const next=el('div','today-road-next');next.append(el('p','review-muted','다음 할 일'),el('p','today-next-title',step?stepTitle(step):'로드맵 자료를 모두 완료로 표시했습니다'));
+    if(step&&api.resume())next.append(nextAction(step,'quiz-button'));
+    road.append(next,selfMark(view.roadmap,view.state.progress));
+    const places=el('nav','today-places');places.setAttribute('aria-label','다른 곳');
+    for(const [label,kind] of [['학습 로드맵','roadmap'],['내 기록 · Markdown 내보내기','records'],['복습 · 예정된 복습','review'],['백업·복원','backup'],['현재 시점 기록 남기기','note']])places.append(linkButton(label,()=>api.open({kind})));
+    road.append(places);
+  }
+  function render(){keepFocus(screen,draw,()=>today.querySelector('h1'));}
   function draw(){
-    page.replaceChildren();bar.replaceChildren();
-    page.append(el('h1','','돌아보기'));
-    if(view.loadError){page.append(el('p','review-state','✕ '+view.loadError),button('다시 불러오기',load,'review-link'));return;}
-    if(!view.state){page.append(el('p','review-muted','불러오는 중…'));return;}
-    const top=el('div','review-top');top.append(selfMark(),counts());logSection=log();page.append(top,logSection,more());nextStep();
+    if(view.state)view.column=roadmapColumn(view.roadmap,view.state.progress);
+    renderToday();drawMiddle();renderRoad();
   }
   render();
-  return {ready:load(),view,reload:load};
+  api.subscribe(apply);
+  return {ready:load(),view,reload:load,apply};
 }

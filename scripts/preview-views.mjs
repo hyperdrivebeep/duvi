@@ -13,7 +13,7 @@ const root=fileURLToPath(new URL('../',import.meta.url)),out=path.resolve(proces
 const chrome=process.env.CHROME_BIN||(process.platform==='win32'?path.join(process.env.ProgramFiles,'Google/Chrome/Application/chrome.exe'):process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'google-chrome');
 const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
 const server=createServer(async(req,res)=>{
-  const url=new URL(req.url,'http://localhost'),allowed=/^\/(?:src\/[a-z-]+\.(?:mjs|css)|tests\/quiz-fixtures\.mjs|tests\/browser\/(?:quiz|review)-preview\.html)$/.test(url.pathname);
+  const url=new URL(req.url,'http://localhost'),allowed=/^\/(?:src\/[a-z0-9-]+\.(?:mjs|css)|tests\/quiz-fixtures\.mjs|tests\/browser\/(?:quiz|review)-preview\.html)$/.test(url.pathname);
   if(!allowed){res.writeHead(404).end();return;}
   try{res.setHeader('Content-Type',types[path.extname(url.pathname)]);res.end(await readFile(path.join(root,url.pathname)));}catch{res.writeHead(404).end();}
 });

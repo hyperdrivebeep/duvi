@@ -44,9 +44,10 @@ export function completionSource(roadmap,progress,resource){
 }
 export function resourceCompleted(roadmap,progress,resource){return completionSource(roadmap,progress,resource)!==null;}
 export function completionSummary(roadmap,progress,resources=legacyResources(roadmap)){const total=resources.length,done=resources.filter(r=>resourceCompleted(roadmap,progress,r)).length;return {total,done,percent:total?Math.round(done/total*100):0};}
-/** Where a lecture sits in the roadmap, for the lecture header ("1. Python과 자료 생성 · 1/16"); empty outside it. */
+/** Where a lecture sits in the roadmap, for the lecture header ("1. Python과 자료 생성 · 16개 중 1번째"): its position among
+ * all of the stage's resources, not progress (progress is stageProgress's "핵심 n/m"). Empty outside the roadmap. */
 export function curriculumPlace(roadmap,lectureId){
-  for(const phase of roadmap?.phases||[]){const index=(phase.resources||[]).findIndex(r=>String(r.lectureId)===String(lectureId));if(index>=0)return `${phase.title} · ${index+1}/${phase.resources.length}`;}
+  for(const phase of roadmap?.phases||[]){const index=(phase.resources||[]).findIndex(r=>String(r.lectureId)===String(lectureId));if(index>=0)return `${phase.title} · ${phase.resources.length}개 중 ${index+1}번째`;}
   return '';
 }
 export function lectureResource(roadmap,lectureId,title='현재 강의'){return orderedResources(roadmap).find(r=>String(r.lectureId)===String(lectureId))||{id:`lecture-${lectureId}`,lectureId:String(lectureId),title};}

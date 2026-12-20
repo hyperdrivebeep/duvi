@@ -76,7 +76,7 @@ test('a question recorded from the chat becomes a tutor note only after the lear
 });
 test('the lecture header shows the roadmap phase and position',()=>{
   const roadmap={phases:[{title:'1. Python과 자료 생성',resources:[{lectureId:'1'},{lectureId:'2'}]}]};
-  assert.equal(curriculumPlace(roadmap,'2'),'1. Python과 자료 생성 · 2/2');assert.equal(curriculumPlace(roadmap,'9'),'');assert.equal(curriculumPlace(null,'1'),'');
+  assert.equal(curriculumPlace(roadmap,'2'),'1. Python과 자료 생성 · 2개 중 2번째');assert.equal(curriculumPlace(roadmap,'9'),'');assert.equal(curriculumPlace(null,'1'),'');
 });
 test('the first explanation on an open question schedules a review the next day; a scheduled one keeps its date',async()=>{
   const saved=[];const ui=Object.assign(Object.create(LearningUI.prototype),{saveRecord:async record=>{saved.push(record);return record;}});

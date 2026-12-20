@@ -332,7 +332,7 @@ one shadow) opened by **☰ 내 강의** in the lecture header; × or Escape clo
 choosing a lecture closes it. Folders, import, playlist and move dialogs are unchanged.
 
 Lecture screen, top to bottom in the left column: a 56px header (☰ 내 강의, title with
-ellipsis, curriculum place such as "1. Python과 자료 생성 · 1/16" or the course when the
+ellipsis, curriculum place such as "1. Python과 자료 생성 · 16개 중 1번째" (position in the stage, not progress) or the course when the
 lecture is outside the roadmap, **○ 강의 완료로 표시** / **✓ 강의 완료 · 취소**); the video
 at full column width; the time strip and both caption lines on the dark band
 (`--stage` #0b0d11, English 19px #dce3ee, Korean 22px #fff, centred, each line at most
@@ -375,12 +375,21 @@ The shell of §13 now mounts the quiz and evidence modules of docs/LEARNING_DESI
 Screens: rail **확인 문제** shows `renderQuizScreen` in `#view-quiz` for the current lecture and
 the ten-minute segment that holds the playback time (`segmentIdAt`, `s<start>`); a 강의 select
 in its title row (`lecturePicker`) switches lectures, and with no lecture it shows only that select and one line. Rail
-**돌아보기** shows `renderReviewScreen` in `#view-review`. Both fill the height beside the rail,
-scroll their own page above a 60px bottom bar, and are mounted once and reloaded when shown
-again. The lecture panel's 확인 문제 tab shows `renderLectureQuizTab` (one checkpoint per
-segment, 풀기/만들기). The old 돌아보기 list (`#learningStudy`) is gone: its next task, roadmap,
-records, review and backup entries are the review module's bottom bar and "다른 곳" links, and
-현재 시점 기록 남기기 is one more link there.
+**돌아보기** shows `renderReviewScreen` in `#view-review`. Both fill the height beside the rail and are mounted once
+and reloaded when shown again; the quiz screen scrolls its page above a 60px bottom bar. The lecture panel's 확인 문제
+tab shows `renderLectureQuizTab` (one checkpoint per segment, 풀기/만들기). The old 돌아보기 list (`#learningStudy`) is gone.
+
+Since 2026-12-20 `#view-review` is the 오늘 hub of design alternative C (user selection; the rail item keeps its name):
+three columns that scroll on their own, 460 · 1fr · 360px (380 · 1fr · 300px up to a 1500px viewport). 오늘 할 수 있는 것:
+the date and where I stopped, then 5분 (due records, recalled in place with the shared recall form; the earlier
+explanation enters the page only after a recall is written; due check questions listed as 확인 문제 복습 rows that open
+the 확인 문제 screen), 15분 (open questions; 쓰기 opens the lecture at that time with the explanation editor) and 45분 이상
+(the primary 이어 보기 at the stored playback position, or the roadmap's next task). 내가 다룬 점: per concept-map field the
+concepts of lectures marked complete ("k개 중 n", a self-mark), the following concepts of one covered concept, the map's
+between-field prerequisite pairs, recent evidence with 원문 시점, 기록이 보여 주는 것 and the closed evidence log. 로드맵 ·
+핵심 자료: every stage with `stageProgress().primary` (the roadmap header's text), the next task, self-marks and the
+"다른 곳" links. Every review count names its kind ("복습 2 · 확인 문제 복습 1"). The hub redraws on every learning-state
+change (`subscribe` in `src/quiz-api.mjs`).
 
 Links (`open(target)`, `src/app-routes.mjs`): lecture → load and seek; quiz → the quiz screen
 at that lecture and segment; roadmap / records / review / backup → the existing 학습 로드맵
