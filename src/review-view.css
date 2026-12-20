@@ -27,11 +27,6 @@
 .today-row-text .review-muted{display:block}
 .today-block>.review-muted{margin-top:var(--space-2)}
 .today-recall{padding:0 0 var(--space-3)}
-.today-recall form{display:flex;flex-direction:column;gap:var(--space-2)}
-.today-recall .learning-field{margin:0}
-.today-recall button[type=submit]{align-self:flex-start}
-.today-reveal{margin-top:var(--space-2);font-size:var(--t-meta)}
-.today-reveal summary{cursor:pointer;color:var(--q-accent);min-height:24px}
 .today-big{margin-top:var(--space-2)}
 .today-big p{margin:var(--space-2) 0 0}
 .today-big .review-primary{min-height:44px;font-size:var(--t-body)}

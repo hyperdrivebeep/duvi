@@ -6,9 +6,10 @@ let forms=0;
  * The recall form of a due record, shared by the review dialog and the lecture panel: recall without looking, the next
  * interval (1/3/7 days, 3 by default), the help used, saved through onReview. The earlier explanation opens only on
  * request (내 이전 설명 열기). An empty recall or a failed save keeps the input and says why next to the button;
- * a 409 also offers onReload. `draft`/`onDraft` let a re-rendered form keep what was typed.
+ * a 409 also offers onReload. `draft`/`onDraft` let a re-rendered form keep what was typed. With `hideEarlier` the earlier
+ * explanation (and its toggle) is not in the page until a recall has been typed: recall comes before the answer (the 오늘 hub).
  */
-export function recallForm(record,{onReview,onReload,draft='',onDraft=()=>{}}){
+export function recallForm(record,{onReview,onReload,draft='',onDraft=()=>{},hideEarlier=false}){
   const id=`recall-${++forms}`,form=el('form','recall-form'),label=el('label','recall-label','보지 않고 먼저 떠올려 보세요');label.htmlFor=id;
   const text=el('textarea');text.id=id;text.rows=2;text.maxLength=12000;text.value=draft;text.placeholder='내 말로 한두 줄 · 새 문제에 적용해도 좋아요';
   text.addEventListener('input',()=>onDraft(text.value));
@@ -26,8 +27,11 @@ export function recallForm(record,{onReview,onReload,draft='',onDraft=()=>{}}){
   if(record.result)earlier.append(el('p','learning-preserve',record.result));
   const reveal=button('내 이전 설명 열기',()=>{earlier.hidden=!earlier.hidden;reveal.textContent=earlier.hidden?'내 이전 설명 열기':'내 이전 설명 닫기';reveal.setAttribute('aria-expanded',String(!earlier.hidden));},'recall-reveal');
   reveal.setAttribute('aria-expanded','false');
-  const more=el('div','recall-more');more.append(help,reveal);
-  form.append(label,text,row,notice,more,earlier);
+  const more=el('div','recall-more');more.append(help);
+  form.append(label,text,row,notice,more);
+  const showEarlier=()=>{more.append(reveal);form.append(earlier);};
+  if(!hideEarlier)showEarlier();
+  else text.addEventListener('input',()=>{if(text.value.trim()&&!earlier.parentNode)showEarlier();});
   form.addEventListener('submit',event=>{
     event.preventDefault();
     if(!text.value.trim()){notice.textContent='떠올린 내용이나 보류한 이유를 한 줄이라도 적어 주세요.';text.focus();return;}

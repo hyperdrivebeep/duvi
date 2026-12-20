@@ -38,10 +38,8 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
   }
   function more(block,hidden,label,target){if(hidden>0){const line=el('p','review-muted',`외 ${hidden}개 · `);line.append(linkButton(label,()=>api.open(target)));block.append(line);}}
   function recallNode(record){
-    const node=el('div','today-recall'),[form,reveal]=recallForm(record,{onReview:saveRecall,onReload:load}),reflection=form.querySelector('textarea');node.dataset.recall=record.id;
     // The previous explanation enters the page only after the learner has written a recall.
-    reveal.classList.add('today-reveal');
-    reflection.addEventListener('input',()=>{if(reflection.value.trim()&&!reveal.parentNode)node.append(reveal);});
+    const node=el('div','today-recall'),form=recallForm(record,{onReview:saveRecall,onReload:load,hideEarlier:true}),reflection=form.querySelector('textarea');node.dataset.recall=record.id;
     node.append(form);return {id:record.id,node,reflection};
   }
   async function saveRecall(body){

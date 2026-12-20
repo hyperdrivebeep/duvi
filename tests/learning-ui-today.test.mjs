@@ -53,7 +53,7 @@ test('recall comes before the explanation: it enters the page only after a recal
   assert.doesNotMatch(root.textContent,/이름표를 새 값에/,'the due explanation is not shown before recall (hub and evidence log)');
   byText(fiveMinutes(root),'회상','button').click();
   const reflection=byTag(root,'textarea')[0];assert.ok(reflection,'the recall form opens in place');
-  assert.equal(all(root,node=>node.tagName==='SELECT'&&node.name==='interval')[0].value,'3','default interval stays 3 days');
+  assert.equal(all(root,node=>node.tagName==='INPUT'&&node.type==='radio'&&node.checked)[0].value,'3','default interval stays 3 days');
   assert.doesNotMatch(root.textContent,/이름표를 새 값에/);
   reflection.value='값에 붙인 이름을 옮긴다';reflection.dispatch('input');
   assert.match(root.textContent,/이름표를 새 값에/,'after writing, the earlier explanation can be opened');
