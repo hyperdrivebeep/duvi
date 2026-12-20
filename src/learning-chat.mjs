@@ -141,8 +141,11 @@ export class ChatPanel{
   thread(){return this.threads().find(row=>row.id===this.threadId)||null;}
   setFilter(filter){this.filter=filter;this.renderLog();}
   render(){
-    const busyNow=!!this.streaming;this.newButton.disabled=busyNow;this.newButton.setAttribute('aria-pressed',String(!!this.startNew));
-    this.sendButton.hidden=busyNow;this.stopButton.hidden=!busyNow;
+    // 멈추기 belongs to the lecture whose answer is streaming; another lecture shows 보내기, unavailable until that answer ends.
+    const busyNow=!!this.streaming,own=busyNow&&String(this.streaming.lectureId)===String(this.lectureId);
+    this.newButton.disabled=busyNow;this.newButton.setAttribute('aria-pressed',String(!!this.startNew));
+    this.sendButton.hidden=own;this.sendButton.disabled=busyNow&&!own;this.stopButton.hidden=!own;
+    this.sendButton.title=busyNow&&!own?'다른 강의의 답을 받는 중입니다. 끝나면 보낼 수 있습니다.':'';
     this.renderLog();this.renderComposer();
   }
   /**
@@ -285,7 +288,7 @@ export class ChatPanel{
         const fix=button('고치기',()=>this.edit(item),'chat-link');fix.setAttribute('aria-label',`내 설명 고치기 · ${at} 질문`);links.append(fix);
       }
       if(!this.inline(item)&&item.answers?.length){
-        const open=this.expanded.has(item.key),toggle=button(open?'AI 제안 접기':'AI 제안 보기',()=>{if(open)this.expanded.delete(item.key);else this.expanded.add(item.key);this.renderLog();this.focusMine(item.key,toggle.textContent);},'chat-link');
+        const open=this.expanded.has(item.key),toggle=button(open?'AI 제안 접기':'AI 제안 보기',()=>{if(open)this.expanded.delete(item.key);else this.expanded.add(item.key);this.renderLog();this.focusMine(item.key,open?'AI 제안 보기':'AI 제안 접기');},'chat-link');
         toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',`${open?'AI 제안 접기':'AI 제안 보기'} · ${at} 질문`);links.append(toggle);
       }
       if(record){const details=button('자세히',()=>this.openDetails(record),'chat-link');details.setAttribute('aria-label',`자세히 · ${at} 질문 기록 (근거·이력·Markdown)`);links.append(details);}

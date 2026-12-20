@@ -57,6 +57,15 @@ test('a [mm:ss] time link in an AI answer goes to the sentence the tutor saw und
   }finally{restore();}
 });
 
+test('멈추기 shows only on the lecture whose answer is streaming; another lecture keeps 보내기, unavailable until it ends',()=>{
+  const control=()=>({hidden:false,disabled:false,title:'',setAttribute(){}});
+  const panel=Object.assign(Object.create(ChatPanel.prototype),{newButton:control(),sendButton:control(),stopButton:control(),renderLog(){},renderComposer(){},streaming:{lectureId:'1'},lectureId:'2'});
+  const state=()=>[panel.sendButton.hidden,panel.sendButton.disabled,panel.stopButton.hidden];
+  panel.render();assert.deepEqual(state(),[false,true,true]);
+  panel.lectureId='1';panel.render();assert.deepEqual(state(),[true,false,false]);
+  panel.streaming=null;panel.render();assert.deepEqual(state(),[false,false,true]);
+});
+
 test('the "멈췄습니다" notice of a send stays only while the video is still paused there',()=>{
   let playing=false;const text='영상을 01:40에서 멈췄습니다. 답을 읽고 다시 재생하세요.';
   const panel=()=>Object.assign(Object.create(ChatPanel.prototype),{notice:{textContent:text},paused:{seconds:100,text},isPlaying:()=>playing,played:new Set(),clock:''});
