@@ -149,7 +149,7 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
     if(!rows.length)recent.append(el('p','review-muted',NO_EVIDENCE));
     for(const item of rows){const jump=linkButton('원문 시점',()=>api.open(item.source.target));jump.setAttribute('aria-label',`원문 시점 · ${item.source.label}`);const node=el('div','today-recent');node.append(el('span','today-time',item.source.label),el('span','',`${item.kind} · ${item.text}`),jump);recent.append(node);}
     middle.append(recent);
-    const work=todayWork(view.state,now()),showLog=filter=>{view.filter=filter;view.logOpen=true;renderMiddle();const summary=middle.querySelector('details summary');summary.tabIndex=-1;summary.scrollIntoView?.({block:'start'});summary.focus({preventScroll:true});};
+    const work=todayWork(view.state,now()),showLog=filter=>{view.filter=filter;view.logOpen=true;renderMiddle();const summary=middle.querySelector('summary');summary.tabIndex=-1;summary.scrollIntoView?.({block:'start'});summary.focus({preventScroll:true});};
     middle.append(evidenceCounts(view,api,{due:reviewScope(work),showLog}));
     const log=evidenceLogSection(view,api,{filter:view.filter,open:view.logOpen,onFilter:showLog,lectureName:short,now:now()});
     log.addEventListener('toggle',()=>{view.logOpen=log.open;});middle.append(log);
