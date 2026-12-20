@@ -345,7 +345,14 @@ present in the normal view; only fullscreen can close it (its × and 대본 togg
 Fullscreen keeps §8/§12: 380px panel, hidden header and status rows, captions docked.
 
 질문 tab: one time-ordered list separated by 1px lines, no bubbles. A question shows
-its time link, 나 and **자동 기록됨**; the answer shows its time link and **AI 제안**.
+its time link and **자동 기록됨**, then the caption at that time labelled "질문 시각의 자막 · 답의 근거 아님";
+the learner's explanation (내 설명, bold label) comes before the AI answer (**AI 제안**, gray, collapsed).
+Since 2026-12-20 (design A) the tab opens with a today block (where I stopped, "오늘 복습 n · 이 강의 a · 다른 강의 b",
+열린 질문 with the same scope, the roadmap's next task, ▷ 이어 보기; it leaves once this lecture plays), and a due
+record of this lecture is a recall card in the stream (`src/recall-form.mjs`: 보지 않고 먼저 떠올려 보세요, 다음 복습
+1일 · 3일 · 7일 with 3 preselected, 회상 저장 through the review API, 내 이전 설명 열기). A due record's explanation and
+AI answer are not shown before recall. One line under the stream names a real concept-map relation of this
+lecture (hidden when there is none).
 Under each question: 내 설명 쓰기 / 고치기 (the explanation stays apart from the AI
 answer), **자세히** (opens the full record editor — evidence fields, history, Markdown,
 AI 도움 — as `#recordDialog`), and **다시 묻기** when no complete answer arrived. Time
@@ -411,14 +418,21 @@ holds the translation summary and 재생·자막 정보 on one line; the separat
 `max-height: calc(100dvh - 312px)`) so the lecture screen does not scroll at 1280×800 or 1536×864.
 
 Fullscreen top controls: one row left of the panel — 이전 · 다시 · 다음, then 질문하기, 대본,
-⚙, 나가기. The corner ⚙ handle shows only while the controls are hidden; it reveals them and
-opens the popover.
+⚙, 나가기. Since 2026-12-20 (FS-1) the row is its own band above the video: hiding the controls hides only the
+buttons, the band keeps its height, so the video and captions never move and nothing covers the video. While
+hidden, a top-left handle "⌄ 컨트롤 보이기" (chevron, not ⚙) reveals them, as does Tab from anywhere including
+the transcript; arrows and letters never reveal (they scroll caption rows and move sentences). A bottom band
+keeps the key guide "Esc 나가기 · Tab 컨트롤 보이기(대본 안에서도) · R 다시 · ←→ 문장" (R hidden when letter keys are
+off, Tab hidden for YouTube, whose controls do not auto-hide). Below 1101px fullscreen starts with the panel
+closed and an opened panel turns the buttons into icons with hidden labels. A control disabled while focused
+inside the ⚙ popover returns focus to ⚙, so Escape closes the popover before fullscreen.
 
-질문 tab: the head is 이 강의 · 시간순 with 전체 n / 열린 질문 n (no 대본 filter). Under the composer
-there are two lines only: "보내면 이 시각의 질문으로 자동 기록 · AI 답은 제안" (full sentence in its
-title) and the **⋯ 보낼 설정** disclosure, closed by default, whose summary states what the next
-question carries (`sendSettingsSummary`, e.g. "대본 ±1분 · 노트 포함 · 보내면 멈춤"). Inside: model,
-보낼 때 멈추기, 새 대화, the 보낼 자료 checks and the keyboard hint. Tabs show counts when known:
+질문 tab: the head is 이 강의 · 시간순 with 전체 n / 열린 질문 n (no 대본 filter). Above the input:
+"mm:ss에 질문 · 보내면 이 시각 기록으로 저장" (the typing-start time, × lets go of it). Under the composer one
+closed disclosure whose summary is the send line "보낼 자료: 대본 ±1분 · 내 노트 · 보내면 멈춤 바꾸기"
+(`sendSettingsSummary`, built from the same checks the request reads; same line in fullscreen, 14px). Inside:
+model, 보낼 때 멈추기, 새 대화, the 보낼 자료 checks and the keyboard hint. 멈추기 shows only on the lecture whose
+answer is streaming; other lectures show a disabled 보내기. Tabs show counts when known:
 **질문 n** (items in this lecture's stream) and **확인 문제 n** (items in this lecture's sets, not
 counting reported ones); no number when zero.
 
