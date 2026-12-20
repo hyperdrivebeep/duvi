@@ -160,7 +160,7 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
       item.append(name,el('span','today-stage-count',progress.primary));list.append(item);
     }
     road.append(list);
-    const next=el('div','today-next');next.append(el('p','review-muted','다음 할 일'),el('p','today-next-title',step?stepTitle(step):'로드맵 자료를 모두 완료로 표시했습니다'));
+    const next=el('div','today-road-next');next.append(el('p','review-muted','다음 할 일'),el('p','today-next-title',step?stepTitle(step):'로드맵 자료를 모두 완료로 표시했습니다'));
     if(step&&api.resume())next.append(nextAction(step,'quiz-button'));
     road.append(next,selfMark(view.roadmap,view.state.progress));
     const places=el('nav','today-places');places.setAttribute('aria-label','다른 곳');

@@ -72,7 +72,7 @@
 .today-stage-count{color:var(--q-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .today-stages li.is-current{font-weight:700}
 .today-stages li.is-current .today-stage-count{color:var(--q-ink)}
-.today-next{margin-top:var(--space-4)}
+.today-road-next{margin-top:var(--space-4)}
 .today-next-title{font-size:var(--t-body);font-weight:700;margin:var(--space-1) 0 var(--space-2)}
 .today-road .review-self{margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--q-line)}
 .today-road .review-self p{margin:0}
