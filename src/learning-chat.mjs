@@ -154,12 +154,12 @@ export class ChatPanel{
   /**
    * Called as the video plays: moves the 지금 line and the transcript span at most once a second. The "멈추었습니다" notice
    * of a send goes once the video plays again or is elsewhere, since it no longer describes the video; a saved recall's
-   * notice goes once the video plays again.
+   * notice goes once the video starts playing again after a pause (saving during playback keeps it).
    */
   tick(seconds){
     const playing=this.isPlaying();
     if(this.paused&&(playing||Math.abs(seconds-this.paused.seconds)>=1)){if(this.notice.textContent===this.paused.text)this.notice.textContent='';this.paused=null;}
-    if(this.saved&&playing)this.clearSaved();
+    if(this.saved){if(!playing)this.savedPaused=true;else if(this.savedPaused)this.clearSaved();}
     if(playing&&this.lectureId!==undefined&&!this.played.has(String(this.lectureId))){this.played.add(String(this.lectureId));this.renderToday();}
     const clock=formatTime(seconds);if(clock===this.clock)return;this.clock=clock;if(this.lectureId!==undefined){this.renderLog();this.renderComposer();}
   }
@@ -339,7 +339,7 @@ export class ChatPanel{
       onReview:async body=>{
         const state=await this.saveReview(body);this.recalls.delete(id);
         const record=state.records.find(row=>row.id===id);
-        this.saved=`회상을 저장했습니다${record?.reviewDueAt?` · 다음 복습 ${dayText(record.reviewDueAt)}`:''}.`;this.notice.textContent=this.saved;this.focusMine(item.key);
+        this.saved=`회상을 저장했습니다${record?.reviewDueAt?` · 다음 복습 ${dayText(record.reviewDueAt)}`:''}.`;this.savedPaused=!this.isPlaying();this.notice.textContent=this.saved;this.focusMine(item.key);
       }}));
     const quote=this.quote(item);if(quote)node.append(quote);
     return node;

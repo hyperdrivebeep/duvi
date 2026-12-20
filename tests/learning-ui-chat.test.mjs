@@ -55,6 +55,8 @@ test('a saved recall notice leaves once another recall is typed or the video pla
     const other=byTag(panel.mine({...dueItem,key:'t:q2',record:{...dueItem.record,id:'d2'}}),'textarea')[0];other.value='다음';other.dispatch('input');
     assert.equal(panel.notice.textContent,'');
     await save();playing=true;panel.tick(121);assert.equal(panel.notice.textContent,'');
+    await save();panel.tick(122);panel.tick(123);assert.match(panel.notice.textContent,/회상을 저장했습니다/,'saved while playing: the notice stays');
+    playing=false;panel.tick(123);assert.match(panel.notice.textContent,/회상을 저장했습니다/);playing=true;panel.tick(124);assert.equal(panel.notice.textContent,'');
   }finally{restore();}
 });
 
