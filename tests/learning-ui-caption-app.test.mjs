@@ -75,7 +75,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     './sources-settings.mjs':{renderSourcesSettings:()=>({})},
     './concept-map-data.json':{default:{}},
     './concept-map-model.mjs':{lectureConcepts:()=>[],attemptsByConcept(){},evidenceByConcept(){}},
-    lucide:{createIcons(){},...Object.fromEntries('Search Plus Settings X PanelLeft SkipBack SkipForward RotateCcw RotateCw Maximize Minimize Languages ChevronRight ChevronDown Play Pause Volume2 VolumeX PictureInPicture2'.split(' ').map(icon=>[icon,null]))}
+    lucide:{createIcons(){},...Object.fromEntries('Search Plus Settings X PanelLeft SkipBack SkipForward RotateCcw RotateCw Maximize Minimize Languages ChevronRight ChevronDown Play Pause Volume2 VolumeX PictureInPicture2 MessageCircleQuestionMark Captions'.split(' ').map(icon=>[icon,null]))}
   };
   const url=new URL(`../src/app.mjs?caption-test=${encodeURIComponent(t.name)}`,import.meta.url);
   globalThis.captionAppStubs=stubModules;t.after(()=>delete globalThis.captionAppStubs);

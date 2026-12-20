@@ -11,7 +11,8 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const chrome=process.env.CHROME_BIN||(process.platform==='win32'?path.join(process.env.ProgramFiles,'Google/Chrome/Application/chrome.exe'):process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'google-chrome');
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
-  const html=url.pathname==='/tests/browser/chat-review.html';
+  // index.html supplies the real lecture stage markup to the fullscreen checks.
+  const html=url.pathname==='/tests/browser/chat-review.html'||url.pathname==='/index.html';
   const css=/^\/src\/(?:library|study-view)\.css$/.test(url.pathname);
   // The roadmap modules import their curriculum data as JSON modules.
   const json=/^\/src\/[a-z0-9-]+\.json$/.test(url.pathname);
