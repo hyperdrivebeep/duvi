@@ -44,6 +44,20 @@ test('recall saves through the review route: empty input says why and keeps it, 
   }finally{restore();}
 });
 
+test('a saved recall notice leaves once another recall is typed or the video plays, not on later screens',async()=>{
+  const restore=installDom();let playing=false;
+  try{
+    const panel=new BarePanel(createRoot(),{getState:()=>({records:[]}),isPlaying:()=>playing,saveReview:async()=>({records:[{id:'d1',reviewDueAt:'2026-12-27T00:00:00Z'}]})});
+    panel.notice={textContent:''};
+    const save=async()=>{const form=byTag(panel.mine(dueItem),'form')[0];byTag(form,'textarea')[0].value='떠올린 내용';form.dispatch('submit');await settle();};
+    await save();assert.match(panel.notice.textContent,/회상을 저장했습니다/);
+    panel.tick(120);assert.match(panel.notice.textContent,/회상을 저장했습니다/);
+    const other=byTag(panel.mine({...dueItem,key:'t:q2',record:{...dueItem.record,id:'d2'}}),'textarea')[0];other.value='다음';other.dispatch('input');
+    assert.equal(panel.notice.textContent,'');
+    await save();playing=true;panel.tick(121);assert.equal(panel.notice.textContent,'');
+  }finally{restore();}
+});
+
 test('a [mm:ss] time link in an AI answer goes to the sentence the tutor saw under that label, not the one playing at that second',()=>{
   const cues=[{start:65,end:70.75,en:'A'},{start:70.75,end:75,en:'B'}];
   assert.equal(cueAt(cues,70),0);assert.equal(citedCue(cues,70),1);assert.equal(citedCue(cues,66),0);assert.equal(citedCue(cues,90),-1);

@@ -10,7 +10,8 @@ export const EVIDENCE_GLYPH=Object.freeze({executed:'▶',source_quoted:'❝',le
  * results, grading and review intervals are unchanged. `label` is the single result, `count` the label in a tally.
  */
 export const MARKS=Object.freeze({
-  'quote:transcript':{glyph:'❝',label:'강의 원문이 뒷받침'},'quote:wiki':{glyph:'❝',label:'위키 원문이 뒷받침'},'quote:repo':{glyph:'❝',label:'내 저장소 원문이 뒷받침'},
+  // The backend checks only that the quote is verbatim in its source, not that it proves the answer: same wording as EVIDENCE_LABEL.
+  'quote:transcript':{glyph:'❝',label:'강의 원문에 인용 있음'},'quote:wiki':{glyph:'❝',label:'위키 원문에 인용 있음'},'quote:repo':{glyph:'❝',label:'내 저장소 원문에 인용 있음'},
   ai:{glyph:'△',label:'AI 제안 답과 같음 · 정답 미검증',count:'AI 제안과 같음(미검증)'},self:{glyph:'●',label:'내가 채점: 맞음'},
   executed:{glyph:'▶',label:'실행 결과로 확인'},wrong:{glyph:'✕',label:'예상과 다름'},
 });

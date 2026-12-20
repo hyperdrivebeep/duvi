@@ -70,7 +70,7 @@ test('a right answer against a verified lecture quote shows ❝ with the quote; 
   const root=createRoot(),api=fakeApi({quiz:()=>Promise.resolve(quizStatus({items:[quoted]})),attempt:()=>answer(quoted)}),view=renderQuizScreen(root,api,{lectureId:'1'});await view.ready;
   assert.ok(byText(root,'❝ 원문에 인용 있음','p'));
   choose(root,'prediction','레시피');choose(root,'confidence','medium');byText(root,'확인','button').click();await settle();
-  assert.ok(byText(root,'❝ 강의 원문이 뒷받침','p'));assert.ok(byText(root,'정답 근거로 고른 문장 · 원문에서 글자 그대로 찾음','p'));
+  assert.ok(byText(root,'❝ 강의 원문에 인용 있음','p'));assert.ok(byText(root,'정답 근거로 고른 문장 · 원문에서 글자 그대로 찾음','p'));
   const unchecked={...quoted,evidence:'ai_unverified'};
   const second=createRoot(),view2=renderQuizScreen(second,fakeApi({quiz:()=>Promise.resolve(quizStatus({items:[unchecked]})),attempt:()=>answer(unchecked)}),{lectureId:'1'});await view2.ready;
   choose(second,'prediction','레시피');choose(second,'confidence','medium');byText(second,'확인','button').click();await settle();
