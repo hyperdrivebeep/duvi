@@ -498,12 +498,12 @@ const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabe
 const views=createLearningViewApi(api,{open:target=>void openTarget(target).catch(error=>{$('status').textContent=error.message;}),lectureName:id=>learningUI.lectureName(id),
   subscribe:listener=>{learningListeners.add(listener);return ()=>learningListeners.delete(listener);},
   // On a conflict the learning state is re-read, so the recall (still in its form) can be saved again.
-  review:body=>learningUI.mutate('/api/learning/review',body).catch(async error=>{if(error.status===409)await learningUI.refresh().catch(()=>{});throw error;}),
+  review:body=>learningUI.mutate('/api/learning/review',body).catch(async error=>{if(error.status===409)await learningUI.refresh().catch(refreshError=>{$('status').textContent=refreshError.message;});throw error;}),
   resume:lastPosition});
 /** Where the learner stopped: the most recently stamped playback position, else the last opened lecture's position. */
 function lastPosition(){
   savePosition();
-  const stamped=Object.entries(positionState.snapshot()).find(([,row])=>row.updatedAt),last=localStorage.getItem('mit6100-lecture');
+  const stamped=positionState.latest(),last=localStorage.getItem('mit6100-lecture');
   const [lectureId,seconds,at]=stamped?[stamped[0],stamped[1].seconds,stamped[1].updatedAt]:last&&playPositions[last]>0?[last,playPositions[last],0]:[];
   if(!lectureId)return null;
   const duration=libraryUI.rows.find(row=>String(row.number)===lectureId)?.duration;

@@ -155,6 +155,13 @@ test('restored positions survive periodic save and unload, keep other lectures, 
   assert.deepEqual(positions,{'1':150,'2':20,'3':300});playback.observePlayback('1',false);assert.equal(playback.save('1',12),false);assert.equal(playback.save('1',13),false);assert.equal(JSON.parse(storage.getItem('study-positions'))['1'],150);
   playback.beginLecture();assert.equal(positions['1'],150);playback.save('1',151);assert.equal(JSON.parse(storage.getItem('study-positions'))['3'],300);
 });
+test('the latest position is the most recently saved lecture, not the lowest lecture number',()=>{
+  const storage=storageHarness();let clock=1000;const state=new LearningPlaybackState({},storage,()=>clock);
+  assert.equal(state.latest(),null);
+  state.save('2',540);clock=2000;state.save('1',1258);clock=3000;state.save('11',60);
+  assert.deepEqual(state.latest(),['11',{seconds:60,updatedAt:3000}]);
+  clock=4000;state.save('2',600);assert.deepEqual(state.latest(),['2',{seconds:600,updatedAt:4000}]);
+});
 test('merge position import preserves current conflicts and adds missing lecture positions',()=>{
   const storage=storageHarness();storage.setItem('study-positions','{"1":10}');applyBrowserSnapshot(storage,{'study-positions':'{"1":150,"2":200}'},'merge');assert.deepEqual(JSON.parse(storage.getItem('study-positions')),{'1':10,'2':200});
 });

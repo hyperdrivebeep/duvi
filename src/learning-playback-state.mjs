@@ -19,6 +19,11 @@ export class LearningPlaybackState{
       return [id,{seconds,updatedAt:row?.seconds===seconds&&Number.isSafeInteger(row.updatedAt)?row.updatedAt:0}];
     }).sort((a,b)=>b[1].updatedAt-a[1].updatedAt).slice(0,526));
   }
+  /** The most recently stamped position as [lectureId,{seconds,updatedAt}], or null. Picked by time, not by key order:
+   *  integer-like keys ("1", "2") enumerate in numeric order, so snapshot()'s sort does not survive as an object. */
+  latest(){
+    return Object.entries(this.snapshot()).reduce((best,entry)=>entry[1].updatedAt>(best?.[1].updatedAt??0)?entry:best,null);
+  }
   persist(){
     this.storage.setItem('study-positions',JSON.stringify(this.positions));
     this.storage.setItem('study-position-stamps',JSON.stringify(this.stamps));
