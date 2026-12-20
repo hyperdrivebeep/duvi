@@ -113,8 +113,11 @@ export class ChatPanel{
     const lectureId=this.lectureId,returning=this.returning(),next=this.nextTask(),scope=lectureId===undefined?{here:{due:0,open:0},other:{due:0,open:0},others:[]}:todayScope(this.getState(),lectureId);
     const view={returning:returning&&{...returning,here:String(returning.lectureId)===String(lectureId)},scope,next:next?.label??null,resume:lectureId===undefined?null:this.resumeTime(),played:this.played.has(String(lectureId))};
     const sig=JSON.stringify(view);if(sig===this.todaySig)return;this.todaySig=sig;
+    // Redrawing replaces the block's buttons (이어 보기 leaves once the lecture plays): keep focus on the same control, else the stream.
+    const held=this.today.contains(document.activeElement)?document.activeElement.textContent:null;
     renderToday(this.today,{...view,next:next?.action()??null},{lectureName:this.lectureName,openItem:item=>void this.openLecture(item),
       resume:()=>{this.seek(view.resume);this.play();},reviewFirst:()=>void this.reviewFirst()});
+    if(held!==null&&!this.today.contains(document.activeElement))((this.today.hidden?null:[...this.today.querySelectorAll('button')].find(node=>node.textContent===held))??this.log).focus({preventScroll:true});
   }
   /** One line from the concept map: a concept of this lecture and the next concept that names it as a prerequisite. */
   renderConnection(){
@@ -132,7 +135,7 @@ export class ChatPanel{
       const draft=this.questions.get(lectureId);
       this.lectureId=lectureId;this.input.value=draft?.text||'';this.anchor=draft?.anchor??null;
       this.unsent=!!draft?.unsent;this.questionId=draft?.questionId||null;this.fit();this.startNew=false;this.threadId=null;this.editing.clear();this.hideCite();
-      this.notice.textContent=this.unsent?UNSENT_NOTICE:'';this.paused=null;this.renderConnection();
+      this.notice.textContent=this.unsent?UNSENT_NOTICE:'';this.paused=null;this.saved=null;this.renderConnection();
     }
     if(!this.thread()&&!this.startNew&&!this.streaming)this.threadId=this.threads()[0]?.id||null;
     this.render();this.position();
@@ -150,11 +153,13 @@ export class ChatPanel{
   }
   /**
    * Called as the video plays: moves the 지금 line and the transcript span at most once a second. The "멈추었습니다" notice
-   * of a send goes once the video plays again or is elsewhere, since it no longer describes the video.
+   * of a send goes once the video plays again or is elsewhere, since it no longer describes the video; a saved recall's
+   * notice goes once the video starts playing again after a pause (saving during playback keeps it).
    */
   tick(seconds){
     const playing=this.isPlaying();
     if(this.paused&&(playing||Math.abs(seconds-this.paused.seconds)>=1)){if(this.notice.textContent===this.paused.text)this.notice.textContent='';this.paused=null;}
+    if(this.saved){if(!playing)this.savedPaused=true;else if(this.savedPaused)this.clearSaved();}
     if(playing&&this.lectureId!==undefined&&!this.played.has(String(this.lectureId))){this.played.add(String(this.lectureId));this.renderToday();}
     const clock=formatTime(seconds);if(clock===this.clock)return;this.clock=clock;if(this.lectureId!==undefined){this.renderLog();this.renderComposer();}
   }
@@ -330,15 +335,17 @@ export class ChatPanel{
   /** The inline recall card of a due record: recall first, its explanation only on request, saved through the review route. */
   recall(item){
     const node=el('div','chat-mine chat-recall'),id=item.record.id;
-    node.append(recallForm(item.record,{draft:this.recalls.get(id)||'',onDraft:text=>this.recalls.set(id,text),onReload:()=>this.reload(),
+    node.append(recallForm(item.record,{draft:this.recalls.get(id)||'',onDraft:text=>{this.recalls.set(id,text);this.clearSaved();},onReload:()=>this.reload(),
       onReview:async body=>{
         const state=await this.saveReview(body);this.recalls.delete(id);
         const record=state.records.find(row=>row.id===id);
-        this.notice.textContent=`회상을 저장했습니다${record?.reviewDueAt?` · 다음 복습 ${dayText(record.reviewDueAt)}`:''}.`;this.focusMine(item.key);
+        this.saved=`회상을 저장했습니다${record?.reviewDueAt?` · 다음 복습 ${dayText(record.reviewDueAt)}`:''}.`;this.savedPaused=!this.isPlaying();this.notice.textContent=this.saved;this.focusMine(item.key);
       }}));
     const quote=this.quote(item);if(quote)node.append(quote);
     return node;
   }
+  /** A saved recall's notice stays only until the learner moves on: another recall typed, playback, or another lecture. */
+  clearSaved(){if(this.saved&&this.notice.textContent===this.saved)this.notice.textContent='';this.saved=null;}
   edit(item){this.editing.add(item.key);this.renderLog();const text=this.nodes.get(`${item.key}:mine`)?.node.querySelector('textarea');if(text){this.reveal(text.closest('.chat-mine'),'nearest');text.focus({preventScroll:true});}}
   /** Focus after a re-render: the control with `label` when given (a toggle), else the first one under the question. */
   focusMine(key,label){const buttons=[...(this.nodes.get(`${key}:mine`)?.node.querySelectorAll('button')||[])];(buttons.find(node=>node.textContent===label)||buttons[0])?.focus({preventScroll:true});}
