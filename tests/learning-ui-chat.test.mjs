@@ -58,6 +58,19 @@ test('a saved recall notice leaves once another recall is typed or the video pla
   }finally{restore();}
 });
 
+test('pressing 이어 보기 keeps keyboard focus in the panel when the today block redraws without it',()=>{
+  const restore=installDom();const calls=[];
+  try{
+    const panel=new BarePanel(createRoot(),{getState:()=>({records:[],chats:[]}),resumeTime:()=>1258,seek:t=>calls.push(['seek',t]),play:()=>calls.push(['play'])});
+    Object.assign(panel,{today:createRoot(),log:createRoot(),lectureId:'1'});
+    panel.renderToday();
+    const resume=byTag(panel.today,'button').find(node=>/이어 보기/.test(node.textContent));resume.focus();resume.click();
+    assert.deepEqual(calls,[['seek',1258],['play']]);
+    panel.played.add('1');panel.renderToday();
+    assert.equal(byTag(panel.today,'button').length,0);assert.equal(document.activeElement,panel.log);
+  }finally{restore();}
+});
+
 test('a [mm:ss] time link in an AI answer goes to the sentence the tutor saw under that label, not the one playing at that second',()=>{
   const cues=[{start:65,end:70.75,en:'A'},{start:70.75,end:75,en:'B'}];
   assert.equal(cueAt(cues,70),0);assert.equal(citedCue(cues,70),1);assert.equal(citedCue(cues,66),0);assert.equal(citedCue(cues,90),-1);

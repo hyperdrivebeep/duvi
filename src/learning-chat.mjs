@@ -113,8 +113,11 @@ export class ChatPanel{
     const lectureId=this.lectureId,returning=this.returning(),next=this.nextTask(),scope=lectureId===undefined?{here:{due:0,open:0},other:{due:0,open:0},others:[]}:todayScope(this.getState(),lectureId);
     const view={returning:returning&&{...returning,here:String(returning.lectureId)===String(lectureId)},scope,next:next?.label??null,resume:lectureId===undefined?null:this.resumeTime(),played:this.played.has(String(lectureId))};
     const sig=JSON.stringify(view);if(sig===this.todaySig)return;this.todaySig=sig;
+    // Redrawing replaces the block's buttons (이어 보기 leaves once the lecture plays): keep focus on the same control, else the stream.
+    const held=this.today.contains(document.activeElement)?document.activeElement.textContent:null;
     renderToday(this.today,{...view,next:next?.action()??null},{lectureName:this.lectureName,openItem:item=>void this.openLecture(item),
       resume:()=>{this.seek(view.resume);this.play();},reviewFirst:()=>void this.reviewFirst()});
+    if(held!==null&&!this.today.contains(document.activeElement))((this.today.hidden?null:[...this.today.querySelectorAll('button')].find(node=>node.textContent===held))??this.log).focus({preventScroll:true});
   }
   /** One line from the concept map: a concept of this lecture and the next concept that names it as a prerequisite. */
   renderConnection(){
