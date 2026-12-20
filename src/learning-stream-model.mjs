@@ -1,5 +1,5 @@
 // Pure helpers for the lecture's time-ordered stream (이 강의 · 시간순) and question markers.
-import {isOpenQuestion,formatTime} from './learning-model.mjs';
+import {isOpenQuestion,formatTime,dueRecords} from './learning-model.mjs';
 
 const sameLecture=(record,id)=>String(record.lectureId??record.anchor?.lectureId)===id;
 // Merging could pair answers with the wrong question only before the 2026-11-21 sync fix. Later, a question without
@@ -10,9 +10,9 @@ const beforePairingFix=question=>!(Date.parse(question.at)>=PAIRING_FIXED);
  * One lecture's questions in lecture-time order: each chat question with the answers that followed it,
  * plus records written outside the chat. A question sent since 2026-11-24 carries its own record; an older
  * answer saved with 기록으로 저장 carries it on the answer. Either way the learner's own explanation stays
- * separate from the AI answer.
+ * separate from the AI answer. `due` marks a record whose review date has come: it is recalled before it is shown.
  */
-export function lectureStream({chats=[],records=[]},lectureId){
+export function lectureStream({chats=[],records=[]},lectureId,now=Date.now()){
   const id=String(lectureId),local=new Map(records.filter(row=>sameLecture(row,id)).map(row=>[row.id,row])),linked=new Set(),items=[];
   for(const thread of chats.filter(row=>row.lectureId===id)){
     let group=null;
@@ -32,7 +32,7 @@ export function lectureStream({chats=[],records=[]},lectureId){
     }
   }
   for(const record of local.values())if(!linked.has(record.id))items.push({kind:'record',key:`record:${record.id}`,seconds:record.anchor?.seconds??0,at:record.createdAt,record});
-  for(const item of items){item.explained=!!item.record?.explanation?.trim();item.open=item.record?isOpenQuestion(item.record):true;}
+  for(const item of items){item.explained=!!item.record?.explanation?.trim();item.open=item.record?isOpenQuestion(item.record):true;item.due=!!item.record&&dueRecords([item.record],now).length>0;}
   return items.sort((a,b)=>a.seconds-b.seconds||String(a.at).localeCompare(String(b.at)));
 }
 /** A chat question with no complete answer yet (none arrived, or it was stopped or cut off): it can be asked again. */
@@ -42,6 +42,40 @@ export function filterStream(items,filter){return filter==='open'?items.filter(i
 /** Where the "지금 mm:ss" line goes: before the first item asked after the playback time. */
 export function nowIndex(items,seconds){const index=items.findIndex(item=>item.seconds>seconds);return index<0?items.length:index;}
 export function itemTitle(item){return item.question?.text||item.record?.question||item.record?.title||'내 설명';}
+
+/**
+ * 오늘 복습 and 열린 질문 with their scope: this lecture against every other lecture, by the same stream rules as the panel
+ * (a chat question without a record is open). `others` lists the other lectures' items, due ones first, by title only:
+ * a due record's explanation is never part of it.
+ */
+export function todayScope(state,lectureId,now=Date.now()){
+  const id=String(lectureId),here={due:0,open:0},other={due:0,open:0},others=[];
+  const lectures=new Set([...(state.chats||[]).map(row=>String(row.lectureId)),...(state.records||[]).map(row=>String(row.lectureId??row.anchor?.lectureId))]);
+  lectures.delete('undefined');
+  for(const lecture of lectures)for(const item of lectureStream(state,lecture,now)){
+    if(!item.due&&!item.open)continue;
+    const scope=lecture===id?here:other;if(item.due)scope.due++;if(item.open)scope.open++;
+    if(lecture!==id)others.push({key:item.key,lectureId:lecture,seconds:item.seconds,title:itemTitle(item),due:item.due});
+  }
+  others.sort((a,b)=>Number(b.due)-Number(a.due)||a.lectureId.localeCompare(b.lectureId,undefined,{numeric:true})||a.seconds-b.seconds);
+  return {here,other,others};
+}
+/**
+ * The last study before this visit: the latest record, review or chat change and the latest saved playback position
+ * (`positions` as LearningPlaybackState.snapshot() gives them). The stop is where that position was saved.
+ */
+export function lastStudy({records=[],chats=[]},positions={}){
+  const times=[...records.flatMap(row=>[row.createdAt,row.updatedAt,...(row.reviews||[]).map(review=>review.at)]),...chats.map(row=>row.updatedAt)].map(value=>Date.parse(value)).filter(Number.isFinite);
+  const [lectureId,stop]=Object.entries(positions).filter(([,row])=>row.updatedAt>0&&row.seconds>0).sort((a,b)=>b[1].updatedAt-a[1].updatedAt)[0]||[];
+  if(stop)times.push(stop.updatedAt);
+  if(!times.length)return null;
+  return {at:Math.max(...times),...(stop&&{lectureId,seconds:stop.seconds})};
+}
+/** Calendar days from `at` to `now` in local time (0 = today). */
+export function daysSince(at,now=Date.now()){
+  const day=value=>{const date=new Date(value);return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());};
+  return Math.round((day(now)-day(at))/86400000);
+}
 
 /** Filled when the learner wrote an explanation, hollow otherwise. */
 export function timelineMarkers(items,duration){

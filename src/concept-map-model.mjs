@@ -156,6 +156,16 @@ export function lectureConcepts(data, lectureId) {
   return data.concepts.filter(concept => concept.resources.some(id => ids.has(id)));
 }
 
+/** The first real prerequisite edge leading out of a lecture's concepts to a concept the lecture does not cover, or null. */
+export function lectureConnection(data, lectureId) {
+  const concepts = lectureConcepts(data, lectureId), covered = new Set(concepts.map(concept => concept.id));
+  for (const from of concepts) {
+    const to = directNeighbours(data, from.id).after.find(concept => !covered.has(concept.id));
+    if (to) return {from, to};
+  }
+  return null;
+}
+
 // minReadableScale: below 0.8 the 14px node text renders under ~11px, so fit falls back to one field.
 export const GRAPH = Object.freeze({maxRows: 5, nodeWidth: 256, nodeHeight: 84, columnGap: 72, rowGap: 14, bandGap: 40, bandHeader: 40, minReadableScale: 0.8});
 

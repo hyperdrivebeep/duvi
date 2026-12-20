@@ -11,6 +11,7 @@ class FakeElement{
   set textContent(value){this.childNodes=[];this.text=String(value);}
   setAttribute(name,value){this.attributes[name]=String(value);}
   getAttribute(name){return this.attributes[name]??null;}
+  removeAttribute(name){delete this.attributes[name];}
   addEventListener(type,listener){(this.listeners[type]||=[]).push(listener);}
   removeEventListener(type,listener){this.listeners[type]=(this.listeners[type]||[]).filter(row=>row!==listener);}
   dispatch(type,detail){const event={type,target:this,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...detail};for(const listener of this.listeners[type]||[])listener(event);return event;}

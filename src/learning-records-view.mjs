@@ -1,5 +1,6 @@
 import {HELP,dueRecords,upcomingReviews,isOpenQuestion,recordMarkdown,recordsMarkdown,formatTime} from './learning-model.mjs';
-import {el,button,field,download,busy} from './learning-dom.mjs';
+import {el,button,download} from './learning-dom.mjs';
+import {recallForm} from './recall-form.mjs';
 const where=(record,lectureName)=>`${lectureName(record.lectureId||record.anchor?.lectureId)} · ${formatTime(record.anchor?.seconds)}`;
 const dateText=value=>new Date(value).toLocaleString('ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'});
 export function renderRecords(root,{state,review=false,filter='all',onFilter=()=>{},lectureName=id=>`강의 ${id}`,onEdit,onJump,onReview,onReload}){
@@ -20,12 +21,8 @@ export function renderRecords(root,{state,review=false,filter='all',onFilter=()=
     if(record.question&&record.title)card.append(el('p','muted',`제목: ${record.title}`));
     card.append(el('p','muted',`${where(record,lectureName)} · ${HELP[record.help]||'도움 미기록'}`));
     if(record.reviewDueAt)card.append(el('p','muted',`다음 복습: ${new Date(record.reviewDueAt).toLocaleString('ko-KR')}`));
-    if(review){
-      const form=el('form'),reflection=field('보지 않고 회상 · 새 문제에 적용 · 달라진 생각','reflection',{required:true}),help=field('이번 복습의 도움','help',{options:HELP}),interval=field('다음 복습 간격','interval',{options:{'1':'1일 뒤','3':'3일 뒤','7':'7일 뒤'}});interval.input.value='3';
-      const submit=button('복습 기록 저장',null,'primary');submit.type='submit';const notice=el('p','notice');notice.setAttribute('role','status');form.append(reflection.wrap,help.wrap,interval.wrap,submit,notice);
-      form.addEventListener('submit',event=>{event.preventDefault();if(!reflection.input.value.trim()){notice.textContent='회상하거나 보류한 이유를 적어주세요.';return;}void busy(submit,async()=>{try{await onReview({id:record.id,reflection:reflection.input.value,help:help.input.value,intervalDays:Number(interval.input.value)});notice.textContent='복습을 저장했습니다.';}catch(error){notice.textContent=error.message+' 입력은 유지됩니다.';if(error.status===409)notice.append(button('최신 기록 확인 · 입력 유지',async()=>{try{await onReload();notice.textContent='최신 상태를 확인했습니다. 입력을 검토하고 다시 저장하세요.';}catch(error){notice.textContent=error.message;}}));}});});card.append(form);
-      const reveal=el('details');reveal.append(el('summary','','내 이전 설명 확인'),el('p','learning-preserve',record.explanation||'질문만 저장한 기록입니다.'),el('p','learning-preserve',record.result||''));card.append(reveal);
-    }else if(record.explanation)card.append(el('p','learning-label','내 설명'),el('p','learning-preserve',record.explanation));
+    if(review)card.append(recallForm(record,{onReview,onReload}));
+    else if(record.explanation)card.append(el('p','learning-label','내 설명'),el('p','learning-preserve',record.explanation));
     if(!review&&record.aiAnswer){const answer=el('details','learning-ai-saved');answer.append(el('summary','','AI 제안 보기'),el('p','learning-preserve',record.aiAnswer));card.append(answer);}
     else card.append(el('p','learning-open-tag',isOpenQuestion(record)?'○ 열린 질문 · 아직 내 설명 전':'● 질문만 저장 · 복습 기록 있음'));
     const actions=el('div','learning-actions');actions.append(button(record.explanation?'기록 열기 · 수정 이력':'기록 열기 · 내 설명 쓰기',()=>onEdit(record)),button('원문 시점 확인',()=>onJump(record)),button('Markdown 내려받기',()=>download('duvi-learning-note.md',recordMarkdown(record,{lectureName}),'text/markdown;charset=utf-8')));card.append(actions);root.append(card);
