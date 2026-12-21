@@ -1,4 +1,4 @@
-import {cueAt,citedCue,koreanCaptionText} from './core.mjs';
+import {cueAt,cueBefore,citedCue,koreanCaptionText} from './core.mjs';
 import {MediaPlayer,youtubeStallURL} from './media.mjs';
 import {LibraryUI} from './library-ui.mjs';
 import {setupStudyView} from './study-view.mjs';
@@ -35,7 +35,7 @@ let announcedEnglish='',announcedTranslation='',announcedError='',chromePhase=''
 function readStored(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
 const playPositions=readStored('study-positions',{});
 const positionState=new LearningPlaybackState(playPositions,localStorage);
-let lecture,translator,generation=0,current=-1,working=false,repeat=false,chromeTranslations={},aiTranslations={},nodes=[],savedAt=0,lastTime=0,translationError='';
+let lecture,translator,generation=0,current=-1,stopCue=null,working=false,repeat=false,chromeTranslations={},aiTranslations={},nodes=[],savedAt=0,lastTime=0,translationError='';
 let session,modelKey='',polling=false,job=null,lastJobVersion='',accountBusy=false,aiNotice='',connectError='';
 const fmt=seconds=>{seconds=Math.max(0,Math.floor(seconds||0));return `${Math.floor(seconds/60).toString().padStart(2,'0')}:${(seconds%60).toString().padStart(2,'0')}`;};
 const chromeMode=()=>$('provider').value==='chrome';
@@ -110,7 +110,7 @@ async function loadAICache(number=lecture?.number){
   aiTranslations=cache.translations||{};aiCacheCountState='loaded';
   if(cache.cues&&cache.alignmentRevision&&lecture.alignmentRevision!==cache.alignmentRevision){
     save();lecture={...lecture,cues:cache.cues,alignmentRevision:cache.alignmentRevision};current=-1;
-    chromeTranslations=readStored(chromeCacheKey(),{});renderTranscript();renderCaptionNotice();update();
+    chromeTranslations=readStored(chromeCacheKey(),{});renderTranscript();renderCaptionNotice();
   }
   paintTranslations();
 }
@@ -138,7 +138,7 @@ async function load(number){
 }
 function renderTranscript(){
   $('transcript').replaceChildren();nodes=lecture.cues.map((cue,i)=>{const b=document.createElement('button');b.className='cue';const t=document.createElement('time');t.textContent=fmt(cue.start);const e=document.createElement('span');e.className='en';e.textContent=cue.en;const k=document.createElement('span');k.className='ko';k.textContent=shownKorean(i);b.append(t,e,k);b.onclick=()=>seek(i);$('transcript').append(b);return b;});
-  transcriptKeys.rebuilt();
+  transcriptKeys.rebuilt();stopCue=null;
 }
 function renderCaptionNotice(){
   const missing=lecture&&!lecture.cues.length,busy=String(lecture?.number)===captionLoadingKey;
@@ -197,7 +197,11 @@ function update(){
     if($('autoPause').checked&&!video.paused)video.pause();
   }
   lastTime=t;
-  if(next!==current){nodes[current]?.classList.remove('active');current=next;if(current>=0){nodes[current].classList.add('active');if(follow&&!$('transcriptPanel').hidden)scrollToCue();}transcriptKeys.play(nodes[current]);}
+  if(next!==current){nodes[current]?.classList.remove('active');current=next;if(current>=0){nodes[current].classList.add('active');if(follow&&!$('transcriptPanel').hidden)scrollToCue();}}
+  // The 대본 Tab stop is the playing sentence, or in a gap the sentence before it; it is tracked on its own because moving
+  // from one gap to another keeps `current` at -1.
+  const stop=current>=0?current:cueBefore(lecture.cues,t);
+  if(stop!==stopCue){stopCue=stop;transcriptKeys.play(nodes[stop]);}
   setText('english',current>=0?lecture.cues[current].en:'…');
   const missing=lecture.player==='youtube'?'이 구간의 한국어 번역이 없습니다.':chromeMode()?(translator?'한국어 번역 중…':'재생·자막 정보에서 자막 시작을 눌러주세요.'):'아직 번역하지 않은 구간입니다. 아래 번역 상태에서 번역을 시작하세요.';
   setText('korean',current>=0?(shownKorean(current)||missing):'…');
@@ -500,6 +504,7 @@ const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabe
 // their links come back through openTarget. None of this touches the lecture stage, so playback and drafts survive.
 const views=createLearningViewApi(api,{open:target=>void openTarget(target).catch(error=>{$('status').textContent=error.message;}),lectureName:id=>learningUI.lectureName(id),
   subscribe:listener=>{learningListeners.add(listener);return ()=>learningListeners.delete(listener);},
+  onAttempt:result=>learningUI.applyAttempt(result),
   // On a conflict the learning state is re-read, so the recall (still in its form) can be saved again.
   review:body=>learningUI.mutate('/api/learning/review',body).catch(async error=>{if(error.status===409)await learningUI.refresh().catch(refreshError=>{$('status').textContent=refreshError.message;});throw error;}),
   resume:lastPosition});

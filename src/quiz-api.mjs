@@ -6,7 +6,8 @@
 //   {kind:'explain', lectureId, seconds, recordId} (that question's explanation editor) · {kind:'concept', conceptId}. See app-routes.mjs.
 // `subscribe(listener)` delivers {state, roadmap} after every learning-state change, `review(body)` saves a recall through the
 // same store as the review dialog, and `resume()` is the last stored playback position ({lectureId, seconds, at, duration} or null).
-export function createLearningViewApi(request,{open=()=>{},lectureName=id=>`강의 ${id}`,subscribe=()=>()=>{},review,resume=()=>null}={}){
+// `onAttempt(result)` hands each saved attempt ({attempt, revision}) to the shell's learning state.
+export function createLearningViewApi(request,{open=()=>{},lectureName=id=>`강의 ${id}`,subscribe=()=>()=>{},review,resume=()=>null,onAttempt=()=>{}}={}){
   const id=value=>encodeURIComponent(String(value));
   return {
     quiz:lectureId=>request(`/api/learning/quizzes/${id(lectureId)}`),
@@ -14,7 +15,7 @@ export function createLearningViewApi(request,{open=()=>{},lectureName=id=>`강�
     preview:body=>request('/api/learning/quiz/preview',body),
     generate:body=>request('/api/learning/quiz/generate',body),
     cancel:lectureId=>request('/api/learning/quiz/cancel',{lectureId:String(lectureId)}),
-    attempt:body=>request('/api/learning/quiz/attempt',body),
+    attempt:body=>request('/api/learning/quiz/attempt',body).then(result=>{onAttempt(result);return result;}),
     item:body=>request('/api/learning/quiz/item',body),
     models:()=>request('/api/learning/chat/models').then(result=>result.models),
     learning:()=>request('/api/learning'),

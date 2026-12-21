@@ -45,12 +45,18 @@ export function citedCue(cues, seconds) {
   return exact >= 0 ? exact : cueAt(cues, seconds);
 }
 
-export function cueAt(cues, time) {
+/** The last cue that starts at or before `time` (-1 before the first): the playing cue, or the one before a gap. */
+export function cueBefore(cues, time) {
   let lo = 0, hi = cues.length - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     if (cues[mid].start > time) hi = mid - 1;
     else lo = mid + 1;
   }
-  return hi >= 0 && time < cues[hi].end ? hi : -1;
+  return hi;
+}
+
+export function cueAt(cues, time) {
+  const i = cueBefore(cues, time);
+  return i >= 0 && time < cues[i].end ? i : -1;
 }
