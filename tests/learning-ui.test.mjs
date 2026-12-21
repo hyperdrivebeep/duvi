@@ -266,3 +266,13 @@ test('Escape on the record editor asks when edits are unsaved, and Escape on the
     const other={key:'Enter',defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};ui.recordEscape(other);assert.equal(other.defaultPrevented,false);
   }finally{restore();}
 });
+test('a saved completion notice leaves once playback starts again after a pause or the lecture screen is left; an error stays',()=>{
+  let playing=false;
+  const ui=Object.create(LearningUI.prototype);Object.assign(ui,{chat:{tick(){}},player:{isPlaying:()=>playing},notice:{textContent:''},completionNotice:{textContent:''}});
+  ui.showCompletion('완료 표시를 저장했습니다.');ui.tick(10);assert.notEqual(ui.completionNotice.textContent,'');
+  playing=true;ui.tick(11);assert.equal(ui.completionNotice.textContent,'');
+  ui.showCompletion('완료 표시를 저장했습니다.');ui.tick(12);ui.tick(13);assert.notEqual(ui.completionNotice.textContent,'','saved while playing: it stays');
+  playing=false;ui.tick(13);assert.notEqual(ui.completionNotice.textContent,'');playing=true;ui.tick(14);assert.equal(ui.completionNotice.textContent,'');
+  ui.showCompletion('완료 표시를 취소했습니다.');ui.clearCompletion();assert.equal(ui.completionNotice.textContent,'');
+  ui.showCompletion('완료 표시를 저장했습니다.');ui.completionNotice.textContent='저장하지 못했습니다.';ui.clearCompletion();assert.equal(ui.completionNotice.textContent,'저장하지 못했습니다.');
+});

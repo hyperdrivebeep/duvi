@@ -428,7 +428,7 @@ $('repeat').onclick=()=>{repeat=!repeat;$('repeatLabel').textContent=repeat?'반
 const studyView=setupStudyView({onTranscriptOpen:()=>{follow=true;scrollToCue();},onChatOpen:focus=>learningUI.chat.open(focus),onQuizOpen:()=>showLectureQuiz(),onConceptsOpen:()=>showLectureConcepts()});
 // Leaving the lecture pauses it, so 개념 지도·확인 문제·돌아보기 return to the same time; the media instance is only hidden, never rebuilt.
 const shell=setupShell({onShow:(view,previous)=>{
-  if(previous==='lecture')video.pause();
+  if(previous==='lecture'){video.pause();learningUI.clearCompletion();}
   if(view==='review')showReview();
   if(view==='map'){showMap(mapTarget||{}).catch(error=>{$('status').textContent=error.message;});mapTarget=null;}
   if(view==='quiz'){showQuiz(quizTarget||{lectureId:lecture?String(lecture.number):'',segmentId:segmentIdAt(video.currentTime)});quizTarget=null;}

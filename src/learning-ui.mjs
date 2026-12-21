@@ -74,7 +74,14 @@ export class LearningUI{
   /** A newly loaded lecture: its markers on the playback timeline and its stream in the panel. */
   lectureChanged(){this.renderPanel();this.onTimelineMarkers(this.streamItems());this.chat.sync();}
   streamItems(){const current=this.capture();return current?lectureStream(this.state,current.lectureId):[];}
-  tick(seconds){this.chat.tick(seconds);}
+  tick(seconds){
+    this.chat.tick(seconds);
+    if(this.completionShown){if(!this.player.isPlaying())this.completionPaused=true;else if(this.completionPaused)this.clearCompletion();}
+  }
+  /** A saved (or cancelled) completion's notice stays until the learner moves on: playback starts again after a pause (saving
+   * during playback keeps it), another lecture opens, or the lecture screen is left. An error notice stays. */
+  showCompletion(message){this.completionShown=message;this.completionPaused=!this.player.isPlaying();this.notice.textContent=message;this.completionNotice.textContent=message;}
+  clearCompletion(){if(this.completionShown&&this.completionNotice.textContent===this.completionShown)this.completionNotice.textContent='';this.completionShown=null;}
   /**
    * The learner's explanation under a question. A question sent since 2026-11-24 already has its record; an older one
    * becomes a record first. The first explanation schedules the next-day review that an open question does not have yet.
@@ -162,6 +169,6 @@ export class LearningUI{
   async mutate(route,body){if(!this.loaded)await this.refresh();if(this.saving)throw new Error('이전 저장을 마친 뒤 다시 시도하세요.');this.saving=true;try{this.state=await this.api(route,{revision:this.state.revision,...body});return this.state;}finally{this.saving=false;this.sync();}}
   async saveRecord(record){const previous=new Set(this.state.records.map(r=>r.id)),body={record:recordInput(record)};if(record.id)body.recordRevision=record.revision;const state=await this.mutate('/api/learning/records',body);return record.id?state.records.find(r=>r.id===record.id):state.records.find(r=>!previous.has(r.id));}
   async changeProgress(resourceId,status){try{await this.mutate('/api/learning/progress',{resourceId,status});this.notice.textContent='학습 상태를 저장했습니다.';}catch(error){this.notice.textContent=apiErrorMessage(error);if(error.status===409){const retry=button('최신 상태 확인',async()=>{await this.refresh();this.select('roadmap');this.notice.textContent='최신 상태입니다. 원하는 상태를 다시 선택하세요.';});this.notice.append(retry);}throw error;}}
-  async complete(resource){if(!this.loaded)await this.refresh();const id=resourceProgressId(this.roadmap,resource),done=completionSource(this.roadmap,this.state.progress,resource)===resource;for(const node of this.completeButtons)node.disabled=true;try{await this.mutate('/api/learning/progress',{resourceId:id,status:progressStatus(this.state.progress[id]),completed:!done});const message=done?'완료 표시를 취소했습니다.':'완료 표시를 저장했습니다.';this.notice.textContent=message;this.completionNotice.textContent=message;}catch(error){if(error.status===409)await this.refresh().catch(()=>{});const message=apiErrorMessage(error);this.notice.textContent=message;this.completionNotice.textContent=message;throw error;}finally{this.renderPanel();}}
+  async complete(resource){if(!this.loaded)await this.refresh();const id=resourceProgressId(this.roadmap,resource),done=completionSource(this.roadmap,this.state.progress,resource)===resource;for(const node of this.completeButtons)node.disabled=true;try{await this.mutate('/api/learning/progress',{resourceId:id,status:progressStatus(this.state.progress[id]),completed:!done});this.showCompletion(done?'완료 표시를 취소했습니다.':'완료 표시를 저장했습니다.');}catch(error){if(error.status===409)await this.refresh().catch(()=>{});const message=apiErrorMessage(error);this.notice.textContent=message;this.completionNotice.textContent=message;throw error;}finally{this.renderPanel();}}
   async review(body){await this.mutate('/api/learning/review',body);this.select('review');this.notice.textContent='복습과 다음 날짜를 저장했습니다.';}
 }
