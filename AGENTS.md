@@ -184,6 +184,13 @@ transcript). Evidence marks are display only: ❝ lecture quote, △ same as AI 
 unverified match, merging check questions into the review list, and review scheduling for records saved without
 AI. Progress, grading and review-interval logic stay unchanged; numbers carry their scope (이 강의 n · 다른 강의 m).
 
+On 2026-12-22, answering the redesign report's recommendations with "이거대로 다 하고", the user accepted them: the rail item
+돌아보기 is renamed 오늘 (same place, same 오늘 hub); the video keeps pausing when a question is sent, not when typing starts
+(the 2026-12-18 guardrail P-24 is superseded); and the pre-existing defects are fixed: deleting a folder asks first, closing
+the record editor with unsaved edits asks first, the side panel reopens on the tab last used, the transcript is one Tab stop
+(arrow keys move inside it), Escape closes 내 강의, a saved-completion notice does not linger, and one question shows one
+time everywhere.
+
 ## Check questions and review evidence
 
 On 2026-11-24 the user chose the redesign and answered its defaults: check questions (확인 문제) are
