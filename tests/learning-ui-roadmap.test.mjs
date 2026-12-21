@@ -48,7 +48,7 @@ function setupPage(t,options={}){
     Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
     t.after(()=>{if(previous)Object.defineProperty(globalThis,key,previous);else delete globalThis[key];});
   }
-  const ui=new LearningUI({capture:()=>null,player:{},closeLibrary(){},...options});
+  const ui=new LearningUI({capture:()=>null,player:{isPlaying:()=>false},closeLibrary(){},...options});
   return {ui,stage,dialog,header,styles,sizes,get,esc(){
     const event=Object.assign(new Event('keydown',{cancelable:true}),{key:'Escape'});
     events.dispatchEvent(event);

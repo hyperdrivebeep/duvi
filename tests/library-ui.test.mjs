@@ -69,3 +69,27 @@ test('the folder row\'s fake DOM is gone once the row is read', () => {
   folderRow({'core-a': {completed: true}});
   assert.equal(globalThis.document, before);
 });
+
+/** The folder dialog's nodes by id, a LibraryUI editing `folder`, and the API calls it makes. */
+function folderDialog(folder,folders){
+  const restore=installDom(),nodes=new Map(),calls=[];
+  const byId=id=>nodes.get(id)||nodes.set(id,Object.assign(createRoot(),{id,hidden:false,disabled:false})).get(id);
+  document.getElementById=byId;
+  const ui=Object.create(LibraryUI.prototype);
+  Object.assign(ui,{editingFolder:folder,folders,api:async(route,body)=>{calls.push([route,body]);return {};},refresh:async()=>[],closeDialog:id=>calls.push(['close',id])});
+  return {ui,byId,calls,restore};
+}
+test('폴더 삭제 asks first: 취소 sends nothing and returns to the manage state; only the confirm button deletes',async()=>{
+  const folder={id:'f1',name:'MIT Python',lectureIds:['1','2','3']},{ui,byId,calls,restore}=folderDialog(folder,[folder,{id:'f2',name:'다른 폴더',lectureIds:['3']}]);
+  try{
+    ui.askDeleteFolder(true);
+    assert.equal(byId('folderDeleteConfirm').hidden,false);assert.equal(byId('folderActions').hidden,true);assert.equal(byId('folderName').disabled,true);
+    assert.equal(document.activeElement,byId('cancelDeleteFolder'),'focus lands on 취소, not on the delete');
+    assert.match(byId('folderDeleteDetail').textContent,/3/);assert.match(byId('folderDeleteDetail').textContent,/2/);
+    ui.askDeleteFolder(false);
+    assert.equal(byId('folderDeleteConfirm').hidden,true);assert.equal(byId('folderActions').hidden,false);assert.equal(byId('folderName').disabled,false);
+    assert.equal(document.activeElement,byId('deleteFolder'));assert.deepEqual(calls,[]);
+    ui.askDeleteFolder(true);await ui.deleteFolder();
+    assert.deepEqual(calls,[['/api/folders/delete',{id:'f1'}],['close','folderDialog']]);
+  }finally{restore();}
+});

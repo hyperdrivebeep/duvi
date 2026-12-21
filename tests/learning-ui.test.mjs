@@ -233,3 +233,46 @@ test('closing the learning dialog returns focus to the re-rendered control that 
   assert.equal(returnFocusTarget({opener:{isConnected:false},label:'없는 버튼',root}),null);
   assert.equal(returnFocusTarget({opener:null,label:undefined,root:null}),null);
 });
+
+/** A LearningUI with only the record dialog parts: the real editor's isDirty decides, the dialog and buttons are stand-ins. */
+function recordCloseHarness(saved){
+  const ui=Object.create(LearningUI.prototype),field={focus(){globalThis.document.activeElement=field;}};
+  ui.editor=editorHarness(saved);ui.recordDialog={open:true,close(){this.open=false;}};ui.recordCloseConfirm={hidden:true};
+  ui.keepEditing={focus(){globalThis.document.activeElement=ui.keepEditing;}};
+  const before=globalThis.document;globalThis.document={activeElement:field};
+  return {ui,field,restore:()=>{globalThis.document=before;}};
+}
+const escape=()=>({key:'Escape',defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}});
+test('closing the record editor without edits is instant; with unsaved edits it asks first and keeps the dialog open',()=>{
+  const clean=recordCloseHarness({...record,id:'saved',revision:2,explanation:'설명',help:'none'});
+  try{clean.ui.requestRecordClose();assert.equal(clean.ui.recordDialog.open,false);assert.equal(clean.ui.recordCloseConfirm.hidden,true);}finally{clean.restore();}
+  const {ui,field,restore}=recordCloseHarness({...record,id:'saved',revision:2,explanation:'설명',help:'none'});
+  try{
+    ui.editor.inputs.explanation.value='고친 설명';
+    ui.requestRecordClose();
+    assert.equal(ui.recordDialog.open,true);assert.equal(ui.recordCloseConfirm.hidden,false);assert.equal(document.activeElement,ui.keepEditing);
+    ui.askRecordClose(false);
+    assert.equal(ui.recordDialog.open,true);assert.equal(ui.recordCloseConfirm.hidden,true);assert.equal(document.activeElement,field,'계속 편집 returns to the field');
+  }finally{restore();}
+});
+test('Escape on the record editor asks when edits are unsaved, and Escape on the question keeps editing',()=>{
+  const {ui,field,restore}=recordCloseHarness({...record,question:''});
+  try{
+    const quiet=escape();ui.recordEscape(quiet);assert.equal(quiet.defaultPrevented,false,'a fresh record with nothing typed closes as before');
+    ui.editor.inputs.question.value='왜 None이 나와요?';
+    const first=escape();ui.recordEscape(first);assert.equal(first.defaultPrevented,true);assert.equal(ui.recordCloseConfirm.hidden,false);
+    const second=escape();ui.recordEscape(second);assert.equal(second.defaultPrevented,true);assert.equal(ui.recordCloseConfirm.hidden,true);
+    assert.equal(ui.recordDialog.open,true);assert.equal(document.activeElement,field);
+    const other={key:'Enter',defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};ui.recordEscape(other);assert.equal(other.defaultPrevented,false);
+  }finally{restore();}
+});
+test('a saved completion notice leaves once playback starts again after a pause or the lecture screen is left; an error stays',()=>{
+  let playing=false;
+  const ui=Object.create(LearningUI.prototype);Object.assign(ui,{chat:{tick(){}},player:{isPlaying:()=>playing},notice:{textContent:''},completionNotice:{textContent:''}});
+  ui.showCompletion('완료 표시를 저장했습니다.');ui.tick(10);assert.notEqual(ui.completionNotice.textContent,'');
+  playing=true;ui.tick(11);assert.equal(ui.completionNotice.textContent,'');
+  ui.showCompletion('완료 표시를 저장했습니다.');ui.tick(12);ui.tick(13);assert.notEqual(ui.completionNotice.textContent,'','saved while playing: it stays');
+  playing=false;ui.tick(13);assert.notEqual(ui.completionNotice.textContent,'');playing=true;ui.tick(14);assert.equal(ui.completionNotice.textContent,'');
+  ui.showCompletion('완료 표시를 취소했습니다.');ui.clearCompletion();assert.equal(ui.completionNotice.textContent,'');
+  ui.showCompletion('완료 표시를 저장했습니다.');ui.completionNotice.textContent='저장하지 못했습니다.';ui.clearCompletion();assert.equal(ui.completionNotice.textContent,'저장하지 못했습니다.');
+});

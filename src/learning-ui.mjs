@@ -27,8 +27,15 @@ export class LearningUI{
     }).observe(header,{box:'border-box'});
     // The full record editor (evidence fields, history, Markdown, tutor) opens as a dialog from a question's 자세히.
     this.recordDialog=document.getElementById('recordDialog');
-    document.getElementById('closeRecord').onclick=()=>this.recordDialog.close();
-    this.recordDialog.addEventListener('close',()=>{if(this.recordOpener?.isConnected)this.recordOpener.focus();if(this.recordDialog.parentElement.id==='stage')document.body.append(this.recordDialog);});
+    this.recordCloseConfirm=document.getElementById('recordCloseConfirm');this.keepEditing=document.getElementById('keepEditingRecord');
+    document.getElementById('closeRecord').onclick=()=>this.requestRecordClose();
+    this.keepEditing.onclick=()=>this.askRecordClose(false);
+    document.getElementById('discardRecordEdits').onclick=()=>this.recordDialog.close();
+    // Escape is handled on keydown so the browser's own close request never runs past unsaved edits; the cancel event
+    // covers a close request whose keydown did not reach the dialog.
+    this.recordDialog.addEventListener('keydown',event=>this.recordEscape(event));
+    this.recordDialog.addEventListener('cancel',event=>{if(event.cancelable&&this.editor.isDirty()){event.preventDefault();this.askRecordClose(true);}});
+    this.recordDialog.addEventListener('close',()=>{this.recordCloseConfirm.hidden=true;if(this.recordOpener?.isConnected)this.recordOpener.focus();if(this.recordDialog.parentElement.id==='stage')document.body.append(this.recordDialog);});
     const jumpFromRecord=async anchor=>{const result=await onJump(anchor);if(result.status==='matched'&&this.recordDialog.open)this.recordDialog.close();return result;};
     this.editor=new LearningEditor(document.getElementById('learningQuestion'),{capture:()=>this.context(),onSave:record=>this.saveRecord(record),onJump:jumpFromRecord,onTutor:body=>this.api('/api/learning/tutor',{...body,model:this.getModel()}),onConflict:async()=>{await this.refresh();return this.state.records.find(r=>r.id===this.editor.record?.id);},lectureName:id=>this.lectureName(id)});
     this.chat=new ChatPanel(document.getElementById('learningChat'),{api,stream,capture,...player,getState:()=>this.state,
@@ -67,7 +74,14 @@ export class LearningUI{
   /** A newly loaded lecture: its markers on the playback timeline and its stream in the panel. */
   lectureChanged(){this.renderPanel();this.onTimelineMarkers(this.streamItems());this.chat.sync();}
   streamItems(){const current=this.capture();return current?lectureStream(this.state,current.lectureId):[];}
-  tick(seconds){this.chat.tick(seconds);}
+  tick(seconds){
+    this.chat.tick(seconds);
+    if(this.completionShown){if(!this.player.isPlaying())this.completionPaused=true;else if(this.completionPaused)this.clearCompletion();}
+  }
+  /** A saved (or cancelled) completion's notice stays until the learner moves on: playback starts again after a pause (saving
+   * during playback keeps it), another lecture opens, or the lecture screen is left. An error notice stays. */
+  showCompletion(message){this.completionShown=message;this.completionPaused=!this.player.isPlaying();this.notice.textContent=message;this.completionNotice.textContent=message;}
+  clearCompletion(){if(this.completionShown&&this.completionNotice.textContent===this.completionShown)this.completionNotice.textContent='';this.completionShown=null;}
   /**
    * The learner's explanation under a question. A question sent since 2026-11-24 already has its record; an older one
    * becomes a record first. The first explanation schedules the next-day review that an open question does not have yet.
@@ -132,6 +146,18 @@ export class LearningUI{
     this.recordOpener=document.activeElement;this.showView('lecture');this.modal(this.recordDialog);this.editor.newRecord();
     if(paused)this.editor.notePaused(this.player.time());
   }
+  /** 닫기 on the record editor: unsaved edits ask first (their draft stays stashed either way); no edits close at once. */
+  requestRecordClose(){if(this.editor.isDirty())this.askRecordClose(true);else this.recordDialog.close();}
+  askRecordClose(open){
+    const box=this.recordCloseConfirm;if(open&&box.hidden)this.recordCloseFrom=document.activeElement;
+    box.hidden=!open;(open?this.keepEditing:this.recordCloseFrom)?.focus();
+  }
+  /** Escape asks like 닫기 when there are unsaved edits; while the question shows, Escape means 계속 편집. */
+  recordEscape(event){
+    if(event.key!=='Escape'||event.defaultPrevented)return;
+    if(!this.recordCloseConfirm.hidden){event.preventDefault();this.askRecordClose(false);}
+    else if(this.editor.isDirty()){event.preventDefault();this.askRecordClose(true);}
+  }
   edit(record,history=false){this.recordOpener=document.activeElement;if(this.dialog.open)this.dialog.close();this.modal(this.recordDialog);this.editor.open(record);if(history){this.editor.history.open=true;this.editor.history.querySelector('summary').focus();}}
   async jump(record){try{const result=await this.onJump(record.anchor);if(result.status==='matched'){if(this.dialog.open)this.dialog.close();this.openPanel('chat');}else this.notice.textContent=result.message;}catch(error){this.notice.textContent=error.message;}}
   async openResource(resource){
@@ -143,6 +169,6 @@ export class LearningUI{
   async mutate(route,body){if(!this.loaded)await this.refresh();if(this.saving)throw new Error('이전 저장을 마친 뒤 다시 시도하세요.');this.saving=true;try{this.state=await this.api(route,{revision:this.state.revision,...body});return this.state;}finally{this.saving=false;this.sync();}}
   async saveRecord(record){const previous=new Set(this.state.records.map(r=>r.id)),body={record:recordInput(record)};if(record.id)body.recordRevision=record.revision;const state=await this.mutate('/api/learning/records',body);return record.id?state.records.find(r=>r.id===record.id):state.records.find(r=>!previous.has(r.id));}
   async changeProgress(resourceId,status){try{await this.mutate('/api/learning/progress',{resourceId,status});this.notice.textContent='학습 상태를 저장했습니다.';}catch(error){this.notice.textContent=apiErrorMessage(error);if(error.status===409){const retry=button('최신 상태 확인',async()=>{await this.refresh();this.select('roadmap');this.notice.textContent='최신 상태입니다. 원하는 상태를 다시 선택하세요.';});this.notice.append(retry);}throw error;}}
-  async complete(resource){if(!this.loaded)await this.refresh();const id=resourceProgressId(this.roadmap,resource),done=completionSource(this.roadmap,this.state.progress,resource)===resource;for(const node of this.completeButtons)node.disabled=true;try{await this.mutate('/api/learning/progress',{resourceId:id,status:progressStatus(this.state.progress[id]),completed:!done});const message=done?'완료 표시를 취소했습니다.':'완료 표시를 저장했습니다.';this.notice.textContent=message;this.completionNotice.textContent=message;}catch(error){if(error.status===409)await this.refresh().catch(()=>{});const message=apiErrorMessage(error);this.notice.textContent=message;this.completionNotice.textContent=message;throw error;}finally{this.renderPanel();}}
+  async complete(resource){if(!this.loaded)await this.refresh();const id=resourceProgressId(this.roadmap,resource),done=completionSource(this.roadmap,this.state.progress,resource)===resource;for(const node of this.completeButtons)node.disabled=true;try{await this.mutate('/api/learning/progress',{resourceId:id,status:progressStatus(this.state.progress[id]),completed:!done});this.showCompletion(done?'완료 표시를 취소했습니다.':'완료 표시를 저장했습니다.');}catch(error){if(error.status===409)await this.refresh().catch(()=>{});const message=apiErrorMessage(error);this.notice.textContent=message;this.completionNotice.textContent=message;throw error;}finally{this.renderPanel();}}
   async review(body){await this.mutate('/api/learning/review',body);this.select('review');this.notice.textContent='복습과 다음 날짜를 저장했습니다.';}
 }

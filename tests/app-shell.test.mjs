@@ -95,7 +95,7 @@ test('switching rail views only hides sections; the lecture stage keeps the same
   const video=node('video'),study=node('study',{children:[video]});
   const nodes={study,video,'view-map':node('view-map',{hidden:true}),'view-quiz':node('view-quiz',{hidden:true}),'view-review':node('view-review',{hidden:true}),libraryPanel:node('libraryPanel',{hidden:true}),openLibrary:node('openLibrary'),closeLibrary:node('closeLibrary'),librarySearch:node('librarySearch')};
   const items=['lecture','map','quiz','review'].map(view=>node(`rail-${view}`,{dataset:{view}}));
-  globalThis.document={getElementById:id=>nodes[id],querySelectorAll:()=>items,activeElement:null};
+  globalThis.document={getElementById:id=>nodes[id],querySelectorAll:()=>items,activeElement:null,addEventListener(){}};
   try{
     const shown=[],shell=setupShell({onShow:(view,previous)=>shown.push(`${previous}>${view}`)});
     shell.show('quiz');assert.equal(study.hidden,true);assert.equal(nodes['view-quiz'].hidden,false);assert.equal(items[2].getAttribute('aria-current'),'page');
@@ -143,4 +143,21 @@ test('turning off single-letter shortcuts disables J/K/L and R/F without affecti
   enabled=true;
   for(const letter of 'jklrf')key(letter);
   assert.deepEqual(pressed,['back','skipBack','playToggle','skipAhead','repeat','fullscreen']);
+});
+
+test('Escape closes 내 강의 wherever focus is and returns focus to ☰ 내 강의; an open dialog keeps its own Escape',()=>{
+  const saved=globalThis.document,listeners=[],node=(id,extra={})=>({id,hidden:false,attributes:{},dataset:{},setAttribute(k,v){this.attributes[k]=String(v);},getAttribute(k){return this.attributes[k]??null;},removeAttribute(k){delete this.attributes[k];},getClientRects:()=>[{}],focus(){globalThis.document.activeElement=this;},contains(other){return other===this||(this.inner||[]).includes(other);},addEventListener(){},...extra});
+  const search=node('librarySearch'),library=node('libraryPanel',{hidden:true,inner:[search]}),toggle=node('openLibrary');
+  const nodes={study:node('study'),'view-map':node('view-map'),'view-quiz':node('view-quiz'),'view-review':node('view-review'),libraryPanel:library,openLibrary:toggle,closeLibrary:node('closeLibrary'),librarySearch:search};
+  let dialogOpen=false;
+  globalThis.document={getElementById:id=>nodes[id],querySelectorAll:()=>[],querySelector:selector=>selector==='dialog[open]'&&dialogOpen?{}:null,activeElement:null,addEventListener:(type,fn)=>listeners.push({type,fn})};
+  const press=()=>{const event={key:'Escape',defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};for(const {type,fn} of listeners)if(type==='keydown')fn(event);return event;};
+  try{
+    setupShell();
+    toggle.onclick();assert.equal(library.hidden,false);assert.equal(document.activeElement,search);
+    toggle.focus();const outside=press();assert.equal(library.hidden,true,'focus on the header button');assert.equal(outside.defaultPrevented,true);assert.equal(toggle.getAttribute('aria-expanded'),'false');
+    toggle.onclick();document.activeElement=null;press();assert.equal(library.hidden,true,'focus on the page');assert.equal(document.activeElement,toggle);
+    toggle.onclick();dialogOpen=true;const inDialog=press();assert.equal(library.hidden,false);assert.equal(inDialog.defaultPrevented,false);
+    dialogOpen=false;library.hidden=true;const closed=press();assert.equal(closed.defaultPrevented,false,'a closed panel leaves Escape alone');
+  }finally{globalThis.document=saved;}
 });
