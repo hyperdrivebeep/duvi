@@ -60,6 +60,21 @@ test('a saved recall notice leaves once another recall is typed or the video pla
   }finally{restore();}
 });
 
+test('H8: 내 설명 starts at 전체 설명 사용 only when the AI answer arrived in this panel; an answer never opened here starts at 도움 없이',()=>{
+  const restore=installDom(),option=globalThis.Option;
+  globalThis.Option=function(text,value){return Object.assign(document.createElement('option'),{textContent:text,value});};
+  try{
+    const panel=new BarePanel(createRoot(),{getState:()=>({records:[]}),applyThread(){}});
+    Object.assign(panel,{log:createRoot(),readDrafts:()=>({}),lectureId:'1'});
+    const item={key:'t:q2',kind:'qa',seconds:200,due:false,explained:false,open:true,question:{id:'q2',role:'user',text:'왜?',seconds:200},
+      record:{id:'r2',revision:1,explanation:'',help:'none'},answers:[{id:'a2',role:'assistant',text:'AI 답',seconds:200}]};
+    const help=()=>{panel.editing.add(item.key);return byTag(panel.mine(item),'select')[0].value;};
+    assert.equal(help(),'none','an answer stored earlier and not opened here');
+    panel.streaming={lectureId:'1',messageId:'q2'};panel.onEvent('start',{thread:{id:'t',lectureId:'1'},questionId:'q2',revision:2});
+    assert.equal(help(),'full','the answer streamed in here');
+  }finally{restore();globalThis.Option=option;}
+});
+
 test('pressing 이어 보기 keeps keyboard focus in the panel when the today block redraws without it',()=>{
   const restore=installDom();const calls=[];
   try{
