@@ -5,8 +5,8 @@ import {koreanCaptionText} from './core.mjs';
 const DRAFTS_KEY='duvi-learning-drafts-v1';
 const labels={title:'제목 (선택)',question:'막힌 점 · 질문 한 줄',explanation:'내 설명 (선택)',observation:'관측 · 원자료 · 단위 · 선택/결측 규칙',assumptions:'가정 · 변수/대리 지표 · 내 해석',alternative:'대안 · 측정 오류 · 구별할 조건',prediction:'실행 전 예측 · 판별 조건 · 비용/실패 기준',result:'실제 결과 · 코드/노트북 경로 · seed · 한계',revisionNote:'바뀐 생각 · 바꾼 증거 · 아직 보류할 점'};
 export class LearningEditor{
-  constructor(root,{capture,onSave,onJump,onTutor,onConflict,lectureName=id=>`강의 ${id}`}){
-    Object.assign(this,{root,capture,onSave,onJump,onTutor,onConflict,lectureName});this.inputs={};this.record=null;this.savedRecord=null;this.baseRevision=undefined;this.key='';
+  constructor(root,{capture,onSave,onJump,onTutor,onConflict,lectureName=id=>`강의 ${id}`,secondsOf}){
+    Object.assign(this,{root,capture,onSave,onJump,onTutor,onConflict,lectureName,secondsOf});this.inputs={};this.record=null;this.savedRecord=null;this.baseRevision=undefined;this.key='';
     this.drafts={};
     this.build();
   }
@@ -28,7 +28,7 @@ export class LearningEditor{
     this.conflictButton=button('최신 저장본 확인 · 초안 유지',async()=>{try{const saved=await this.onConflict();if(!saved)throw new Error('원래 기록이 없습니다. 백업 또는 새 기록으로 입력을 보관하세요.');this.savedRecord=structuredClone(saved);this.showHistory(saved);this.notice.textContent='아래 최신 설명과 내 초안을 비교하세요. 초안을 반영하려면 확인 후 저장 준비를 누르세요.';this.conflictButton.hidden=true;this.reconcileButton.hidden=false;}catch(error){this.notice.textContent=error.message;}});this.conflictButton.hidden=true;root.append(this.conflictButton);
     this.reconcileButton=button('최신 설명을 확인했으며 이 초안으로 저장 준비',()=>{this.baseRevision=this.savedRecord.revision;this.record.revision=this.baseRevision;this.draftConflict=false;this.reconcileButton.hidden=true;this.stash();this.notice.textContent='초안 내용을 다시 확인하고 저장하세요. 저장 전까지 서버 기록은 바뀌지 않습니다.';});this.reconcileButton.hidden=true;root.append(this.reconcileButton);
     this.history=el('details','learning-history');this.history.append(el('summary','','최초 설명·도움·수정 이력'));this.historyBody=el('div');this.history.append(this.historyBody);root.append(this.history);
-    const exportBox=el('details');exportBox.append(el('summary','','Markdown 미리보기 · 내려받기'));this.preview=el('pre','learning-markdown');exportBox.append(button('현재 입력으로 미리보기',()=>{this.preview.textContent=recordMarkdown(this.value(),{lectureName:this.lectureName});}),this.preview,button('Markdown 내려받기',()=>download('duvi-learning-note.md',recordMarkdown(this.value(),{lectureName:this.lectureName}),'text/markdown;charset=utf-8')));root.append(exportBox);
+    const exportBox=el('details');exportBox.append(el('summary','','Markdown 미리보기 · 내려받기'));this.preview=el('pre','learning-markdown');exportBox.append(button('현재 입력으로 미리보기',()=>{this.preview.textContent=recordMarkdown(this.value(),{lectureName:this.lectureName,secondsOf:this.secondsOf});}),this.preview,button('Markdown 내려받기',()=>download('duvi-learning-note.md',recordMarkdown(this.value(),{lectureName:this.lectureName,secondsOf:this.secondsOf}),'text/markdown;charset=utf-8')));root.append(exportBox);
     this.buildTutor();
   }
   buildTutor(){

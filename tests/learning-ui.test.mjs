@@ -92,6 +92,23 @@ import {prepareTutorContext,tutorRequest} from '../src/learning-tutor-context.mj
 import {LearningPlaybackState} from '../src/learning-playback-state.mjs';
 import {applyBrowserSnapshot} from '../src/learning-backup-ui.mjs';
 import {field} from '../src/learning-dom.mjs';
+
+test('a check-question attempt advances the panel state by one revision; a gap re-reads it; an older one is ignored (D-3)',()=>{
+  const ui=Object.create(LearningUI.prototype);let synced=0,refreshed=0;
+  Object.assign(ui,{loaded:true,state:{revision:7,records:[],attempts:[{id:'old'}]},sync(){synced++;},refresh:async()=>{refreshed++;}});
+  ui.applyAttempt({attempt:{id:'a1'},revision:8});
+  assert.equal(ui.state.revision,8);assert.deepEqual(ui.state.attempts.map(row=>row.id),['old','a1']);assert.equal(synced,1);
+  ui.applyAttempt({attempt:{id:'a1',explanation:'x'},revision:9});
+  assert.deepEqual(ui.state.attempts.map(row=>row.id),['old','a1']);assert.equal(ui.state.attempts[1].explanation,'x');
+  ui.applyAttempt({attempt:{id:'a2'},revision:12});assert.equal(refreshed,1);assert.equal(ui.state.revision,9);
+  ui.applyAttempt({attempt:{id:'a3'},revision:5});assert.equal(ui.state.revision,9);assert.equal(synced,2);
+});
+
+test('the Markdown export shows the time the screens show for the record (one question, one time)',()=>{
+  const markdown=recordMarkdown({title:'q',anchor:{lectureId:'1',seconds:2158.6}},{lectureName:()=>'1강',secondsOf:()=>2160});
+  assert.match(markdown,/출처: 1강 · 36:00/);
+  assert.match(recordMarkdown({title:'q',anchor:{lectureId:'1',seconds:2158.6}},{lectureName:()=>'1강'}),/출처: 1강 · 35:58/);
+});
 function storageHarness(){const values=new Map();return {get length(){return values.size;},key:i=>[...values.keys()][i],getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};}
 function editorHarness(saved){
   const editor=Object.create(LearningEditor.prototype);editor.record=structuredClone(saved);editor.savedRecord=saved.id?structuredClone(saved):null;editor.baseRevision=saved.revision;editor.drafts={};editor.key='';editor.fields={disabled:false};

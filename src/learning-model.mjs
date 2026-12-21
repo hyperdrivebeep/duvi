@@ -91,10 +91,11 @@ function historyMarkdown(record){
   return `### 수정 이력\n\n${edits.join('\n')||'수정 이력 없음'}\n\n### 복습 이력\n\n${reviews.join('\n')||'복습 이력 없음'}`;
 }
 /** lectureName turns a lecture id into its title, as the app shows it; the alignment revision stays only as a short trace note. */
-export function recordMarkdown(record,{lectureName=id=>`강의 ${id}`}={}){
+/** `secondsOf` is the time a record shows (recordSeconds: a chat question's own time), so the export agrees with the screens. */
+export function recordMarkdown(record,{lectureName=id=>`강의 ${id}`,secondsOf=row=>row.anchor?.seconds}={}){
   const e=markdownEscape,a=record.anchor||{};
   const fields=FIELD_LABELS.map(([key,label])=>[label,record[key]]);
-  const source=`${a.lectureId?e(lectureName(a.lectureId)):'강의 미선택'} · ${formatTime(a.seconds)}`,trace=a.alignmentRevision?`\n\n자막 정렬 버전: ${e(String(a.alignmentRevision).slice(0,8))} (추적용)`:'';
+  const source=`${a.lectureId?e(lectureName(a.lectureId)):'강의 미선택'} · ${formatTime(secondsOf(record))}`,trace=a.alignmentRevision?`\n\n자막 정렬 버전: ${e(String(a.alignmentRevision).slice(0,8))} (추적용)`:'';
   return `# ${e(record.title||record.question||'학습 기록')}\n\n출처: ${source}${trace}\n\n원문 스냅샷: ${e(a.sourceText)}\n\n번역 스냅샷: ${e(a.translation||'저장 없음')}\n\n도움: ${e(HELP[record.help]||record.help)}\n\n`+fields.map(([title,value])=>`## ${title}\n\n${e(value||'미기록')}\n`).join('\n')+(record.aiAnswer?`\n## AI 튜터 답변 (제안 · 질문하기에서 저장)\n\n${e(record.aiAnswer)}\n`:'')+`\n## 최초 설명\n\n${e(record.originalExplanation??record.initialExplanation??record.explanation??'미기록')}\n\n## 수정·복습 이력\n\n${historyMarkdown(record)}\n\n## 연구 연결 (직접 확인 후 작성)\n\n- 연결 문서 / SHA / 확인 방식: 미기록\n- 해결할 실패 / 바꿀 부품·가중치·기법: 미기록\n- 필요한 새 관측 / 비교군 / 기대 이득과 비용: 미기록\n- 실패 조건 / 결과와 해석 / 유지가 맞는 사례: 미기록\n\n교육용 탐색 기록입니다. 새로운 원리의 발견이나 원 실험 재현을 인증하지 않습니다.\n`;
 }
 export function recordsMarkdown(records,exportedAt=new Date(),options){

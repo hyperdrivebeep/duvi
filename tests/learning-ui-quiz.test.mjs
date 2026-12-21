@@ -205,6 +205,12 @@ test('the view api maps to the registered routes',async()=>{
   assert.deepEqual(seen[3][1],{lectureId:'1'});
 });
 
+test('a saved attempt is handed to the shell so the next save from this tab carries the new revision (D-3)',async()=>{
+  const handed=[],result={attempt:{id:'a1'},revision:8};
+  const api=createLearningViewApi(async()=>result,{onAttempt:value=>handed.push(value)});
+  assert.equal(await api.attempt({itemId:'i1'}),result);assert.deepEqual(handed,[result]);
+});
+
 // Fullscreen puts the lecture panel on a dark background; tabs styled for the light panel must switch their colour tokens.
 const srcCss=file=>readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8');
 const ruleVars=(text,selector)=>{

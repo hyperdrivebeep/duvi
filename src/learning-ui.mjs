@@ -8,7 +8,7 @@ import {LearningBackupUI} from './learning-backup-ui.mjs';
 import {LearningSyncUI} from './learning-sync-ui.mjs';
 import {ChatPanel} from './learning-chat.mjs';
 import {withThread} from './learning-chat-model.mjs';
-import {lectureStream,lastStudy,daysSince} from './learning-stream-model.mjs';
+import {lectureStream,lastStudy,daysSince,recordSeconds} from './learning-stream-model.mjs';
 export function recordInput(record){return Object.fromEntries(['id','resourceId','lectureId',...RECORD_FIELDS,'aiAnswer','help','anchor','reviewDueAt'].filter(key=>record[key]!==undefined).map(key=>[key,record[key]]));}
 /** The panel re-renders while the dialog loads, so fall back to the re-created control with the same label. */
 export function returnFocusTarget({opener,label,root}){
@@ -37,7 +37,7 @@ export class LearningUI{
     this.recordDialog.addEventListener('cancel',event=>{if(event.cancelable&&this.editor.isDirty()){event.preventDefault();this.askRecordClose(true);}});
     this.recordDialog.addEventListener('close',()=>{this.recordCloseConfirm.hidden=true;if(this.recordOpener?.isConnected)this.recordOpener.focus();if(this.recordDialog.parentElement.id==='stage')document.body.append(this.recordDialog);});
     const jumpFromRecord=async anchor=>{const result=await onJump(anchor);if(result.status==='matched'&&this.recordDialog.open)this.recordDialog.close();return result;};
-    this.editor=new LearningEditor(document.getElementById('learningQuestion'),{capture:()=>this.context(),onSave:record=>this.saveRecord(record),onJump:jumpFromRecord,onTutor:body=>this.api('/api/learning/tutor',{...body,model:this.getModel()}),onConflict:async()=>{await this.refresh();return this.state.records.find(r=>r.id===this.editor.record?.id);},lectureName:id=>this.lectureName(id)});
+    this.editor=new LearningEditor(document.getElementById('learningQuestion'),{capture:()=>this.context(),onSave:record=>this.saveRecord(record),onJump:jumpFromRecord,onTutor:body=>this.api('/api/learning/tutor',{...body,model:this.getModel()}),onConflict:async()=>{await this.refresh();return this.state.records.find(r=>r.id===this.editor.record?.id);},lectureName:id=>this.lectureName(id),secondsOf:record=>recordSeconds(this.state)(record)});
     this.chat=new ChatPanel(document.getElementById('learningChat'),{api,stream,capture,...player,getState:()=>this.state,
       applyThread:(thread,revision,record)=>this.applyThread(thread,revision,record),openDetails:(record,history)=>this.edit(record,history),cueAt,onCount:onChatCount,
       saveExplanation:(item,text,help,revision)=>this.saveExplanation(item,text,help,revision),
@@ -70,6 +70,13 @@ export class LearningUI{
   lectureName(id){const current=this.capture();return orderedResources(this.roadmap).find(r=>String(r.lectureId)===String(id))?.title||(current&&String(current.lectureId)===String(id)&&current.title)||`강의 ${id}`;}
   context(){const context=this.capture();if(!context)return null;const resource=orderedResources(this.roadmap).find(r=>String(r.lectureId)===String(context.lectureId));return {...context,resourceId:resource?.id||`lecture-${context.lectureId}`};}
   /** A chat turn (and its question's record) written by the server; any other change since our copy means reloading the whole state. */
+  /** A saved check-question attempt ({attempt, revision} from /api/learning/quiz/attempt): taken in when it is the next revision,
+   *  else the state is re-read, so the next save from this tab does not send a stale revision. */
+  applyAttempt({attempt,revision}){
+    if(!this.loaded||revision<=this.state.revision)return;
+    if(revision!==this.state.revision+1){void this.refresh().catch(()=>{});return;}
+    this.state={...this.state,attempts:[...(this.state.attempts||[]).filter(row=>row.id!==attempt.id),attempt],revision};this.sync();
+  }
   applyThread(thread,revision,record){const next=withThread(this.state,thread,revision,record);if(next){this.state=next;this.sync();}else void this.refresh().catch(()=>{});}
   /** A newly loaded lecture: its markers on the playback timeline and its stream in the panel. */
   lectureChanged(){this.renderPanel();this.onTimelineMarkers(this.streamItems());this.chat.sync();}
