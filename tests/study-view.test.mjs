@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {revealsControls,holdsControls,hideControls,setupStudyView,captionFollowLine} from '../src/study-view.mjs';
+import {transcriptStep} from '../src/transcript-keys.mjs';
 
 function studyFixture(t,heights=[]){
   const nodes=new Map();
@@ -129,6 +130,12 @@ test('Tab reveals fullscreen controls from anywhere, the transcript and note fie
     assert.equal(revealsControls(target(where,{type:'keydown',key:'Tab'})),true);
   for(const key of ['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','r','k',' ','PageDown'])
     assert.equal(revealsControls(target(()=>false,{type:'keydown',key})),false);
+});
+test('in the 대본 list ↑/↓ move one line and stop at the ends, Home/End jump to them; Tab, ←/→, Enter and letters are not its keys',()=>{
+  assert.deepEqual(['ArrowUp','ArrowDown','Home','End'].map(key=>transcriptStep(key,4,10)),[3,5,0,9]);
+  assert.deepEqual([transcriptStep('ArrowUp',0,10),transcriptStep('ArrowDown',9,10)],[0,9]);
+  for(const key of ['Tab','ArrowLeft','ArrowRight','Enter',' ','r','PageDown'])assert.equal(transcriptStep(key,4,10),null);
+  assert.equal(transcriptStep('ArrowDown',0,0),null);
 });
 test('a pointer reveals fullscreen controls except while typing, in the notes panel, or resting on the handle',()=>{
   assert.equal(revealsControls(target(()=>false)),true);

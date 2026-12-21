@@ -2,6 +2,7 @@ import {cueAt,citedCue,koreanCaptionText} from './core.mjs';
 import {MediaPlayer,youtubeStallURL} from './media.mjs';
 import {LibraryUI} from './library-ui.mjs';
 import {setupStudyView} from './study-view.mjs';
+import {rovingTranscript} from './transcript-keys.mjs';
 import {setupShell,installLectureKeys,setupWelcome,accountStatusText} from './app-shell.mjs';
 import {LearningUI} from './learning-ui.mjs';
 import {PlaybackTimeline} from './learning-timeline.mjs';
@@ -25,9 +26,9 @@ import './quiz-view.css';
 import './review-view.css';
 // After the app's own CSS so the map's button reset wins over the global button rule of the same specificity.
 import './concept-map.css';
-import {createIcons, Search, Plus, Settings, X, PanelLeft, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Minimize, Languages, ChevronRight, ChevronDown, Play, Pause, Volume2, VolumeX, PictureInPicture2, MessageCircleQuestionMark, Captions} from 'lucide';
+import {createIcons, Search, Plus, Settings, X, PanelLeft, SkipBack, SkipForward, RotateCcw, RotateCw, Maximize, Minimize, Languages, ChevronRight, ChevronDown, Play, Pause, Volume2, VolumeX, PictureInPicture2, MessageCircleQuestionMark, PanelRight} from 'lucide';
 const $=id=>document.getElementById(id),video=new MediaPlayer($('video'),$('youtubeWrap'));
-createIcons({icons:{Search,Plus,Settings,X,PanelLeft,SkipBack,SkipForward,RotateCcw,RotateCw,Maximize,Minimize,Languages,ChevronRight,ChevronDown,Play,Pause,Volume2,VolumeX,PictureInPicture2,MessageCircleQuestionMark,Captions},attrs:{'aria-hidden':'true'}});
+createIcons({icons:{Search,Plus,Settings,X,PanelLeft,SkipBack,SkipForward,RotateCcw,RotateCw,Maximize,Minimize,Languages,ChevronRight,ChevronDown,Play,Pause,Volume2,VolumeX,PictureInPicture2,MessageCircleQuestionMark,PanelRight},attrs:{'aria-hidden':'true'}});
 let follow=true,resumeSaved=0,resumeAt=null,lectureReady=false,captionLoadingKey='',cacheRequest=0;
 let aiCacheCountState=null,captionCheckError='',chromeAvailability='checking',translatorPromise,autoTranslate=false,sectionError='';
 let announcedEnglish='',announcedTranslation='',announcedError='',chromePhase='',providerRevision=0;
@@ -137,6 +138,7 @@ async function load(number){
 }
 function renderTranscript(){
   $('transcript').replaceChildren();nodes=lecture.cues.map((cue,i)=>{const b=document.createElement('button');b.className='cue';const t=document.createElement('time');t.textContent=fmt(cue.start);const e=document.createElement('span');e.className='en';e.textContent=cue.en;const k=document.createElement('span');k.className='ko';k.textContent=shownKorean(i);b.append(t,e,k);b.onclick=()=>seek(i);$('transcript').append(b);return b;});
+  transcriptKeys.rebuilt();
 }
 function renderCaptionNotice(){
   const missing=lecture&&!lecture.cues.length,busy=String(lecture?.number)===captionLoadingKey;
@@ -195,7 +197,7 @@ function update(){
     if($('autoPause').checked&&!video.paused)video.pause();
   }
   lastTime=t;
-  if(next!==current){nodes[current]?.classList.remove('active');current=next;if(current>=0){nodes[current].classList.add('active');if(follow&&!$('transcriptPanel').hidden)scrollToCue();}}
+  if(next!==current){nodes[current]?.classList.remove('active');current=next;if(current>=0){nodes[current].classList.add('active');if(follow&&!$('transcriptPanel').hidden)scrollToCue();}transcriptKeys.play(nodes[current]);}
   setText('english',current>=0?lecture.cues[current].en:'…');
   const missing=lecture.player==='youtube'?'이 구간의 한국어 번역이 없습니다.':chromeMode()?(translator?'한국어 번역 중…':'재생·자막 정보에서 자막 시작을 눌러주세요.'):'아직 번역하지 않은 구간입니다. 아래 번역 상태에서 번역을 시작하세요.';
   setText('korean',current>=0?(shownKorean(current)||missing):'…');
@@ -461,6 +463,7 @@ setupLocalASR({$,api,upload:uploadASR,lecture:()=>lecture,onSaved:async number=>
   await refreshLibrary($('lecture').value).catch(()=>{});
 }});
 $('translationToSettings').onclick=()=>{closeDialog('translationDialog');openDialog('settingsDialog',document.querySelector('[data-open="translationDialog"]'));};
+const transcriptKeys=rovingTranscript($('transcript'));
 function scrollToCue(){const node=nodes[current];if(node)$('transcript').scrollTop=node.offsetTop-20;}
 $('followTranscript').onclick=()=>{follow=true;scrollToCue();};
 for(const event of ['wheel','touchstart','pointerdown'])$('transcript').addEventListener(event,()=>{follow=false;},{passive:true});
