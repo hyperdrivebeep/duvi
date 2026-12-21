@@ -27,8 +27,15 @@ export class LearningUI{
     }).observe(header,{box:'border-box'});
     // The full record editor (evidence fields, history, Markdown, tutor) opens as a dialog from a question's 자세히.
     this.recordDialog=document.getElementById('recordDialog');
-    document.getElementById('closeRecord').onclick=()=>this.recordDialog.close();
-    this.recordDialog.addEventListener('close',()=>{if(this.recordOpener?.isConnected)this.recordOpener.focus();if(this.recordDialog.parentElement.id==='stage')document.body.append(this.recordDialog);});
+    this.recordCloseConfirm=document.getElementById('recordCloseConfirm');this.keepEditing=document.getElementById('keepEditingRecord');
+    document.getElementById('closeRecord').onclick=()=>this.requestRecordClose();
+    this.keepEditing.onclick=()=>this.askRecordClose(false);
+    document.getElementById('discardRecordEdits').onclick=()=>this.recordDialog.close();
+    // Escape is handled on keydown so the browser's own close request never runs past unsaved edits; the cancel event
+    // covers a close request whose keydown did not reach the dialog.
+    this.recordDialog.addEventListener('keydown',event=>this.recordEscape(event));
+    this.recordDialog.addEventListener('cancel',event=>{if(event.cancelable&&this.editor.isDirty()){event.preventDefault();this.askRecordClose(true);}});
+    this.recordDialog.addEventListener('close',()=>{this.recordCloseConfirm.hidden=true;if(this.recordOpener?.isConnected)this.recordOpener.focus();if(this.recordDialog.parentElement.id==='stage')document.body.append(this.recordDialog);});
     const jumpFromRecord=async anchor=>{const result=await onJump(anchor);if(result.status==='matched'&&this.recordDialog.open)this.recordDialog.close();return result;};
     this.editor=new LearningEditor(document.getElementById('learningQuestion'),{capture:()=>this.context(),onSave:record=>this.saveRecord(record),onJump:jumpFromRecord,onTutor:body=>this.api('/api/learning/tutor',{...body,model:this.getModel()}),onConflict:async()=>{await this.refresh();return this.state.records.find(r=>r.id===this.editor.record?.id);},lectureName:id=>this.lectureName(id)});
     this.chat=new ChatPanel(document.getElementById('learningChat'),{api,stream,capture,...player,getState:()=>this.state,
@@ -131,6 +138,18 @@ export class LearningUI{
     const paused=this.player.isPlaying()&&questionAutoPause(localStorage);if(paused)this.player.pause();
     this.recordOpener=document.activeElement;this.showView('lecture');this.modal(this.recordDialog);this.editor.newRecord();
     if(paused)this.editor.notePaused(this.player.time());
+  }
+  /** 닫기 on the record editor: unsaved edits ask first (their draft stays stashed either way); no edits close at once. */
+  requestRecordClose(){if(this.editor.isDirty())this.askRecordClose(true);else this.recordDialog.close();}
+  askRecordClose(open){
+    const box=this.recordCloseConfirm;if(open&&box.hidden)this.recordCloseFrom=document.activeElement;
+    box.hidden=!open;(open?this.keepEditing:this.recordCloseFrom)?.focus();
+  }
+  /** Escape asks like 닫기 when there are unsaved edits; while the question shows, Escape means 계속 편집. */
+  recordEscape(event){
+    if(event.key!=='Escape'||event.defaultPrevented)return;
+    if(!this.recordCloseConfirm.hidden){event.preventDefault();this.askRecordClose(false);}
+    else if(this.editor.isDirty()){event.preventDefault();this.askRecordClose(true);}
   }
   edit(record,history=false){this.recordOpener=document.activeElement;if(this.dialog.open)this.dialog.close();this.modal(this.recordDialog);this.editor.open(record);if(history){this.editor.history.open=true;this.editor.history.querySelector('summary').focus();}}
   async jump(record){try{const result=await this.onJump(record.anchor);if(result.status==='matched'){if(this.dialog.open)this.dialog.close();this.openPanel('chat');}else this.notice.textContent=result.message;}catch(error){this.notice.textContent=error.message;}}
