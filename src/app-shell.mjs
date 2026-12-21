@@ -33,11 +33,11 @@ export function setupWelcome({dialog,confirm,error,acknowledge}){
 export function setupShell({onShow=()=>{}}={}){
   const $=id=>document.getElementById(id),items=[...document.querySelectorAll('.rail [data-view]')],library=$('libraryPanel'),toggle=$('openLibrary');
   let current='lecture';
-  /** Closing moves focus back to the header button only when focus was inside the panel. */
-  function setLibrary(open){
+  /** Closing moves focus back to the header button when focus was inside the panel, or always when `returnFocus` (Escape). */
+  function setLibrary(open,returnFocus=false){
     const inside=library.contains(document.activeElement);
     library.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
-    if(open)$('librarySearch').focus();else if(inside&&toggle.getClientRects().length)toggle.focus();
+    if(open)$('librarySearch').focus();else if((inside||returnFocus)&&toggle.getClientRects().length)toggle.focus();
   }
   function show(requested){
     const view=nextView(current,requested),previous=current;current=view;
@@ -48,7 +48,8 @@ export function setupShell({onShow=()=>{}}={}){
   }
   toggle.onclick=()=>setLibrary(library.hidden);
   $('closeLibrary').onclick=()=>setLibrary(false);
-  library.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();setLibrary(false);}});
+  // Escape closes the panel wherever focus is (inside it, on the header button, on the page); an open dialog keeps its own Escape.
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!library.hidden&&!event.defaultPrevented&&!document.querySelector('dialog[open]')){event.preventDefault();setLibrary(false,true);}});
   for(const item of items)item.onclick=()=>show(item.dataset.view);
   return {show,current:()=>current,closeLibrary:()=>setLibrary(false)};
 }
