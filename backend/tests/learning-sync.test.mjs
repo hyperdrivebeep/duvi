@@ -216,6 +216,8 @@ test('edits on both PCs keep the later edit current and the other edit in labell
   await b.sync.export();
   const {summary, state} = await pull(a, b);
   assert.equal(summary.conflicts.length, 1);
+  // The preview names the side whose explanation stays (the office PC's later edit) and the one moved to history.
+  assert.deepEqual([summary.conflicts[0].stays, summary.conflicts[0].kept, summary.conflicts[0].moved], ['incoming', '사무실에서 쓴 설명', '']);
   const record = state.records[0];
   assert.equal(record.explanation, '사무실에서 쓴 설명');
   assert.equal(record.reviews.length, 1);

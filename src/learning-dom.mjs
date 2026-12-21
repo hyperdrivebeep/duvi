@@ -8,6 +8,8 @@ export function field(label,name,{value,options,rows=3,required=false}={}){
   input.value=value??(options?Object.keys(options)[0]:'');wrap.append(title,input);return {wrap,input};
 }
 export function download(name,text,type='text/plain;charset=utf-8'){const url=URL.createObjectURL(new Blob([text],{type})),a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+/** A status notice: a finished action reads as done (✓, body ink); anything else keeps the notice colour errors use. */
+export function tell(node,text,{done=false}={}){node.textContent=done?`✓ ${text}`:text;node.className=done?'notice notice-done':'notice';}
 export function describe(value){return typeof value==='string'?value:JSON.stringify(value,null,2);}
 const CONTROL=/^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/;
 const focusKey=node=>[node.tagName,node.name||'',node.type==='radio'?node.value:'',node.textContent.trim()].join('|');

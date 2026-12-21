@@ -4,7 +4,8 @@ import {makeAnchor,anchorState,markdownEscape,recordMarkdown,PROGRESS,HELP,nextR
 import {browserKey,captureBrowser,parseBackup} from '../src/learning-backup-ui.mjs';
 import {recordInput,LearningUI,returnFocusTarget} from '../src/learning-ui.mjs';
 import {LearningEditor} from '../src/learning-editor.mjs';
-import {installDom,createRoot,byText} from './fake-dom.mjs';
+import {LearningSyncUI} from '../src/learning-sync-ui.mjs';
+import {installDom,createRoot,byText,byTag,settle} from './fake-dom.mjs';
 
 test('history restores explanation and help into the editor without saving or rebasing',()=>{
   const restore=installDom(),editor=editorHarness({...record,id:'saved',revision:7,explanation:'B',help:'full'});
@@ -292,4 +293,48 @@ test('a saved completion notice leaves once playback starts again after a pause 
   playing=false;ui.tick(13);assert.notEqual(ui.completionNotice.textContent,'');playing=true;ui.tick(14);assert.equal(ui.completionNotice.textContent,'');
   ui.showCompletion('완료 표시를 취소했습니다.');ui.clearCompletion();assert.equal(ui.completionNotice.textContent,'');
   ui.showCompletion('완료 표시를 저장했습니다.');ui.completionNotice.textContent='저장하지 못했습니다.';ui.clearCompletion();assert.equal(ui.completionNotice.textContent,'저장하지 못했습니다.');
+});
+test('a merged-away explanation is labelled with the PC that wrote it, and 이전 설명 복원 lands on the latest restore button (H10)',()=>{
+  const restore=installDom();
+  try{
+    const editor=Object.create(LearningEditor.prototype);editor.historyBody=createRoot();editor.history=createRoot();editor.history.append(document.createElement('summary'));
+    LearningEditor.prototype.showHistory.call(editor,{explanation:'현재 설명',help:'none',history:[
+      {revision:1,at:'2026-12-22T00:00:00Z',record:{explanation:'처음 설명',help:'none'}},
+      {revision:2,at:'2026-12-22T01:00:00Z',record:{explanation:'이 PC에서 쓴 설명',help:'none'},device:'DESKTOP-A'}]});
+    const merged=byTag(editor.historyBody,'summary').find(node=>node.textContent.includes('DESKTOP-A'));
+    assert.ok(merged);assert.doesNotMatch(merged.textContent,/다른 PC/);
+    editor.revealRestore();
+    const target=document.activeElement;
+    assert.equal(target.tagName,'BUTTON');assert.equal(editor.history.open,true);
+    assert.equal(target.parentNode,merged.parentNode);assert.equal(merged.parentNode.open,true);assert.ok(target.scrolledIntoView);
+  }finally{restore();}
+});
+test('sync preview takes focus, says which PC\'s explanation stays, counts lectures without "n강" and marks a finished merge as done (H9)',async()=>{
+  const restore=installDom();
+  try{
+    const peer={deviceId:'peer-1',deviceName:'집 PC',exportedAt:'2026-12-22T00:00:00Z',records:1};
+    const summary={added:0,updated:0,kept:0,conflicts:[{id:'r1',question:'elif와 if?',stays:'incoming',kept:'집에서 쓴 설명',moved:'사무실에서 쓴 설명'}],
+      progressAdded:1,progressUpdated:0,chatsAdded:2,chatsUpdated:1,translationsAdded:2,translationsUpdated:0,translationsKept:198,positionCount:2,translationWarnings:[]};
+    let failure=null;
+    const api=async route=>{
+      if(route==='/api/learning/sync')return {deviceId:'local-1',deviceName:'사무실 PC',folder:'C:\\sync',peers:[peer]};
+      if(route==='/api/learning/sync/preview')return {token:'t',revision:3,deviceName:'집 PC',summary};
+      if(failure)throw failure;return {summary,positions:{}};
+    };
+    const root=createRoot(),ui=new LearningSyncUI(root,{api,onImported:async()=>{},resumeSync:{merge:()=>2,snapshot:()=>({})}});
+    await settle();
+    const preview=async()=>{byText(root,'합치기 전에 미리보기','button').click();await settle();};
+    await preview();
+    assert.equal(document.activeElement,byTag(ui.previewBox,'h4')[0]);assert.ok(ui.previewBox.scrolledIntoView);
+    const line=text=>byTag(ui.previewBox,'p').find(node=>node.textContent.includes(text)).textContent;
+    assert.ok(line('집에서 쓴 설명').includes('집 PC'));assert.ok(line('사무실에서 쓴 설명').includes('이 PC'));
+    for(const item of byTag(ui.previewBox,'li'))assert.doesNotMatch(item.textContent,/\d강/);
+    const merge=async()=>{byTag(ui.previewBox,'input')[0].checked=true;byText(ui.previewBox,'확인한 내용으로 합치기','button').click();await settle();};
+    await merge();
+    assert.match(ui.notice.className,/notice-done/);assert.doesNotMatch(ui.notice.textContent,/\d강/);
+    for(const count of ['대화 새로 2개','합친 대화 1개','완료 표시 새로 1개'])assert.ok(ui.notice.textContent.includes(count),count);
+    failure=Object.assign(new Error('미리보기 이후 기록이 바뀌었습니다.'),{status:409});
+    await preview();await merge();
+    assert.doesNotMatch(ui.notice.className,/notice-done/);
+  }finally{restore();}
 });

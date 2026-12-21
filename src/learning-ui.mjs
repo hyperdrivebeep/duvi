@@ -165,7 +165,7 @@ export class LearningUI{
     if(!this.recordCloseConfirm.hidden){event.preventDefault();this.askRecordClose(false);}
     else if(this.editor.isDirty()){event.preventDefault();this.askRecordClose(true);}
   }
-  edit(record,history=false){this.recordOpener=document.activeElement;if(this.dialog.open)this.dialog.close();this.modal(this.recordDialog);this.editor.open(record);if(history){this.editor.history.open=true;this.editor.history.querySelector('summary').focus();}}
+  edit(record,history=false){this.recordOpener=document.activeElement;if(this.dialog.open)this.dialog.close();this.modal(this.recordDialog);this.editor.open(record);if(history)this.editor.revealRestore();}
   async jump(record){try{const result=await this.onJump(record.anchor);if(result.status==='matched'){if(this.dialog.open)this.dialog.close();this.openPanel('chat');}else this.notice.textContent=result.message;}catch(error){this.notice.textContent=error.message;}}
   async openResource(resource){
     // Readings and in-app tasks are not lectures: show their own row in the roadmap stage.

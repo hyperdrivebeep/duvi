@@ -65,10 +65,10 @@ export class LearningEditor{
     const a=this.record.anchor||{};this.anchorSummary.textContent=`${a.lectureId?this.lectureName(a.lectureId):'강의 미선택'} · ${formatTime(a.seconds)} · 원문 자막 기준`;this.aiAnswer.hidden=!this.record.aiAnswer;this.aiAnswerText.textContent=this.record.aiAnswer||'';this.anchorText.textContent=`기록 당시 원문: ${a.sourceText||'자막 없음'}${a.translation?'\n당시 번역: '+koreanCaptionText(a.translation):''}`;
     this.notice.textContent=this.draftConflict?'초안 이후 서버 기록이 바뀌었습니다. 초안은 유지합니다. 최신 설명을 확인하고 반영 여부를 선택하세요.':draft?'저장하지 않은 초안을 복원했습니다.':fresh?'질문 한 줄만 적어도 저장할 수 있습니다.':'';this.conflictButton.hidden=!this.draftConflict;this.reconcileButton.hidden=true;this.tutorSend.hidden=true;this.tutorAnswer.textContent='';this.tutorPreview.textContent='';this.preview.textContent='';this.showHistory(record);this.inputs.question.focus();
   }
-  showHistory(record){this.historyBody.replaceChildren(el('h4','','최초 내 설명'),el('p','learning-preserve',(record.originalExplanation??record.initialExplanation??record.explanation)||'최초 저장에는 설명이 없습니다.'));
+  showHistory(record){this.restorable=null;this.historyBody.replaceChildren(el('h4','','최초 내 설명'),el('p','learning-preserve',(record.originalExplanation??record.initialExplanation??record.explanation)||'최초 저장에는 설명이 없습니다.'));
     this.historyBody.append(el('h4','','현재 저장된 설명'),el('p','learning-preserve',record.explanation||'질문만 저장됨'),el('p','muted',HELP[record.help]||'도움 미기록'));
-    for(const [name,list] of [['수정',record.history],['복습',record.reviews]])if(list?.length){this.historyBody.append(el('h4','',name));for(const entry of list){const snapshot=entry.record||entry,detail=el('details'),date=entry.at?new Date(entry.at).toLocaleString('ko-KR'):'';detail.append(el('summary','',`${name} · ${date} · ${HELP[snapshot.help]||'도움 미기록'}${entry.device?` · 다른 PC(${entry.device}) 수정본`:''}`));for(const key of [...RECORD_FIELDS,'reflection'])if(snapshot[key])detail.append(el('h4','',labels[key]||'회상·전이 복습'),el('p','learning-preserve',snapshot[key]));
-      if(name==='수정'&&snapshot.explanation&&snapshot.explanation!==record.explanation)detail.append(button('이 설명 복원 (저장 전 확인)',()=>{
+    for(const [name,list] of [['수정',record.history],['복습',record.reviews]])if(list?.length){this.historyBody.append(el('h4','',name));for(const entry of list){const snapshot=entry.record||entry,detail=el('details'),date=entry.at?new Date(entry.at).toLocaleString('ko-KR'):'';detail.append(el('summary','',`${name} · ${date} · ${HELP[snapshot.help]||'도움 미기록'}${entry.device?` · ${entry.device}에서 쓴 설명 (PC 기록을 합칠 때 이력으로 옮김)`:''}`));for(const key of [...RECORD_FIELDS,'reflection'])if(snapshot[key])detail.append(el('h4','',labels[key]||'회상·전이 복습'),el('p','learning-preserve',snapshot[key]));
+      if(name==='수정'&&snapshot.explanation&&snapshot.explanation!==record.explanation)detail.append(this.restoreButton(detail,()=>{
         if(this.fields.disabled)return;
         this.inputs.explanation.value=snapshot.explanation;
         if(HELP[snapshot.help])this.inputs.help.value=snapshot.help;
@@ -77,6 +77,14 @@ export class LearningEditor{
         this.inputs.explanation.focus();
       }));
       const source=snapshot.anchor||record.anchor;if(source){detail.append(el('p','muted',`강의 ${source.lectureId} · ${formatTime(source.seconds)}의 원문`),button('이때 원문으로 이동',async()=>{try{const result=await this.onJump(source);this.notice.textContent=result.message;}catch(error){this.notice.textContent=error.message;}}));}this.historyBody.append(detail);}}}
+  /** History entries come oldest first, so the last restorable one is the most recent different explanation. */
+  restoreButton(detail,action){const node=button('이 설명 복원 (저장 전 확인)',action);this.restorable={detail,button:node};return node;}
+  /** 「이전 설명 복원…」 lands on the most recent earlier explanation with its restore button focused. */
+  revealRestore(){
+    this.history.open=true;const target=this.restorable;
+    if(!target){this.history.querySelector('summary').focus();return;}
+    target.detail.open=true;target.button.focus({preventScroll:true});target.button.scrollIntoView({block:'center'});
+  }
   async jump(){try{const result=await this.onJump(this.record.anchor);this.notice.textContent=result.message;}catch(error){this.notice.textContent=error.message;}}
   async save(){const record=this.value(),error=validateRecord(record);if(error){this.notice.textContent=error;return;}this.stash();if(this.draftConflict){this.notice.textContent='서버 기록이 바뀌었습니다. 초안을 유지한 채 최신 저장본을 먼저 확인하세요.';this.conflictButton.hidden=false;return;}this.fields.disabled=true;
     try{const saved=await this.onSave(record);this.acceptSaved(saved);this.showHistory(saved);this.notice.textContent='저장했습니다. 강의를 이어가거나 나중에 복습하세요.';this.conflictButton.hidden=true;}
