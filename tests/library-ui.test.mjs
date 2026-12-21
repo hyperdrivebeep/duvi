@@ -54,13 +54,13 @@ function folderRow(progress) {
 }
 
 test('a stage folder row leads with the core count its check is derived from; legacy and added totals follow', () => {
-  assert.deepEqual(folderRow({}), {primary: '핵심 0/2', line: '핵심 0/2 · 기존 자료 0/2 · 추가 자료 0/2', meter: [0, 2]});
+  assert.deepEqual(folderRow({}), {primary: '핵심 0/2', line: '핵심 0/2 · 처음 계획한 자료 0/2 · 새로 더한 자료 0/2', meter: [0, 2]});
   // Every core item done while the legacy optional and added recommended items stay open: complete, 2/2.
   assert.deepEqual(folderRow({'core-a': {completed: true}, 'v5-c': {completed: true}}),
-    {primary: '✓ 핵심 2/2', line: '✓ 핵심 2/2 · 기존 자료 1/2 · 추가 자료 1/2', meter: [2, 2]});
+    {primary: '✓ 핵심 2/2', line: '✓ 핵심 2/2 · 처음 계획한 자료 1/2 · 새로 더한 자료 1/2', meter: [2, 2]});
   // Every legacy item done but the added core exercise open: no check, and the core count says why.
   assert.deepEqual(folderRow({'core-a': {completed: true}, 'optional-b': {completed: true}}),
-    {primary: '핵심 1/2', line: '핵심 1/2 · 기존 자료 2/2 · 추가 자료 0/2', meter: [1, 2]});
+    {primary: '핵심 1/2', line: '핵심 1/2 · 처음 계획한 자료 2/2 · 새로 더한 자료 0/2', meter: [1, 2]});
 });
 
 test('the folder row\'s fake DOM is gone once the row is read', () => {

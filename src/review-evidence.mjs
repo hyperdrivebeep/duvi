@@ -13,8 +13,8 @@ export function selfMark(roadmap,progress){
   const box=el('div','review-self'),summary=completionSummary(roadmap,progress),added=completionSummary(roadmap,progress,addedResources(roadmap));
   box.append(el('p','review-muted','내가 완료로 표시한 것'));
   box.append(el('p','review-big',summary.done?`${summary.done} / ${summary.total}`:'아직 완료 표시 없음'));
-  if(!summary.done)box.append(el('p','review-muted',`기존 로드맵 자료 ${summary.total}개`));
-  if(added.total)box.append(el('p','review-muted',`추가 자료 ${added.done} / ${added.total}`));
+  if(!summary.done)box.append(el('p','review-muted',`처음 계획한 로드맵 자료 ${summary.total}개`));
+  if(added.total)box.append(el('p','review-muted',`새로 더한 자료 ${added.done} / ${added.total}`));
   box.append(el('p','review-muted',SELF_MARK_NOTE));
   return box;
 }

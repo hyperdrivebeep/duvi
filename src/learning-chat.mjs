@@ -4,6 +4,7 @@ import {CHAT_AUTOPAUSE_KEY,CHAT_MODEL_KEY,CHAT_CONTEXT_KEY,chatAutoPause,chatCon
 import {lectureStream,filterStream,streamCounts,nowIndex,unanswered,todayScope,UNTITLED} from './learning-stream-model.mjs';
 import {recallForm} from './recall-form.mjs';
 import {renderToday} from './learning-today.mjs';
+import {fieldName} from './concept-map-model.mjs';
 
 const STARTERS=['방금 부분을 쉬운 비유로 설명해 줘','지금 코드가 한 줄씩 무슨 일을 하는지 알려 줘','이 개념을 확인할 작은 문제 하나 내 줘'];
 const STATUS={stopped:'멈춤 · 받은 부분까지',interrupted:'중간에 끊김'};
@@ -123,7 +124,7 @@ export class ChatPanel{
   renderConnection(){
     const link=this.lectureId===undefined?null:this.connection(this.lectureId);this.link.hidden=!link;if(!link)return;
     const path=el('p','chat-connection-path');
-    path.append(el('strong','',link.from.name),' → ',button(link.to.name,()=>link.open(link.to.id),'chat-link'),el('span','muted',` · ${link.to.field.split(':')[0]}`));
+    path.append(el('strong','',link.from.name),' → ',button(link.to.name,()=>link.open(link.to.id),'chat-link'),el('span','muted',` · ${fieldName(link.to.field)}`));
     this.link.replaceChildren(el('p','muted chat-connection-title','이 강의가 다루는 개념에서 이어지는 곳'),path);
   }
   /** A newly opened lecture, or a panel whose threads just loaded, continues the most recent conversation unless the learner chose 새 대화. */

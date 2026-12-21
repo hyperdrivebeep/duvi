@@ -88,7 +88,7 @@ test('focus stays on the chosen option and moves to the result line after 확인
 test('with code execution off a coded AI question reads 꺼짐, not a failed run, and stays unverified',async()=>{
   const coded={...ITEMS[1],code:'print(7 / 2)',execution:{status:'disabled',reason:'코드 실행 꺼짐'}};
   const root=createRoot(),api=fakeApi({quiz:()=>Promise.resolve({...quizStatus({items:[coded]}),codeExecution:false})}),view=renderQuizScreen(root,api,{lectureId:'1'});await view.ready;
-  assert.ok(byText(root,/^문제 코드 실행이 꺼져 있습니다/));assert.ok(byText(root,'△ AI 제안 · 정답 미검증'));
+  assert.ok(byText(root,/^이 PC에서는 문제 코드를 실행해 답을 확인하지 않습니다/));assert.doesNotMatch(root.textContent,/DUVI_/,'no server setting names on the learner\'s screen (H5)');assert.ok(byText(root,'△ AI 제안 · 정답 미검증'));
   const answer=all(root,node=>node.tagName==='TEXTAREA')[0];answer.value='3.5';answer.dispatch('input');choose(root,'confidence','low');
   byText(root,'확인','button').click();await settle();
   assert.ok(byText(root,'AI 제안 답 (정답 미검증 · 채점은 내가)'));assert.ok(byText(root,'○ 코드 실행 꺼짐 · 정답 미검증','p'));
@@ -186,7 +186,7 @@ test('review self-marks keep the legacy count and show v5 additions on their own
   const learning={...LEARNING,progress:{'mit-1':{completed:true},'v5-b':{completed:true}}};
   const root=createRoot(),view=renderReviewScreen(root,fakeApi({roadmap:()=>Promise.resolve(roadmap),learning:()=>Promise.resolve(learning)}));await view.ready;
   assert.ok(byText(root,'1 / 1'));
-  assert.ok(byText(root,'추가 자료 1 / 2'));
+  assert.ok(byText(root,'새로 더한 자료 1 / 2'));
 });
 
 test('missing evidence reads 아직 증거 없음 and an unconfigured repository says so, never a 0 as progress',async()=>{

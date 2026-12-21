@@ -5,7 +5,7 @@ import {installDom,createRoot,all,byTag,byText,settle} from './fake-dom.mjs';
 import {fakeApi,attemptOf,ITEMS,LEARNING,ROADMAP} from './quiz-fixtures.mjs';
 import {renderReviewScreen} from '../src/review-view.mjs';
 import {stageProgress} from '../src/curriculum-v4-model.mjs';
-import {domainOverview} from '../src/concept-map-model.mjs';
+import {domainOverview,fieldName} from '../src/concept-map-model.mjs';
 import {dueAttempts} from '../src/quiz-model.mjs';
 import {dueRecords} from '../src/learning-model.mjs';
 import {lectureStream} from '../src/learning-stream-model.mjs';
@@ -101,12 +101,12 @@ test('N8: every roadmap row shows the same core count the roadmap stage header s
 
 test('내가 다룬 점 lists only concepts of self-marked lectures and only relations present in the map data',async()=>{
   const {root,api}=await mount(learning());
-  const first=all(root,node=>node.className?.startsWith('today-field')&&node.children[0]?.textContent===DATA.fields[0].name)[0];
+  const first=all(root,node=>node.className?.startsWith('today-field')&&node.children[0]?.textContent===fieldName(DATA.fields[0].name))[0];
   assert.equal(first.children[2].textContent,`${DATA.concepts.filter(c=>c.field===DATA.fields[0].name).length}개 중 1`);
   byText(first,'변수·수직선','button').click();assert.deepEqual(api.calls.at(-1),['open',{kind:'concept',conceptId:'s2-01'}]);
   assert.ok(byText(root,'변수·수직선에서 이어지는 곳','h3'));assert.ok(byText(root,'함수와 그래프','button'));
   assert.equal(byTag(all(root,node=>node.className==='today-edges')[0],'li').length,domainOverview(DATA).edges.length);
-  const untouched=all(root,node=>node.className==='today-field'&&node.children[0]?.textContent===DATA.fields[2].name)[0];
+  const untouched=all(root,node=>node.className==='today-field'&&node.children[0]?.textContent===fieldName(DATA.fields[2].name))[0];
   assert.equal(untouched.children[1].textContent,'아직 다룬 개념 없음');assert.doesNotMatch(untouched.children[2].textContent,/중 0/);
 });
 

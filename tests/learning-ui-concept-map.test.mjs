@@ -67,11 +67,11 @@ test('counts come from the learning state; missing evidence is null, not zero', 
   };
   const counts = conceptCounts(data, concept, state, {[concept.id]: {commits: 2, testsPassed: 1, testsFailed: 0}});
   assert.deepEqual(counts.marked, {done: 1, total: concept.resources.length});
-  assert.deepEqual(counts.questions, {total: 2, open: 1});
+  assert.deepEqual(counts.questions, {total: 2, open: 1, lectures: {[first.lectureId]: 2}}, 'questions name the lectures they come from (H7)');
   assert.deepEqual(counts.checks, {total: 3, marks: {ai: 2, wrong: 1}});
   assert.deepEqual(counts.work, {commits: 2, testsPassed: 1, testsFailed: 0});
   assert.deepEqual(conceptCounts(data, concept, {}), {marked: null, questions: null, checks: null, work: null});
-  assert.deepEqual(conceptCounts(data, concept, {progress: {}, records: []}).questions, {total: 0, open: 0});
+  assert.deepEqual(conceptCounts(data, concept, {progress: {}, records: []}).questions, {total: 0, open: 0, lectures: {}});
   assert.ok(lectureConcepts(data, first.lectureId).some(item => item.id === concept.id));
   assert.deepEqual(lectureConcepts(data, 'no-such-lecture'), []);
 });
@@ -152,16 +152,16 @@ test('table view: groups disclose, lecture buttons open lectures, null evidence 
   const search = root.find(node => node.tagName === 'INPUT');
   assert.equal(search.getAttribute('aria-label'), '개념 찾기');
   const headers = root.all(node => node.tagName === 'TH' && node.getAttribute('scope') === 'col').map(node => node.textContent);
-  assert.deepEqual(headers, ['개념', '먼저 알아야 할 것', '다루는 강의', '자료', '내가 표시', '질문', '확인 문제', '커밋·테스트']);
+  assert.deepEqual(headers, ['개념', '먼저 알아야 할 것', '다루는 강의', '자료', '내가 표시', '질문', '확인 문제 · 내 결과', '커밋·테스트']);
   const disclosures = root.all(hasClass('cmap-disclosure'));
   assert.equal(disclosures.length, data.fields.length);
-  assert.ok(disclosures.some(node => node.textContent === '실험 판정 통계 · 7개 · 이전 공백'));
+  assert.ok(disclosures.some(node => node.textContent === '실험 판정 통계 · 7개 · 처음 로드맵에 없던 분야'));
   const row = root.find(node => node.tagName === 'TR' && node.getAttribute('data-id') === concept.id);
   const cells = row.children.map(cell => cell.textContent);
   assert.equal(cells[1], '미분계수·도함수, 합성함수');
   assert.equal(cells[3], '자료 있음');
   assert.equal(cells[4], `1 / ${concept.resources.length}`);
-  assert.equal(cells[5], '1 (열린 1)');
+  assert.equal(cells[5], `1 (열린 1) · ${/^\d+$/.test(lecture.lectureId) ? `${lecture.lectureId}강` : lecture.title} 1`);
   assert.equal(cells[6], NO_EVIDENCE); assert.equal(cells[7], NO_EVIDENCE);
   row.find(node => node.tagName === 'BUTTON' && hasClass('cmap-link')(node)).fire('click');
   assert.deepEqual(opened, [lecture.id]);
@@ -342,6 +342,16 @@ test('lecture panel lists the lecture concepts and opens one', () => withDom(() 
   assert.equal(root.textContent, '이 강의에 연결된 개념이 아직 없습니다.');
 }));
 
+test('H7: the lecture tab scopes a concept\'s questions to this lecture and the other lectures', () => withDom(() => {
+  const concept = data.concepts.find(item => new Set(lecturesOf(item).map(resource => resource.lectureId)).size >= 2);
+  const [here, other] = [...new Set(lecturesOf(concept).map(resource => resource.lectureId))];
+  const records = [here, here, other].map(lectureId => ({anchor: {lectureId}, question: '왜?'}));
+  const root = new FakeNode('div');
+  renderLectureConcepts(root, {data, state: {records}, lectureId: here});
+  const line = root.find(node => node.tagName === 'LI' && node.textContent.startsWith(concept.name));
+  assert.match(line.textContent, /· 질문 3 · 이 강의 2 · 다른 강의 1$/);
+}));
+
 import {attemptsByConcept, evidenceByConcept} from '../src/concept-map-model.mjs';
 test('quiz attempts count for the concepts they name, else for their lecture\'s concepts', () => {
   const concept = named('연쇄법칙(합성함수의 미분)'), [lecture] = lecturesOf(concept), lectureIds = lectureConcepts(data, lecture.lectureId).map(item => item.id);
@@ -430,7 +440,7 @@ test('overview and direct connection keyboard path preserves origin and announce
   assert.equal(root.all(hasClass('cmap-domain-node')).length, 10);
   const mathSummary = '개념 25개 · 자료 0/42 완료 표시';
   assert.equal(domain('s2').find(hasClass('cmap-diagram-meta')).textContent, mathSummary);
-  assert.equal(domain('s2').getAttribute('aria-label'), `함수와 미분, ${mathSummary}`);
+  assert.equal(domain('s2').getAttribute('aria-label'), `수학 기초 A, ${mathSummary}`);
   assert.equal(root.all(hasClass('cmap-diagram-edge')).length, 7);
   assert.match(root.find(hasClass('cmap-status')).textContent, /10개 분야.*18개/);
   domain('s2').fire('keydown', {key: 'ArrowDown'});
