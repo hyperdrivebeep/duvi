@@ -320,10 +320,10 @@ side panel) is the app structure; alternative C's concept map with its progress 
 becomes the 개념 지도 screen (built separately). Questions are recorded when they are sent.
 
 Shell: a 76px rail (`--rail-width`) on every screen, top to bottom Duvi, ▶ 강의,
-◇ 개념 지도, ◆ 확인 문제, ≡ 돌아보기, then ⚙ 설정 at the bottom. Each item is a glyph over
+◇ 개념 지도, ◆ 확인 문제, ≡ 오늘 (named 돌아보기 until 2026-12-22), then ⚙ 설정 at the bottom. Each item is a glyph over
 a 14px label; the current item has the neutral `--fill` (#eef1f5) background and bold
-weight, never an accent bar. 개념 지도, 확인 문제 and 돌아보기 are views at the stable mount
-points `#view-map`, `#view-quiz`, `#view-review`; 개념 지도 is §15, 확인 문제 and 돌아보기 are the
+weight, never an accent bar. 개념 지도, 확인 문제 and 오늘 are views at the stable mount
+points `#view-map`, `#view-quiz`, `#view-review`; 개념 지도 is §15, 확인 문제 and 오늘 are the
 screens of §14. Switching views hides the lecture view without rebuilding the media
 element and pauses playback, so returning finds the same time (`src/app-shell.mjs`).
 
@@ -341,7 +341,11 @@ caption lines are inside the first viewport at 1280×800 and 1536×864. The righ
 is 372px (`--panel-width`), full height and sticky, with tabs 질문 · 개념 · 확인 문제 ·
 대본; the selected tab is bold ink with a 2px underline. 개념 (`#lectureConcepts`) lists the
 lecture's concepts (§15); 확인 문제 (`#lectureQuiz`) is the checkpoint list of §14. The panel is always
-present in the normal view; only fullscreen can close it (its × and 대본 toggle).
+present in the normal view; only fullscreen can close it (its × and 패널 toggle). Since 2026-12-22 the panel
+reopens on the tab last used (C-14): the toolbar toggle (formerly 대본) and leaving fullscreen keep the selected tab;
+only 질문하기 and links to a question (쓰기, 이때 원문으로) open 질문. The 대본 list is one Tab stop: Tab enters on
+the playing line, ↑/↓ and Home/End move between lines, Enter or Space seeks, and one Tab leaves the list
+(`src/transcript-keys.mjs`).
 Fullscreen keeps §8/§12: 380px panel, hidden header and status rows, captions docked.
 
 질문 tab: one time-ordered list separated by 1px lines, no bubbles. A question shows
@@ -382,11 +386,12 @@ The shell of §13 now mounts the quiz and evidence modules of docs/LEARNING_DESI
 Screens: rail **확인 문제** shows `renderQuizScreen` in `#view-quiz` for the current lecture and
 the ten-minute segment that holds the playback time (`segmentIdAt`, `s<start>`); a 강의 select
 in its title row (`lecturePicker`) switches lectures, and with no lecture it shows only that select and one line. Rail
-**돌아보기** shows `renderReviewScreen` in `#view-review`. Both fill the height beside the rail and are mounted once
+**오늘** (돌아보기 until 2026-12-22) shows `renderReviewScreen` in `#view-review`. Both fill the height beside the rail and are mounted once
 and reloaded when shown again; the quiz screen scrolls its page above a 60px bottom bar. The lecture panel's 확인 문제
 tab shows `renderLectureQuizTab` (one checkpoint per segment, 풀기/만들기). The old 돌아보기 list (`#learningStudy`) is gone.
 
-Since 2026-12-20 `#view-review` is the 오늘 hub of design alternative C (user selection; the rail item keeps its name):
+Since 2026-12-20 `#view-review` is the 오늘 hub of design alternative C (user selection; the rail item is named 오늘 since 2026-12-22). Every hub row and its 쓰기 link show the time
+the lecture panel shows for the same question (the chat question's time; the stored anchor is unchanged):
 three columns that scroll on their own, 460 · 1fr · 360px (380 · 1fr · 300px up to a 1500px viewport). 오늘 할 수 있는 것:
 the date and where I stopped, then 5분 (due records, recalled in place with the shared recall form; the earlier
 explanation enters the page only after a recall is written; due check questions listed as 확인 문제 복습 rows that open
@@ -417,7 +422,7 @@ holds the translation summary and 재생·자막 정보 on one line; the separat
 (대본 is a panel tab). At 1536×864 the video yields up to 60px (pillarboxed,
 `max-height: calc(100dvh - 312px)`) so the lecture screen does not scroll at 1280×800 or 1536×864.
 
-Fullscreen top controls: one row left of the panel — 이전 · 다시 · 다음, then 질문하기, 대본,
+Fullscreen top controls: one row left of the panel — 이전 · 다시 · 다음, then 질문하기, 패널,
 ⚙, 나가기. Since 2026-12-20 (FS-1) the row is its own band above the video: hiding the controls hides only the
 buttons, the band keeps its height, so the video and captions never move and nothing covers the video. While
 hidden, a top-left handle "⌄ 컨트롤 보이기" (chevron, not ⚙) reveals them, as does Tab from anywhere including

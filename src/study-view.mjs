@@ -230,11 +230,13 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
     if(name==='quiz')onQuizOpen();
     if(name==='concepts')onConceptsOpen();
   }
-  function openPanel(name,options){showPanel(true);selectTab(name,options);}
+  /** No name reopens the tab last used (C-14); 질문하기 and links to a question name 질문. */
+  function openPanel(name,options){showPanel(true);selectTab(name??selectedTab()??'chat',options);}
+  const selectedTab=()=>document.querySelector('[data-stage-tab][aria-selected=true]')?.dataset.stageTab;
   const tabs=[...document.querySelectorAll('[data-stage-tab]')];
   tabs.forEach((tab,index)=>{tab.onclick=()=>{selectTab(tab.dataset.stageTab,{focus:false});tab.focus();};tab.onkeydown=event=>{const target=event.key==='ArrowRight'?(index+1)%tabs.length:event.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:null;if(target!==null){event.preventDefault();selectTab(tabs[target].dataset.stageTab,{focus:false});tabs[target].focus();}};});
   $('openQuestion').onclick=()=>openPanel('chat');
-  $('studyTranscript').onclick=()=>{if($('transcriptPanel').hidden)openPanel('transcript');else showPanel(false);};
+  $('studyTranscript').onclick=()=>{if($('transcriptPanel').hidden)openPanel(null,{focus:false});else showPanel(false);};
   $('closeTranscript').onclick=()=>{showPanel(false);showControls();$('studyTranscript').focus();};
-  return {openPanel,exit,setMedia,startSentence,followCaptions,selectedTab:()=>document.querySelector('[data-stage-tab][aria-selected=true]')?.dataset.stageTab};
+  return {openPanel,exit,setMedia,startSentence,followCaptions,selectedTab};
 }

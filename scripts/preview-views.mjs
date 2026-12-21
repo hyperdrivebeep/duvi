@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-// Renders the 확인 문제 and 돌아보기 dev preview pages (fixture data) with headless Chrome:
+// Renders the 확인 문제 and 오늘 dev preview pages (fixture data) with headless Chrome:
 //   node scripts/preview-views.mjs <output-directory>
 // Writes quiz-preview-<w>.png and review-preview-<w>.png and prints layout metrics (horizontal overflow, smallest font).
 const root=fileURLToPath(new URL('../',import.meta.url)),out=path.resolve(process.argv[2]||path.join(root,'qa','previews'));

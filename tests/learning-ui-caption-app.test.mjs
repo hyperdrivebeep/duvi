@@ -75,7 +75,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
     './sources-settings.mjs':{renderSourcesSettings:()=>({})},
     './concept-map-data.json':{default:{}},
     './concept-map-model.mjs':{lectureConcepts:()=>[],lectureConnection:()=>null,attemptsByConcept(){},evidenceByConcept(){}},
-    lucide:{createIcons(){},...Object.fromEntries('Search Plus Settings X PanelLeft SkipBack SkipForward RotateCcw RotateCw Maximize Minimize Languages ChevronRight ChevronDown Play Pause Volume2 VolumeX PictureInPicture2 MessageCircleQuestionMark Captions'.split(' ').map(icon=>[icon,null]))}
+    lucide:{createIcons(){},...Object.fromEntries('Search Plus Settings X PanelLeft SkipBack SkipForward RotateCcw RotateCw Maximize Minimize Languages ChevronRight ChevronDown Play Pause Volume2 VolumeX PictureInPicture2 MessageCircleQuestionMark PanelRight'.split(' ').map(icon=>[icon,null]))}
   };
   const url=new URL(`../src/app.mjs?caption-test=${encodeURIComponent(t.name)}`,import.meta.url);
   globalThis.captionAppStubs=stubModules;t.after(()=>delete globalThis.captionAppStubs);
@@ -384,6 +384,25 @@ test('repeat restarting the same sentence starts its captions over, which releas
   a.media.currentTime=15.05;a.media.dispatchEvent(new Event('timeupdate'));
   assert.equal(a.media.currentTime,10.02);
   assert.deepEqual(a.followed,['start']);
+});
+
+test('the 대본 list is one Tab stop on the playing line; ↑/↓ and Home/End move focus between lines, Enter is left to the line, which seeks',async t=>{
+  const a=await app(t,{lecture:ready(A,[{start:0,end:5,en:'First'},{start:10,end:15,en:'Second'},{start:20,end:25,en:'Third'}])});
+  await until(()=>!a.$('playToggle').disabled&&a.$('transcript').children.length===3);
+  const list=a.$('transcript'),lines=list.children,stops=()=>list.children.map(line=>line.tabIndex),key=(name,target=a.document.activeElement)=>list.dispatch('keydown',{key:name,target});
+  const play=seconds=>{a.media.currentTime=seconds;a.media.dispatchEvent(new Event('timeupdate'));};
+  assert.deepEqual(stops(),[0,-1,-1],'before playback the first line is the only stop');
+  play(11);assert.deepEqual(stops(),[-1,0,-1],'the playing line takes the stop');
+  lines[1].focus();list.dispatch('focusin',{target:lines[1]});
+  assert.equal(key('ArrowDown').defaultPrevented,true);assert.equal(a.document.activeElement,lines[2]);assert.deepEqual(stops(),[-1,-1,0]);
+  key('ArrowDown');assert.equal(a.document.activeElement,lines[2],'the last line stays');
+  play(1);assert.deepEqual(stops(),[-1,-1,0],'playback does not take the stop from the focused line');
+  key('Home');assert.equal(a.document.activeElement,lines[0]);key('End');assert.equal(a.document.activeElement,lines[2]);
+  key('ArrowUp');assert.equal(a.document.activeElement,lines[1]);assert.deepEqual(stops(),[-1,0,-1]);
+  assert.equal(key('Enter').defaultPrevented,false,'Enter activates the focused line itself');
+  key('End');a.document.activeElement=a.$('back');list.dispatch('focusout',{target:lines[2],relatedTarget:a.$('back')});
+  assert.deepEqual(stops(),[0,-1,-1],'leaving the list hands the stop back to the playing line');
+  lines[1].onclick();assert.equal(a.media.currentTime,10.02);assert.deepEqual(stops(),[-1,0,-1]);
 });
 
 test('going back within the shown sentence (다시, its 대본 line, 이전 on the first, J) starts its captions over; going forward does not',async t=>{

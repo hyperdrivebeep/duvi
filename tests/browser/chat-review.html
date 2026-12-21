@@ -8,6 +8,7 @@ import {PlaybackTimeline} from '../../src/learning-timeline.mjs';
 import {renderRoadmap,focusRoadmapItem} from '../../src/learning-map-view.mjs';
 import {ROADMAP} from '../../src/learning-roadmap.mjs';
 import {setupStudyView,hideControls} from '../../src/study-view.mjs';
+import {rovingTranscript} from '../../src/transcript-keys.mjs';
 const results=[],root=document.querySelector('#fixture');
 const eq=(a,b)=>{if(a!==b)throw Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -210,6 +211,27 @@ await check('FS-1: hiding the controls keeps the toolbar band, the video does no
   cue.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));eq(stage.classList.contains('controls-hidden'),true);
   cue.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true}));eq(stage.classList.contains('controls-hidden'),false);
   await view.exit();
+});
+await check('The 대본 list is one Tab stop: the playing line holds it, ↓ moves real focus without revealing the hidden controls, leaving hands it back',async()=>{
+  const view=await fullscreenStage(),$=id=>document.getElementById(id),stage=$('stage');
+  const cues=[0,1,2].map(i=>Object.assign(document.createElement('button'),{className:'cue',textContent:`line ${i}`}));$('transcript').append(...cues);
+  const keys=rovingTranscript($('transcript'));keys.rebuilt();keys.play(cues[1]);
+  const stops=()=>[...$('transcript').querySelectorAll('button')].filter(node=>node.tabIndex>=0);
+  eq(stops().length,1);eq(stops()[0],cues[1]);
+  view.openPanel('transcript',{focus:false});hideControls(stage,$('studyToolbar'),$('showStudyControls'));
+  cues[1].focus();cues[1].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+  eq(document.activeElement,cues[2]);eq(stops().length,1);eq(stops()[0],cues[2]);eq(stage.classList.contains('controls-hidden'),true);
+  $('closeTranscript').focus();eq(stops()[0],cues[1]);
+  cues[2].focus();cues[2].dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true}));eq(stage.classList.contains('controls-hidden'),false);
+  await view.exit();
+});
+await check('C-14: the side panel reopens on the tab last used; 질문하기 still opens 질문, and leaving fullscreen keeps the tab',async()=>{
+  const view=await fullscreenStage(),$=id=>document.getElementById(id),selected=()=>view.selectedTab();
+  view.openPanel('quiz',{focus:false});$('closeTranscript').click();eq($('transcriptPanel').hidden,true);
+  $('studyTranscript').click();eq($('transcriptPanel').hidden,false);eq(selected(),'quiz');
+  $('closeTranscript').click();$('openQuestion').click();eq($('transcriptPanel').hidden,false);eq(selected(),'chat');
+  view.openPanel('concepts',{focus:false});$('closeTranscript').click();await view.exit();
+  eq($('transcriptPanel').hidden,false);eq(selected(),'concepts');
 });
 await check('A control disabled while focused in the fullscreen ⚙ popover returns focus to ⚙, so Escape closes the popover and fullscreen stays',async()=>{
   const view=await fullscreenStage(),$=id=>document.getElementById(id);

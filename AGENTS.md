@@ -118,7 +118,7 @@ the 3/2-line cap are unchanged.
 
 On 2026-11-24 the user chose alternative A of docs/design/2026-11-24-app-redesign (branch
 design/app-redesign) as the app structure, with alternative C's concept map + progress table as
-the 개념 지도 screen. Keep a narrow rail (Duvi, 강의, 개념 지도, 확인 문제, 돌아보기, 설정) in the same
+the 개념 지도 screen. Keep a narrow rail (Duvi, 강의, 개념 지도, 확인 문제, 오늘, 설정) in the same
 place on every screen, current item by neutral fill and weight. 내 강의 is a panel opened from the
 lecture header's ☰ 내 강의 button. The lecture screen keeps the wide video, single seek bar and both
 caption lines in the first viewport at 1280×800 and 1536×864, with a 372px side panel (380px in
@@ -131,7 +131,7 @@ and repository evidence or "아직 증거 없음". Lecture concepts and linked v
 Never invent relation types. The lecture screen does not scroll
 at 1280×800 or 1536×864: the sentence toolbar is one row (이전 · 다시 · 다음, 질문하기, ⚙ speed, ⛶), and
 speed, auto pause and fullscreen caption place/size live in the ⚙ popover. Fullscreen top controls are one
-row (이전 · 다시 · 다음, 질문하기, 대본, ⚙, 나가기) and 강의 완료로 표시 is in fullscreen's ⚙. Under the question
+row (이전 · 다시 · 다음, 질문하기, 패널, ⚙, 나가기; 패널 was 대본 until 2026-12-22, it reopens the last tab) and 강의 완료로 표시 is in fullscreen's ⚙. Under the question
 composer keep only the auto-record line and a closed "⋯ 보낼 설정" disclosure whose summary states what is
 sent (model, 보낼 때 멈추기, 새 대화 and the 보낼 자료 checks are inside it). DESIGN.md §13–15.
 Questions are recorded automatically when they are sent: the question becomes an open-question
@@ -221,7 +221,7 @@ The guarantees are only what backend/tests/learning-quiz.test.mjs checks (docs/L
 learner-written code or answers are never run. The learner's
 repositories (default from `DUVI_EVIDENCE_REPOS` or the local, gitignored `backend/learning/sources.json`,
 e.g. a glorious-purpose clone; never a hard-coded path) are read-only: Duvi reads files, `git log` and test
-result files and never runs, writes or pushes there. 돌아보기 keeps self-marks apart from evidence and shows
+result files and never runs, writes or pushes there. 오늘 (formerly 돌아보기) keeps self-marks apart from evidence and shows
 "아직 증거 없음" instead of a zero. Links from these screens open the existing places (lecture at a time,
 the roadmap dialog's tabs, 설정's read-only repository list) and never rebuild the lecture stage, so
 media, time and drafts survive. Details: docs/LEARNING_DESIGN.md.

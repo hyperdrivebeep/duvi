@@ -8,6 +8,8 @@ import {stageProgress} from '../src/curriculum-v4-model.mjs';
 import {domainOverview} from '../src/concept-map-model.mjs';
 import {dueAttempts} from '../src/quiz-model.mjs';
 import {dueRecords} from '../src/learning-model.mjs';
+import {lectureStream} from '../src/learning-stream-model.mjs';
+import {renderRecords} from '../src/learning-records-view.mjs';
 
 // The 오늘 hub (#view-review). Time is injected through `now`; neither the system clock nor any stored data changes.
 let restore;
@@ -103,6 +105,21 @@ test('쓰기 opens the question at its time with its explanation editor; resume 
   byText(root,/^▶ 1강 20:58부터 이어 보기 · 남은 43분$/,'button').click();assert.deepEqual(api.calls.at(-1),['open',{kind:'lecture',lectureId:'1',seconds:1258}]);
   assert.ok(byText(root,/^3일 만이에요\./),'the return line counts days from the stored position');
   const jump=all(root,node=>node.tagName==='BUTTON'&&node.textContent==='원문 시점')[0];jump.click();assert.equal(api.calls.at(-1)[1].kind,'lecture');
+});
+
+test('one question, one time: the hub row, its 쓰기 link, evidence and 내 기록 use the panel\'s question time; the stored anchor stays',async()=>{
+  // Sent at 36:00 with typing started at 35:58.6: the record's anchor keeps the typing-start caption, the panel shows the question.
+  const asked={...open,id:'r-asked',lectureId:'1',resourceId:'mit-1',anchor:{lectureId:'1',seconds:2158.635}};
+  const state=learning({records:[asked],chats:[{id:'t1',lectureId:'1',messages:[{id:'m1',role:'user',text:asked.question,seconds:2160,at:'2026-11-23T08:00:00.000Z',recordId:'r-asked'}]}]});
+  const [item]=lectureStream(state,'1',NOW);assert.equal(item.seconds,2160);
+  const {root,api}=await mount(state);
+  assert.ok(all(root,node=>node.className==='today-time').some(node=>node.textContent==='1강 36:00'));
+  assert.equal(all(root,node=>node.className==='today-time').some(node=>node.textContent==='1강 35:58'),false);
+  byText(root,'쓰기','button').click();assert.deepEqual(api.calls.at(-1),['open',{kind:'explain',lectureId:'1',seconds:2160,recordId:'r-asked'}]);
+  const jump=all(root,node=>node.getAttribute('aria-label')==='원문 시점 · 1강 36:00')[0];jump.click();assert.deepEqual(api.calls.at(-1),['open',{kind:'lecture',lectureId:'1',seconds:2160}]);
+  const records=createRoot();renderRecords(records,{state,lectureName:id=>`${id}강`});
+  assert.ok(byText(records,/^1강 · 36:00 · /),'내 기록 shows the same time');
+  assert.equal(asked.anchor.seconds,2158.635);
 });
 
 test('first day: no records and no marks lead to the roadmap\'s first lecture; the page waits with a loading line',async()=>{

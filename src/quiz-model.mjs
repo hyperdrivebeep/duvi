@@ -1,6 +1,7 @@
 import {formatTime,isOpenQuestion,dueRecords} from './learning-model.mjs';
+import {recordSeconds} from './learning-stream-model.mjs';
 
-// Shared wording and derived values for the 확인 문제 and 돌아보기 screens. Counts are evidence, never a mastery score.
+// Shared wording and derived values for the 확인 문제 and 오늘 screens. Counts are evidence, never a mastery score.
 // source_quoted means the backend found the answer's quote verbatim in the cited source; it does not check that the quote
 // proves the answer, so it never reads as a confirmation (critique-r2 N14).
 export const EVIDENCE_LABEL=Object.freeze({executed:'정답: 실제 실행 결과',source_quoted:'원문에 인용 있음',learner_confirmed:'내가 확인',ai_unverified:'AI 제안 · 정답 미검증',retired:'신고해 뺌'});
@@ -81,12 +82,12 @@ export function evidenceSummary(state,evidence){
 /** One time-ordered log of questions, explanations, attempts, commits and test results (newest first). A record due for
  * review is named by its question or title only: its explanation opens after recall. */
 export function evidenceLog(state,evidence,{lectureName=id=>`강의 ${id}`,limit=60,now=Date.now()}={}){
-  const rows=[],due=new Set(dueRecords(state.records||[],now));
+  const rows=[],due=new Set(dueRecords(state.records||[],now)),shown=recordSeconds(state);
   for(const record of state.records||[]){
-    const id=record.lectureId||record.anchor?.lectureId,seconds=record.anchor?.seconds;
+    const id=record.lectureId||record.anchor?.lectureId,seconds=shown(record);
     rows.push({at:record.updatedAt,group:'records',kind:isOpenQuestion(record)?'질문':record.explanation?.trim()?'내 설명':'질문',
       text:record.question||record.title||(due.has(record)?'제목 없음 · 회상한 뒤 열림':record.explanation)||'',
-      source:id?{label:`${lectureName(id)} ${formatTime(seconds)}`,target:{kind:'lecture',lectureId:String(id),seconds:seconds||0}}:null});
+      source:id?{label:`${lectureName(id)} ${formatTime(seconds)}`,target:{kind:'lecture',lectureId:String(id),seconds}}:null});
   }
   for(const attempt of state.attempts||[]){
     const target=sourceTarget(attempt.item.source,attempt.lectureId);

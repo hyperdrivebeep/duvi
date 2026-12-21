@@ -35,6 +35,17 @@ export function lectureStream({chats=[],records=[]},lectureId,now=Date.now()){
   for(const item of items){item.explained=!!item.record?.explanation?.trim();item.open=item.record?isOpenQuestion(item.record):true;item.due=!!item.record&&dueRecords([item.record],now).length>0;}
   return items.sort((a,b)=>a.seconds-b.seconds||String(a.at).localeCompare(String(b.at)));
 }
+/**
+ * One question, one time (2026-12-22): a record that belongs to a chat question shows and seeks to the question's own
+ * time, as the panel's stream does. Its stored anchor (the caption at typing start) stays as it is; a record written
+ * outside the chat shows its anchor.
+ */
+export function recordSeconds(state){
+  const times=new Map();
+  for(const lecture of new Set((state.chats||[]).map(row=>String(row.lectureId))))
+    for(const item of lectureStream(state,lecture))if(item.kind==='qa'&&item.record&&Number.isFinite(item.seconds))times.set(item.record.id,item.seconds);
+  return record=>times.get(record.id)??record.anchor?.seconds??0;
+}
 /** A chat question with no complete answer yet (none arrived, or it was stopped or cut off): it can be asked again. */
 export function unanswered(item){return item.kind==='qa'&&!item.answers.some(row=>row.role==='assistant'&&!['stopped','interrupted'].includes(row.status));}
 export function streamCounts(items){return {all:items.length,open:items.filter(item=>item.open).length};}
