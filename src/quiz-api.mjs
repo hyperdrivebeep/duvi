@@ -7,7 +7,7 @@
 // `subscribe(listener)` delivers {state, roadmap} after every learning-state change, `review(body)` saves a recall through the
 // same store as the review dialog, and `resume()` is the last stored playback position ({lectureId, seconds, at, duration} or null).
 // `onAttempt(result)` hands each saved attempt ({attempt, revision}) to the shell's learning state.
-export function createLearningViewApi(request,{open=()=>{},lectureName=id=>`강의 ${id}`,subscribe=()=>()=>{},review,resume=()=>null,onAttempt=()=>{}}={}){
+export function createLearningViewApi(request,{open=()=>{},lectureName=id=>`강의 ${id}`,subscribe=()=>()=>{},review,resume=()=>null,positions=()=>({}),onAttempt=()=>{}}={}){
   const id=value=>encodeURIComponent(String(value));
   return {
     quiz:lectureId=>request(`/api/learning/quizzes/${id(lectureId)}`),
@@ -23,6 +23,6 @@ export function createLearningViewApi(request,{open=()=>{},lectureName=id=>`강�
     evidence:()=>request('/api/learning/evidence'),
     sources:()=>request('/api/learning/sources'),
     setSources:body=>request('/api/learning/sources',body),
-    open,lectureName,subscribe,review,resume,
+    open,lectureName,subscribe,review,resume,positions,
   };
 }

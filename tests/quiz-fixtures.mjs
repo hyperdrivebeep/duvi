@@ -36,7 +36,7 @@ export function fakeApi(overrides={}){
     attempt:record('attempt',body=>Promise.resolve({attempt:body.id?{...attemptOf(ITEMS[0]),id:body.id,explanation:body.explanation,revision:2}:attemptOf(ITEMS.find(row=>row.id===body.itemId),{prediction:body.prediction,confidence:body.confidence,result:body.prediction==='3.5\n3'?'right':'wrong'}),revision:5})),
     open:target=>{calls.push(['open',target]);},lectureName:id=>`${id}강`,
     // The app feeds learning-state changes through subscribe; tests call api.listener(...) to play one.
-    subscribe:listener=>{api.listener=listener;return ()=>{api.listener=null;};},review:record('review',LEARNING),resume:()=>null,
+    subscribe:listener=>{api.listener=listener;return ()=>{api.listener=null;};},review:record('review',LEARNING),resume:()=>null,positions:()=>({}),
     ...overrides};
   return api;
 }

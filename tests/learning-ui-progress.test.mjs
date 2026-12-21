@@ -24,10 +24,11 @@ test('reading-only and empty phases have valid denominators',()=>{
   assert.deepEqual(completionSummary(roadmap,{},[reading]),{total:1,done:0,percent:0});assert.deepEqual(completionSummary(roadmap,{},[]),{total:0,done:0,percent:0});
 });
 test('next lecture keeps failed navigation visible and closes mobile library only after successful retry',async()=>{
-  const ui=Object.create(LearningUI.prototype);let libraryOpen=true,roadmapOpen=false,shownError;
-  ui.notice={textContent:''};ui.closeLibrary=()=>{libraryOpen=false;};ui.dialog={close:()=>{roadmapOpen=false;}};ui.sync=()=>{shownError=ui.resourceError;};
+  const ui=Object.create(LearningUI.prototype);let libraryOpen=true,roadmapOpen=false,shownError,playFocused=0;
+  ui.player={focusPlay:()=>playFocused++};ui.notice={textContent:''};ui.closeLibrary=()=>{libraryOpen=false;};ui.dialog={close:()=>{roadmapOpen=false;}};ui.sync=()=>{shownError=ui.resourceError;};
   ui.onOpen=async()=>{throw new Error('강의를 먼저 준비하세요.');};await ui.openResource(second);
-  assert.equal(libraryOpen,true);assert.equal(roadmapOpen,false);assert.equal(shownError,'강의를 먼저 준비하세요.');assert.equal(ui.notice.textContent,shownError);
+  assert.equal(libraryOpen,true);assert.equal(roadmapOpen,false);assert.equal(shownError,'강의를 먼저 준비하세요.');assert.equal(ui.notice.textContent,shownError);assert.equal(playFocused,0);
   ui.onOpen=async resource=>{assert.equal(resource,second);};await ui.openResource(second);
   assert.equal(libraryOpen,false);assert.equal(shownError,'');assert.equal(ui.notice.textContent,'');
+  assert.equal(playFocused,1,'H2: once the dialog closes, ▷ 재생 takes focus so the press visibly lands on the lecture');
 });

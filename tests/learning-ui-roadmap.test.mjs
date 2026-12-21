@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {LearningUI} from '../src/learning-ui.mjs';
 import {ROADMAP} from '../src/learning-roadmap.mjs';
-import {lectureResource} from '../src/learning-model.mjs';
+import {lectureResource,lectureActionLabel} from '../src/learning-model.mjs';
+import {renderRoadmap} from '../src/learning-map-view.mjs';
 import {setupStudyView} from '../src/study-view.mjs';
-import {createRoot,installDom} from './fake-dom.mjs';
+import {createRoot,installDom,all} from './fake-dom.mjs';
 
 function setupPage(t,options={}){
   const restore=installDom();
@@ -64,6 +65,17 @@ test('the roadmap keeps its named close button in a sticky header within the scr
   assert.match(roadmap, /^<header class="dialog-header">.*?<button id="closeLearning" aria-label="학습 로드맵 닫기">닫기<\/button><\/header>/s);
   assert.match(css, /#learningDialog\s*>\s*\.dialog-header\s*\{[^}]*position:\s*sticky\b[^}]*top:\s*0\b/);
   assert.match(css, /^#learningDialog\s*\{[^}]*scroll-padding-top:\s*calc\(var\(--roadmap-header-height,/m);
+});
+
+test('H2: the roadmap action says 시작하기 before a lecture is started and 이어서 공부하기 once it is (an activity status or saved playback)',t=>{
+  const mit1=lectureResource(ROADMAP,'1');
+  assert.equal(lectureActionLabel(ROADMAP,{},mit1),'MIT 1강 시작하기');
+  assert.equal(lectureActionLabel(ROADMAP,{'mit-1':{status:'watching'}},mit1),'MIT 1강 이어서 공부하기');
+  assert.equal(lectureActionLabel(ROADMAP,{},mit1,{1:127}),'MIT 1강 이어서 공부하기');
+  assert.equal(lectureActionLabel(ROADMAP,{},mit1,{1:3}),'MIT 1강 시작하기','a few seconds saved is not a start');
+  t.after(installDom());
+  const primary=positions=>{const root=createRoot();renderRoadmap(root,{roadmap:ROADMAP,state:{progress:{}},positions});return all(root,node=>node.className==='primary').map(node=>node.textContent);};
+  assert.deepEqual(primary({}),['MIT 1강 시작하기']);assert.deepEqual(primary({1:127}),['MIT 1강 이어서 공부하기']);
 });
 
 test('Escape closes the open dialog before it can exit fallback fullscreen',async t=>{

@@ -1,10 +1,10 @@
-import {PROGRESS,FIRST_TWO_WEEKS,progressStatus,completionSummary,resourceCompleted,resourceProgressId,completionSource,legacyResources,addedResources,mainPhases,parallelNext,recommendedNext,inAppTask} from './learning-model.mjs';
+import {PROGRESS,FIRST_TWO_WEEKS,progressStatus,lectureActionLabel,completionSummary,resourceCompleted,resourceProgressId,completionSource,legacyResources,addedResources,mainPhases,parallelNext,recommendedNext,inAppTask} from './learning-model.mjs';
 import {el,button,link,field,describe} from './learning-dom.mjs';
 import {focusV4Card,renderV4Phase} from './curriculum-v4-view.mjs';
 import {nextStudyStep,requiredStudy,stageProgress} from './curriculum-v4-model.mjs';
 /** A lecture opens in Duvi, a reading opens its link, and an in-app task (no lecture, no URL) opens its stage. */
 export function resourceAction(resource,label,onOpen,className=''){return resource.unavailable?el('span','muted',resource.unavailable):resource.lectureId||!resource.url?button(label,()=>onOpen(resource),className):link(label,resource.url);}
-const actionLabel=resource=>inAppTask(resource)?'앱 안 과제 · 이 단계에서 보기':resource.lectureId?'이 강의 이어서 공부하기':'읽기·실습 자료 열기 ↗';
+const actionLabel=(roadmap,progress,resource,positions)=>inAppTask(resource)?'앱 안 과제 · 이 단계에서 보기':resource.lectureId?lectureActionLabel(roadmap,progress,resource,positions):'읽기·실습 자료 열기 ↗';
 /** The roadmap row of an either-or item completed through its partner can only be cancelled on the partner. */
 const partnerOnly=(roadmap,progress,resource)=>{const source=completionSource(roadmap,progress,resource);return !!source&&source!==resource;};
 function requiredProgressText(roadmap,progress){
@@ -29,7 +29,8 @@ function resourceNote(roadmap,resource){
   const parts=[partner?`선택 · 택일(짝: 「${partner.title}」) · 둘 중 하나를 끝내면 둘 다 완료`:LEVEL_LABEL[resource.level],resource.addedIn&&'v5 추가 자료',resource.segment&&`보는 구간: ${resource.segment}`].filter(Boolean);
   return parts.length?el('p','muted learning-level',parts.join(' · ')):null;
 }
-export function renderRoadmap(root,{roadmap,state,onOpen,onOpenConcept,onProgress,onPrepare,onComplete}){
+/** positions: the playback positions saved on this PC by lecture id (seconds), so a lecture already watched reads 이어서. */
+export function renderRoadmap(root,{roadmap,state,positions={},onOpen,onOpenConcept,onProgress,onPrepare,onComplete}){
   root.replaceChildren();
   const updates=[],hero=el('section','learning-start');root.append(hero);
   updates.push(current=>{const step=nextStudyStep(roadmap,current.progress),summary=completionSummary(roadmap,current.progress),big=parallelNext(roadmap,current.progress);hero.replaceChildren(el('p','learning-eyebrow',`전체 학습 · ${progressText(roadmap,current.progress)}`));
@@ -40,7 +41,7 @@ export function renderRoadmap(root,{roadmap,state,onOpen,onOpenConcept,onProgres
       if(kind==='resource'){
         const firstDay=item.id==='mit-1'&&completionSummary(roadmap,current.progress,mainPhases(roadmap).flatMap(stage=>stage.resources)).done===0;
         hero.append(el('p','muted',firstDay?'오늘은 print(2 + 3)을 직접 실행해 보세요. 숫자를 바꾸기 전에 결과를 예상하고, 실제 결과와 비교하세요.':item.description||'자료를 공부한 뒤 완료 표시를 남기세요.'));
-        hero.append(resourceAction(item,actionLabel(item),onOpen,'primary'));
+        hero.append(resourceAction(item,actionLabel(roadmap,current.progress,item,positions),onOpen,'primary'));
       }else{
         hero.append(el('p','muted',kind==='check'?`${forCard.label} ${forCard.title}에 앞서 필요한 직접 수행 확인입니다.`:`필수 v4 · ${item.label} · ${item.reason}`));
         hero.append(button(kind==='check'?'직접 수행 확인으로 이동':`${item.label} 필수 카드 열기`,()=>focusV4Card(root,item.id),'primary'));

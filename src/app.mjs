@@ -487,7 +487,7 @@ installLectureKeys(window,{active:()=>shell.current()==='lecture'&&!document.que
 const libraryUI=new LibraryUI({api,load,openDialog,closeDialog,closeLibrary:()=>shell.closeLibrary(),playPositions,format:fmt});
 /** Screens that redraw whenever the learning state changes (the 오늘 hub); fed by LearningUI.sync after every save. */
 const learningListeners=new Set();
-const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabel('stageChatTab','질문',count),player:{time:()=>video.currentTime,seek:seekTime,pause:()=>video.pause(),play:()=>void video.play(),isPlaying:()=>!video.paused,resumeTime:()=>resumeAt,duration:()=>video.duration||lecture?.duration||lecture?.cues.at(-1)?.end||0,openSettings:async()=>{await studyView.exit();openDialog('settingsDialog',$('openQuestion'));}},openPanel:name=>studyView.openPanel(name),closeLibrary:()=>shell.closeLibrary(),showView:view=>shell.show(view),getModel:()=>$('model').value,
+const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabel('stageChatTab','질문',count),player:{time:()=>video.currentTime,seek:seekTime,focusPlay:()=>$('playToggle').focus({preventScroll:true,focusVisible:true}),pause:()=>video.pause(),play:()=>void video.play(),isPlaying:()=>!video.paused,resumeTime:()=>resumeAt,duration:()=>video.duration||lecture?.duration||lecture?.cues.at(-1)?.end||0,openSettings:async()=>{await studyView.exit();openDialog('settingsDialog',$('openQuestion'));}},openPanel:name=>studyView.openPanel(name),closeLibrary:()=>shell.closeLibrary(),showView:view=>shell.show(view),getModel:()=>$('model').value,
   onTimelineMarkers:items=>timeline.setMarkers(items),
   onStateChange:(roadmap,progress)=>{
     libraryUI.setLearning({roadmap,progress,onComplete:resource=>learningUI.complete(resource),onPhase:id=>learningUI.openPhase(id)});
@@ -499,7 +499,7 @@ const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabe
     merge:positions=>positionState.merge(positions,lecture?.number,video.paused)
   },
   cueAt:(seconds,{cited=false}={})=>{const i=lecture?.cues.length?(cited?citedCue:cueAt)(lecture.cues,seconds):-1;return i>=0?{en:lecture.cues[i].en,ko:shownKorean(i),start:lecture.cues[i].start}:null;},
-  startPositions:positionState.snapshot(),
+  startPositions:positionState.snapshot(),playPositions,
   openLecture:({lectureId,seconds})=>openTarget({kind:'lecture',lectureId,seconds}).catch(error=>{$('status').textContent=error.message;}),
   connection:lectureId=>{const link=lectureConnection(mapData,lectureId);return link&&{...link,open:id=>void openMap(id)};},
   capture:()=>lecture?{lectureId:String(lecture.number),title:lecture.title,anchor:makeAnchor({lecture,seconds:video.currentTime,cue:lecture.cues[Math.max(current,0)],translation:translated(Math.max(current,0))||''})}:null,
@@ -515,7 +515,7 @@ const views=createLearningViewApi(api,{open:target=>void openTarget(target).catc
   onAttempt:result=>learningUI.applyAttempt(result),
   // On a conflict the learning state is re-read, so the recall (still in its form) can be saved again.
   review:body=>learningUI.mutate('/api/learning/review',body).catch(async error=>{if(error.status===409)await learningUI.refresh().catch(refreshError=>{$('status').textContent=refreshError.message;});throw error;}),
-  resume:lastPosition});
+  resume:lastPosition,positions:()=>playPositions});
 /** Where the learner stopped: the most recently stamped playback position, else the last opened lecture's position. */
 function lastPosition(){
   savePosition();

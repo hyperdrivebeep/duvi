@@ -1,5 +1,5 @@
 import {el,button,link,keepFocus} from './learning-dom.mjs';
-import {inAppTask,formatTime,progressStatus,resourceProgressId} from './learning-model.mjs';
+import {inAppTask,formatTime,lectureActionLabel} from './learning-model.mjs';
 import {NO_EVIDENCE,evidenceLog} from './quiz-model.mjs';
 import {recallForm} from './recall-form.mjs';
 import {recordName} from './learning-stream-model.mjs';
@@ -92,9 +92,7 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
     if(kind!=='resource')return button('로드맵에서 보기',()=>api.open({kind:'roadmap',itemId:item.id}),className);
     const type=inAppTask(item)?'task':item.lectureId?'lecture':'linked';
     if(type==='linked'&&!item.unavailable){const original=link((LINKED[item.kind]||LINKED.reading)[1],item.url);original.className=className;return original;}
-    const started=['watching','practicing'].includes(progressStatus(view.state.progress?.[resourceProgressId(view.roadmap,item)]));
-    const name=/^\d+$/.test(String(item.lectureId))?`MIT ${item.lectureId}강`:'이 강의';
-    return button({task:'과제 열기',lecture:`${name} ${started?'이어 보기':'시작하기'}`,linked:'로드맵에서 보기'}[type],()=>api.open({kind:'resource',resource:item}),className);
+    return button({task:'과제 열기',lecture:lectureActionLabel(view.roadmap,view.state.progress,item,api.positions()),linked:'로드맵에서 보기'}[type],()=>api.open({kind:'resource',resource:item}),className);
   }
   function stepTitle({item,kind}){
     if(kind==='check')return `${item.title}`;if(kind==='card')return `${item.label} · ${item.title}`;
