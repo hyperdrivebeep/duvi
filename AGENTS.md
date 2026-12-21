@@ -189,7 +189,9 @@ On 2026-12-22, answering the redesign report's recommendations with "이거대�
 (the 2026-12-18 guardrail P-24 is superseded); and the pre-existing defects are fixed: deleting a folder asks first, closing
 the record editor with unsaved edits asks first, the side panel reopens on the tab last used, the transcript is one Tab stop
 (arrow keys move inside it), Escape closes 내 강의, a saved-completion notice does not linger, and one question shows one
-time everywhere.
+time everywhere. Of the three learning rules left out of the redesign, the user chose one on 2026-12-22: a right answer that
+only matches an unverified AI answer (evidence ai_unverified) is scheduled at most 3 days ahead instead of 7. Merging check
+questions into the review list and scheduling records saved without AI stay not approved.
 
 ## Check questions and review evidence
 
