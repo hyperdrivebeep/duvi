@@ -24,7 +24,7 @@ export class LearningBackupUI{
   showPreview(preview){
     this.preview.replaceChildren();this.token=preview;
     this.preview.append(el('h4','','가져오기 미리보기'));const list=el('dl','learning-backup-counts');
-    const labels={records:'학습 기록',chats:'질문하기 대화',progress:'학습 상태',lectures:'강의',folders:'폴더',translations:'번역'};
+    const labels={records:'학습 기록',chats:'질문하기 대화',attempts:'확인 문제 기록',progress:'학습 상태',lectures:'강의',folders:'폴더',translations:'번역'};
     for(const [name,count]of Object.entries(preview.counts||{})){list.append(el('dt','',labels[name]||name),el('dd','',`${count}개 · 충돌 ${(preview.conflicts?.[name]||[]).length}개`));}this.preview.append(list);
     const conflicts=el('details');conflicts.append(el('summary','','충돌 식별자 확인'),el('pre','learning-markdown',JSON.stringify(preview.conflicts||{},null,2)));this.preview.append(conflicts);
     const mode=field('같은 식별자의 항목이 있으면','mode',{options:{merge:'현재 기록 유지 · 없는 항목만 추가',replace:'백업 기록으로 충돌 항목 덮어쓰기'}});this.preview.append(mode.wrap,el('p','muted',`브라우저 설정 ${Object.keys(this.incoming.browser).length}개에도 같은 정책을 적용합니다. 서버는 복원 직전 상태를 별도로 보관합니다. 미리보기는 10분간 유효합니다.`));
