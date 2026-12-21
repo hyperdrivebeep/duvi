@@ -40,7 +40,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
   $('translateSection').cloneNode=createElement;
   $('stopSection').cloneNode=createElement;
   const media=new EventTarget();
-  Object.assign(media,{pause(){media.paused=true;},currentTime:0,paused:true,availableRates:[],playbackRate:1,load:async lecture=>{media.currentTime=0;await loadMedia?.(lecture);}});
+  Object.assign(media,{pause(){media.paused=true;},play(){media.paused=false;return Promise.resolve();},currentTime:0,paused:true,availableRates:[],playbackRate:1,load:async lecture=>{media.currentTime=0;await loadMedia?.(lecture);}});
   let poll,job=null,translations={};
   const calls=[],fetch=async(path,init)=>{
     const body=init.body&&JSON.parse(init.body);calls.push({path,body});
@@ -374,16 +374,34 @@ test('a new sentence starts its captions over, and they follow its elapsed part 
   assert.deepEqual(a.followed,['start',0.5]);
 });
 
-test('repeat restarting the same sentence starts its captions over, which releases a manual-scroll hold',async t=>{
+test('the ⚙ sentence loop restarting the same sentence starts its captions over, which releases a manual-scroll hold',async t=>{
   const a=await app(t);
   await until(()=>!a.$('playToggle').disabled);
+  assert.equal(a.$('sentenceLoop').disabled,false);
   a.media.paused=false;a.media.currentTime=12;a.media.dispatchEvent(new Event('timeupdate'));
-  a.$('repeat').click();
+  a.$('sentenceLoop').checked=true;a.$('sentenceLoop').onchange();
+  assert.equal(a.media.currentTime,10.02,'turning the loop on starts the shown sentence over');
   a.media.currentTime=14.6;a.media.dispatchEvent(new Event('timeupdate'));
   a.followed.length=0;
   a.media.currentTime=15.05;a.media.dispatchEvent(new Event('timeupdate'));
   assert.equal(a.media.currentTime,10.02);
   assert.deepEqual(a.followed,['start']);
+});
+
+test('다시 plays the shown sentence once from its start: from a pause it plays and stops at its end, without a loop',async t=>{
+  const a=await app(t);
+  await until(()=>!a.$('playToggle').disabled);
+  const play=seconds=>{a.media.currentTime=seconds;a.media.dispatchEvent(new Event('timeupdate'));};
+  play(12);assert.equal(a.media.paused,true);
+  a.followed.length=0;a.$('repeat').click();
+  assert.equal(a.media.currentTime,10.02);assert.equal(a.media.paused,false,'a paused video plays the sentence');assert.deepEqual(a.followed.slice(0,1),['start']);
+  play(14.6);play(15.05);
+  assert.equal(a.media.paused,true,'it stops at the sentence end');assert.equal(a.media.currentTime,15.05,'and does not loop back');
+  a.media.paused=false;play(12);a.$('repeat').click();
+  assert.equal(a.media.currentTime,10.02);play(14.6);play(15.05);
+  assert.equal(a.media.paused,false,'while playing, 다시 restarts the sentence and playback goes on');assert.equal(a.$('sentenceLoop').checked,false);
+  a.media.paused=true;play(7);a.$('repeat').click();
+  assert.equal(a.media.currentTime,0.02,'in a gap it replays the sentence before the gap');
 });
 
 test('the 대본 list is one Tab stop on the playing line; ↑/↓ and Home/End move focus between lines, Enter is left to the line, which seeks',async t=>{
