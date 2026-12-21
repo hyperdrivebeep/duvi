@@ -2,7 +2,8 @@ import {el,button,link,keepFocus} from './learning-dom.mjs';
 import {inAppTask,formatTime,progressStatus,resourceProgressId} from './learning-model.mjs';
 import {NO_EVIDENCE,evidenceLog} from './quiz-model.mjs';
 import {recallForm} from './recall-form.mjs';
-import {todayWork,reviewScope,dueText,nextReview,returnLine,remainingMinutes,recordLecture,recordTitle,shortLecture,dayText,
+import {recordName} from './learning-stream-model.mjs';
+import {todayWork,reviewScope,dueText,nextReview,returnLine,remainingMinutes,recordLecture,titleNote,shortLecture,dayText,
   coveredByField,focusConcept,followingConcepts,fieldRelations,roadmapColumn} from './today-model.mjs';
 import {SELF_MARK_NOTE,linkButton,selfMark,evidenceCounts,evidenceLogSection} from './review-evidence.mjs';
 export {SELF_MARK_NOTE};
@@ -21,6 +22,12 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
   today.setAttribute('aria-label','오늘 할 수 있는 것');middle.setAttribute('aria-label','내가 다룬 점');road.setAttribute('aria-label','로드맵 · 핵심 자료');
   screen.append(today,middle,road);root.replaceChildren(screen);
   const short=id=>shortLecture(id,api.lectureName),at=(work,record)=>`${short(recordLecture(record))} ${formatTime(work.seconds(record))}`;
+  /** A record's time opens the lecture there, the same time the lecture panel shows for it. */
+  function timeLink(work,record){
+    const label=at(work,record),node=linkButton(label,()=>api.open({kind:'lecture',lectureId:recordLecture(record),seconds:work.seconds(record)}));
+    node.classList.add('today-time');node.setAttribute('aria-label',`${label} 장면 열기`);return node;
+  }
+  const sub=(record,...parts)=>[titleNote(record),...parts].filter(Boolean).join(' · ');
   async function load(){
     try{const [state,roadmap]=await Promise.all([api.learning(),api.roadmap()]);Object.assign(view,{state,roadmap,loadError:''});}
     catch(error){view.loadError=error.message||'기록을 불러오지 못했습니다.';render();return;}
@@ -34,7 +41,7 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
   function group(minutes,scope){const block=el('section','today-block'),head=el('div','today-block-head');head.append(el('h2','',minutes),el('span','',scope));block.append(head);return block;}
   function row(time,title,sub,action){
     const node=el('div','today-row'),text=el('div','today-row-text');text.append(el('p','',title));if(sub)text.append(el('span','review-muted',sub));
-    node.append(el('span','today-time',time),text);if(action)node.append(action);return node;
+    node.append(typeof time==='string'?el('span','today-time',time):time,text);if(action)node.append(action);return node;
   }
   function more(block,hidden,label,target){if(hidden>0){const line=el('p','review-muted',`외 ${hidden}개 · `);line.append(linkButton(label,()=>api.open(target)));block.append(line);}}
   function recallNode(record){
@@ -51,12 +58,12 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
     const scope=reviewScope(work),block=group('5분',scope?`${scope} · 보지 않고 떠올리기`:'오늘 복습 없음');
     for(const record of work.due.slice(0,ROWS)){
       const open=view.recall?.id===record.id,toggle=button('회상',()=>toggleRecall(record),'quiz-button');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',`회상 · ${at(work,record)}`);
-      block.append(row(at(work,record),recordTitle(record),`${dueText(record,now())} · 내 설명은 회상한 뒤 열려요`,toggle));
+      block.append(row(timeLink(work,record),recordName(record),sub(record,dueText(record,now()),'내 설명은 회상한 뒤 열려요'),toggle));
       if(open)block.append(view.recall.node);
     }
     more(block,work.due.length-ROWS,'복습 탭에서 모두 보기',{kind:'review'});
     for(const record of (view.state.records||[]).filter(record=>view.saved.has(record.id)&&!work.due.includes(record))){
-      const saved=row(at(work,record),recordTitle(record),`✓ 회상 저장 · 다음 복습 ${record.reviewDueAt?dayText(record.reviewDueAt):'없음'}`);saved.dataset.saved='';saved.tabIndex=-1;saved.setAttribute('role','status');block.append(saved);
+      const saved=row(timeLink(work,record),recordName(record),`✓ 회상 저장 · 다음 복습 ${record.reviewDueAt?dayText(record.reviewDueAt):'없음'}`);saved.dataset.saved='';saved.tabIndex=-1;saved.setAttribute('role','status');block.append(saved);
     }
     for(const attempt of work.attempts.slice(0,ROWS)){
       const solve=button('풀기',()=>api.open({kind:'quiz',lectureId:String(attempt.lectureId),segmentId:attempt.segmentId}),'quiz-button');solve.setAttribute('aria-label',`확인 문제 풀기 · ${short(attempt.lectureId)}`);
@@ -73,7 +80,7 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
     const block=group('15분',work.open.length?`열린 질문 ${work.open.length}개에 내 말로 설명`:'열린 질문 없음');
     for(const record of work.open.slice(0,ROWS)){
       const write=button('쓰기',()=>api.open({kind:'explain',lectureId:recordLecture(record),seconds:work.seconds(record),recordId:record.id}),'quiz-button');write.setAttribute('aria-label',`내 설명 쓰기 · ${at(work,record)} 질문`);
-      block.append(row(at(work,record),recordTitle(record),'',write));
+      block.append(row(timeLink(work,record),recordName(record),sub(record),write));
     }
     more(block,work.open.length-ROWS,'내 기록에서 보기',{kind:'records'});
     if(!work.open.length)block.append(el('p','review-muted',view.state.records?.length?'남긴 질문마다 내 설명을 썼습니다.':'강의 옆 질문 탭에서 질문을 보내면 여기에 모입니다.'));

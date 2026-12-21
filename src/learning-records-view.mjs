@@ -1,7 +1,7 @@
 import {HELP,dueRecords,upcomingReviews,isOpenQuestion,recordMarkdown,recordsMarkdown,formatTime} from './learning-model.mjs';
 import {el,button,download} from './learning-dom.mjs';
 import {recallForm} from './recall-form.mjs';
-import {recordSeconds} from './learning-stream-model.mjs';
+import {recordSeconds,recordName} from './learning-stream-model.mjs';
 const where=(record,lectureName,seconds)=>`${lectureName(record.lectureId||record.anchor?.lectureId)} · ${formatTime(seconds(record))}`;
 const dateText=value=>new Date(value).toLocaleString('ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'});
 export function renderRecords(root,{state,review=false,filter='all',onFilter=()=>{},lectureName=id=>`강의 ${id}`,onEdit,onJump,onReview,onReload}){
@@ -19,7 +19,7 @@ export function renderRecords(root,{state,review=false,filter='all',onFilter=()=
   }
   if(!records.length)root.append(el('p','learning-empty',review?(upcomingReviews(state.records).length?'지금 복습할 기록이 없습니다. 아래 "예정된 복습"에서 다음 날짜를 확인하세요.':'지금 복습할 기록이 없습니다. 질문을 저장할 때 다음 복습을 정할 수 있습니다.'):filter==='open'?'열린 질문이 없습니다. 남긴 질문마다 내 설명을 적었거나 복습했습니다.':'아직 기록이 없습니다. 강의 옆 질문 탭에서 질문을 보내면 그 시각의 기록이 자동으로 생깁니다. 오늘 화면의 "현재 시점 기록 남기기"로 AI 없이 남길 수도 있습니다.'));
   for(const record of records){
-    const card=el('article','learning-record');card.append(el('h4','',record.question||record.title||'내 설명'));
+    const card=el('article','learning-record');card.append(el('h4','',recordName(record)));
     if(record.question&&record.title)card.append(el('p','muted',`제목: ${record.title}`));
     card.append(el('p','muted',`${where(record,lectureName,seconds)} · ${HELP[record.help]||'도움 미기록'}`));
     if(record.reviewDueAt)card.append(el('p','muted',`다음 복습: ${new Date(record.reviewDueAt).toLocaleString('ko-KR')}`));
@@ -33,7 +33,7 @@ export function renderRecords(root,{state,review=false,filter='all',onFilter=()=
     const upcoming=upcomingReviews(state.records),box=el('details','learning-upcoming');box.open=!records.length&&upcoming.length>0;
     box.append(el('summary','',`예정된 복습 ${upcoming.length}개`));
     if(!upcoming.length)box.append(el('p','muted','예정된 복습이 없습니다. 기록을 저장할 때 다음 회상 복습을 고르면 여기에 날짜순으로 보입니다.'));
-    else{const list=el('ol','learning-upcoming-list');for(const record of upcoming){const row=el('li');row.append(el('strong','',dateText(record.reviewDueAt)),el('span','',` ${record.question||record.title||'내 설명'}`),el('span','muted',` · ${where(record,lectureName,seconds)}`),button('기록 열기',()=>onEdit(record)));list.append(row);}box.append(list);}
+    else{const list=el('ol','learning-upcoming-list');for(const record of upcoming){const row=el('li');row.append(el('strong','',dateText(record.reviewDueAt)),el('span','',` ${recordName(record)}`),el('span','muted',` · ${where(record,lectureName,seconds)}`),button('기록 열기',()=>onEdit(record)));list.append(row);}box.append(list);}
     root.append(box);
   }
 }

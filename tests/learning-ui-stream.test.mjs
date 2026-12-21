@@ -30,11 +30,11 @@ test('today counts carry their scope (this lecture, other lectures) and list the
   const scoped={
     chats:[{id:'t',lectureId:'1',messages:[message('q1','user',100,{recordId:'d1'}),message('q2','user',200)]},{id:'u',lectureId:'2',messages:[message('q3','user',50)]}],
     records:[record('d1',100,{explanation:'first secret',reviewDueAt:past}),record('f',300,{explanation:'not due',reviewDueAt:later}),
-      record('d2',830,{lectureId:'2',anchor:{lectureId:'2',seconds:830},question:'',explanation:'other secret',reviewDueAt:past})],
+      record('d2',830,{lectureId:'2',anchor:{lectureId:'2',seconds:830,sourceText:'Otherwise the block is skipped.',translation:'그렇지 않으면 블록을 건너뜁니다.'},question:'',explanation:'other secret',reviewDueAt:past})],
   };
   const scope=todayScope(scoped,'1',now);
   assert.deepEqual([scope.here,scope.other],[{due:1,open:1},{due:1,open:1}]);
-  assert.deepEqual(scope.others.map(row=>[row.lectureId,row.seconds,row.title,row.due]),[['2',830,'내 설명',true],['2',50,'user q3',false]]);
+  assert.deepEqual(scope.others.map(row=>[row.lectureId,row.seconds,row.title,row.due]),[['2',830,'“그렇지 않으면 블록을 건너뜁니다.”',true],['2',50,'user q3',false]],'a record saved without a question is named by the caption at its time (M4)');
   assert.doesNotMatch(JSON.stringify(scope),/secret/);
   assert.deepEqual(lectureStream(scoped,'1',now).map(item=>item.due),[true,false,false]);
   assert.deepEqual(todayScope(scoped,'2',now).here,{due:1,open:1});

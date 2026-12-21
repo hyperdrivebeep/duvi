@@ -3,14 +3,17 @@
 // the roadmap and the concept map's prerequisite edges. Nothing here schedules, grades or completes anything.
 import {dueRecords,upcomingReviews,isOpenQuestion,formatTime,resourceCompleted} from './learning-model.mjs';
 import {dueAttempts} from './quiz-model.mjs';
-import {recordSeconds} from './learning-stream-model.mjs';
+import {recordSeconds,recordCaption} from './learning-stream-model.mjs';
 import {nextStudyStep,stageProgress} from './curriculum-v4-model.mjs';
 import {conceptGroups,conceptLectures,directNeighbours,domainOverview,materialLabel} from './concept-map-model.mjs';
 
 const DAY=86400000;
 export const recordLecture=record=>String(record.lectureId||record.anchor?.lectureId||'');
-/** The question names a record; an untitled explanation is named by its kind, never by its text (recall comes first). */
-export const recordTitle=record=>record.question?.trim()||record.title?.trim()||'제목 없는 내 설명';
+/** For a record saved without a question, what its title is, so the caption is not read as a question of mine. */
+export function titleNote(record){
+  if(record.question?.trim()||record.title?.trim())return '';
+  return recordCaption(record)?'기록한 시각의 자막':'시각을 눌러 그 장면에서 떠올려 보세요';
+}
 /** "1강" for an MIT lecture number, the roadmap title otherwise. */
 export function shortLecture(id,lectureName){return /^\d+$/.test(String(id))?`${id}강`:lectureName(String(id));}
 export function dayText(value){const date=new Date(value);return `${date.getMonth()+1}월 ${date.getDate()}일`;}

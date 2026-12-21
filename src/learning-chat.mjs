@@ -1,7 +1,7 @@
 import {el,button,busy} from './learning-dom.mjs';
 import {formatTime,HELP,apiErrorMessage} from './learning-model.mjs';
 import {CHAT_AUTOPAUSE_KEY,CHAT_MODEL_KEY,CHAT_CONTEXT_KEY,chatAutoPause,chatContextChoice,textSegments,composerAction,lectureThreads,typingAnchor,questionSeconds,contextRange,lectureNoteCount,sendSettingsSummary} from './learning-chat-model.mjs';
-import {lectureStream,filterStream,streamCounts,nowIndex,unanswered,todayScope} from './learning-stream-model.mjs';
+import {lectureStream,filterStream,streamCounts,nowIndex,unanswered,todayScope,UNTITLED} from './learning-stream-model.mjs';
 import {recallForm} from './recall-form.mjs';
 import {renderToday} from './learning-today.mjs';
 
@@ -241,21 +241,24 @@ export class ChatPanel{
     if(item.question?.recordId&&this.getState().records.some(row=>row.id===item.question.recordId))meta.append(el('span','chat-recorded','자동 기록됨'));
     node.append(meta);
     if(item.pairingWarning)node.append(el('p','notice chat-pairing-notice','이 질문과 답의 짝이 맞지 않을 수 있습니다. 원래 대화를 확인하세요.'));
-    if(item.kind==='record')node.append(el('p','chat-record-question',item.record.question||item.record.title||'내 설명'));
+    if(item.kind==='record')node.append(el('p','chat-record-question',this.untitled(item)?UNTITLED:item.record.question||item.record.title));
     else{const question=el('article','chat-message chat-user'),text=el('div','chat-text');this.fill(text,item.question.text);question.append(text);node.append(question);}
-    // A due record shows its quote under the recall card, so the card's controls stay close to the question.
-    const quote=!item.due&&this.quote(item);if(quote)node.append(quote);
+    // A due record shows its quote under the recall card, so the card's controls stay close to the question. A record saved
+    // without a question keeps it here: the caption at its time is what the learner recalls from.
+    const quote=(!item.due||this.untitled(item))&&this.quote(item);if(quote)node.append(quote);
     if(this.inline(item))for(const answer of item.answers)node.append(this.message(answer));
     if(item.live){const live=item.live;node.append(this.message({role:'assistant',text:live.text,seconds:live.seconds,model:live.model},true));}
     return node;
   }
+  /** A record written without a question (현재 시점 기록 남기기): no question names it and no answer belongs to it. */
+  untitled(item){return item.kind==='record'&&!item.record.question?.trim()&&!item.record.title?.trim();}
   /** The English and Korean caption at the question's time (its record keeps the snapshot), labelled as not the answer's evidence. */
   quote(item){
     const anchor=item.record?.anchor,cue=anchor?.sourceText?{en:anchor.sourceText,ko:anchor.translation}:this.cueAt(item.seconds);
     if(!cue?.en)return null;
     // Each line shows two rows at most; the whole sentence is in its title.
     const node=el('div','chat-quote'),en=el('p','chat-quote-en',cue.en);en.lang='en';en.title=cue.en;
-    node.append(el('p','chat-quote-label',QUOTE_LABEL),en);if(cue.ko){const ko=el('p','chat-quote-ko',cue.ko);ko.title=cue.ko;node.append(ko);}
+    node.append(el('p','chat-quote-label',this.untitled(item)?'기록한 시각의 자막':QUOTE_LABEL),en);if(cue.ko){const ko=el('p','chat-quote-ko',cue.ko);ko.title=cue.ko;node.append(ko);}
     return node;
   }
   aiAnswers(item){const node=el('div','chat-ai');for(const answer of item.answers)node.append(this.message(answer));return node;}
@@ -341,7 +344,7 @@ export class ChatPanel{
         const record=state.records.find(row=>row.id===id);
         this.saved=`회상을 저장했습니다${record?.reviewDueAt?` · 다음 복습 ${dayText(record.reviewDueAt)}`:''}.`;this.savedPaused=!this.isPlaying();this.notice.textContent=this.saved;this.focusMine(item.key);
       }}));
-    const quote=this.quote(item);if(quote)node.append(quote);
+    const quote=!this.untitled(item)&&this.quote(item);if(quote)node.append(quote);
     return node;
   }
   /** A saved recall's notice stays only until the learner moves on: another recall typed, playback, or another lecture. */

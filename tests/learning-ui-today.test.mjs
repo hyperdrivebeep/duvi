@@ -67,6 +67,18 @@ test('recall comes before the explanation: it enters the page only after a recal
   assert.equal(api.calls.filter(call=>call[0]==='learning').length,1,'no reload was needed');
 });
 
+test('M4: a record saved without a question is named by the caption at its time, never by my explanation, and its time opens the lecture there',async()=>{
+  const captioned={...explained,anchor:{lectureId:'1',seconds:1405,sourceText:'The old value is gone.',translation:'이전 값은 사라집니다.'}};
+  const {root,api}=await mount(learning({records:[captioned,open]}));
+  const row=all(fiveMinutes(root),node=>node.className==='today-row')[0];
+  assert.match(row.textContent,/“이전 값은 사라집니다\.”/);assert.match(row.textContent,/기록한 시각의 자막/);
+  assert.doesNotMatch(root.textContent,/이름표를 새 값에/,'the explanation stays hidden before recall');
+  const time=byText(row,'1강 23:25','button');assert.ok(time,'the time is a link');
+  time.click();assert.deepEqual(api.calls.at(-1),['open',{kind:'lecture',lectureId:'1',seconds:1405}]);
+  const bare=await mount(learning());
+  assert.match(fiveMinutes(bare.root).textContent,/질문 없이 남긴 기록/,'without a caption snapshot it says what it is and how to see the scene');
+});
+
 test('UI-03: a learning-state change made elsewhere redraws counts, roadmap and next task without another load',async()=>{
   const {root,api}=await mount(learning());
   assert.ok(byText(root,'핵심 1/3'));assert.ok(byText(root,'MIT 2강','p'));
