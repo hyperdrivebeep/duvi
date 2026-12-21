@@ -115,3 +115,22 @@ test('HTTP import preview rejects missing YouTube creation time and invalid medi
   const afterResponse=await fetch(base+'/api/library',{headers});assert.equal(afterResponse.status,200);assert.deepEqual(await afterResponse.json(),beforeLibrary);assert.deepEqual(await readFile(youtubeFile),beforeBytes);
   const after=await(await fetch(base+'/api/learning/export',{headers})).json();for(const key of ['learning','library','folders','translations'])assert.deepEqual(after[key],original[key]);
 });
+test('a full backup over 16MB of saved translations exports, previews and restores through HTTP into another PC',async t=>{
+  const source=await fixture(t),target=await fixture(t);
+  const translations=Object.fromEntries(Array.from({length:1500},(_,index)=>[index,{ko:'번역'.padEnd(12000,'.'),model:'test',updatedAt:'2026-11-16T00:00:00.000Z'}]));
+  await atomicJSON(path.join(source.root,'translations/1.json'),{version:1,lecture:1,sourceHash:'a'.repeat(64),promptVersion:'test',translations});
+  const open=async({root,library},port)=>{
+    const base=`http://127.0.0.1:${port}`,server=createServer({root,library,auth:{publicState:()=>({accounts:[]})},translations:{publicJob:()=>null},port});
+    await new Promise(resolve=>server.listen(port,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+    const session=await fetch(base+'/api/session'),cookie=session.headers.get('set-cookie').split(';')[0],{csrf}=await session.json();
+    const headers={Cookie:cookie,Origin:base,'Content-Type':'application/json','X-CSRF-Token':csrf};
+    return {get:route=>fetch(base+route,{headers}),post:(route,body)=>fetch(base+route,{method:'POST',headers,body:JSON.stringify(body)})};
+  };
+  const pc1=await open(source,6186),pc2=await open(target,6188);
+  const response=await pc1.get('/api/learning/export');assert.equal(response.status,200);const exported=await response.json();
+  assert.ok(Buffer.byteLength(JSON.stringify(exported))>16*1024*1024);
+  const previewResponse=await pc2.post('/api/learning/import/preview',{backup:exported});assert.equal(previewResponse.status,200);
+  const preview=await previewResponse.json();assert.equal(preview.counts.translations,1);assert.deepEqual(preview.conflicts.lectures,['1']);
+  const commit=await pc2.post('/api/learning/import',{revision:preview.revision,token:preview.token,mode:'merge'});assert.equal(commit.status,200);
+  assert.deepEqual((await (await pc2.get('/api/learning/export')).json()).translations,exported.translations);
+});

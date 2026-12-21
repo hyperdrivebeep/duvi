@@ -1,5 +1,6 @@
 import {el,button,field,download,busy} from './learning-dom.mjs';
 import {mergePositionValues} from './learning-playback-state.mjs';
+import {MAX_BACKUP_BYTES} from './lecture-limits.mjs';
 const preferenceKeys=['study-positions','mit6100-lecture','mit6100-provider','duvi-fullscreen-caption-size','duvi-caption-placement','duvi-question-autopause'];
 export function browserKey(key){return preferenceKeys.includes(key)||/^mit6100-ko-(?:[1-9][0-9]?|yt_[A-Za-z0-9_-]{11})(?:-[A-Za-z0-9_-]{1,160})?$/.test(key);}
 export function captureBrowser(storage){return Object.fromEntries(Array.from({length:storage.length},(_,i)=>storage.key(i)).filter(browserKey).map(key=>[key,storage.getItem(key)]));}
@@ -16,9 +17,9 @@ export class LearningBackupUI{
   build(){
     this.root.append(el('h3','','백업·복원'),el('p','muted','학습 기록, 질문하기 대화, 강의와 폴더, 저장 번역, 이 브라우저의 재생 위치·자막 설정을 JSON으로 보관합니다. 계정·토큰·쿠키는 제외합니다. 저장하지 않은 초안은 이 브라우저에 남습니다.'));
     this.notice=el('p','notice');this.notice.setAttribute('role','status');
-    const exportButton=button('전체 백업 내려받기',()=>busy(exportButton,async()=>{try{const backup=await this.api('/api/learning/export');download(`duvi-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({format:'duvi-local-backup',schemaVersion:1,backup,browser:captureBrowser(localStorage)},null,2),'application/json');this.notice.textContent='백업 파일 내려받기를 요청했습니다. 계정 정보는 포함하지 않았습니다.';}catch(error){this.notice.textContent=error.message;}}),'primary');
-    const wrap=el('label','learning-field','복원할 JSON 파일 · 최대 16MB'),input=el('input');input.type='file';input.accept='.json,application/json';wrap.append(input);this.root.append(exportButton,wrap,this.notice);this.preview=el('section','learning-backup-preview');this.root.append(this.preview);
-    input.addEventListener('change',()=>{this.preview.replaceChildren();this.incoming=null;this.token=null;const file=input.files[0];if(!file)return;void busy(input,async()=>{try{if(file.size>16*1024*1024)throw new Error('백업 파일은 16MB 이하로 선택하세요.');const incoming=parseBackup(await file.text()),preview=await this.api('/api/learning/import/preview',{backup:incoming.backup});this.incoming=incoming;this.showPreview(preview);this.notice.textContent='아직 복원하지 않았습니다. 항목과 충돌 정책을 확인하세요.';}catch(error){this.notice.textContent=error.message;}});});
+    const exportButton=button('전체 백업 내려받기',()=>busy(exportButton,async()=>{try{const backup=await this.api('/api/learning/export');download(`duvi-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({format:'duvi-local-backup',schemaVersion:1,backup,browser:captureBrowser(localStorage)}),'application/json');this.notice.textContent='백업 파일 내려받기를 요청했습니다. 계정 정보는 포함하지 않았습니다.';}catch(error){this.notice.textContent=error.message;}}),'primary');
+    const wrap=el('label','learning-field',`복원할 JSON 파일 · 최대 ${MAX_BACKUP_BYTES/1024/1024}MB`),input=el('input');input.type='file';input.accept='.json,application/json';wrap.append(input);this.root.append(exportButton,wrap,this.notice);this.preview=el('section','learning-backup-preview');this.root.append(this.preview);
+    input.addEventListener('change',()=>{this.preview.replaceChildren();this.incoming=null;this.token=null;const file=input.files[0];if(!file)return;void busy(input,async()=>{try{if(file.size>MAX_BACKUP_BYTES)throw new Error(`백업 파일은 ${MAX_BACKUP_BYTES/1024/1024}MB 이하로 선택하세요.`);const incoming=parseBackup(await file.text()),preview=await this.api('/api/learning/import/preview',{backup:incoming.backup});this.incoming=incoming;this.showPreview(preview);this.notice.textContent='아직 복원하지 않았습니다. 항목과 충돌 정책을 확인하세요.';}catch(error){this.notice.textContent=error.message;}});});
   }
   showPreview(preview){
     this.preview.replaceChildren();this.token=preview;

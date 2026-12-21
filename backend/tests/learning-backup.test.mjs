@@ -9,6 +9,7 @@ import {LectureLibrary} from '../library.mjs';
 import {atomicJSON} from '../vault.mjs';
 import {fingerprint} from '../chatgpt-translate.mjs';
 import {LearningTutor} from '../learning-tutor.mjs';
+import {MAX_BACKUP_BYTES} from '../../src/lecture-limits.mjs';
 
 const at='2026-11-16T00:00:00.000Z';
 test('explicit completion survives backup preview and restore without promoting activity',async t=>{
@@ -59,7 +60,7 @@ test('preview rejects malformed, versioned, duplicate, traversal, secret and ove
   const fixtureData=await fixture(t),{service,store}=fixtureData,original=await service.export();
   const mutate=[b=>{b.schemaVersion=2;},b=>{b.library[0].number='../accounts';},b=>{b.library[0].videoUrl='file:///C:/secret';},b=>{b.library.push(b.library[0]);},b=>{b.learning.records[0].history={};},b=>{b.learning.progress=JSON.parse('{"__proto__":{"status":"watching"}}');},b=>{b.credentials={access_token:'secret'};},b=>{b.translations[0].translations[0].access_token='secret';},b=>{b.folders[0].lectureIds=['yt_aaaaaaaaaaa'];}];
   for(const edit of mutate){const candidate=structuredClone(original);edit(candidate);await assert.rejects(async()=>service.preview({backup:candidate}),{code:'invalid_learning'});}
-  await assert.rejects(async()=>service.preview({backup:{...original,padding:'x'.repeat(16*1024*1024)}}),{code:'too_large'});
+  await assert.rejects(async()=>service.preview({backup:{...original,padding:'x'.repeat(MAX_BACKUP_BYTES)}}),{code:'too_large'});
   assert.equal((await store.get()).revision,1);
 });
 test('preview snapshots cannot be tampered with, expire, and detect external asset changes',async t=>{

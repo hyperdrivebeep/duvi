@@ -52,7 +52,8 @@ export class LearningBackup{
       const groups={records:[current.learning.records,incoming.learning.records,row=>row.id],chats:[current.learning.chats,incoming.learning.chats,row=>row.id],attempts:[current.learning.attempts,incoming.learning.attempts,row=>row.id],progress:[Object.keys(current.learning.progress),Object.keys(incoming.learning.progress),row=>row],lectures:[current.library,incoming.library,row=>String(row.number)],folders:[current.folders,incoming.folders,row=>row.id],translations:[current.translations,incoming.translations,row=>String(row.lecture)]};
       for(const [name,[local,rows,key]]of Object.entries(groups)){const ids=new Set(local.map(key));counts[name]=rows.length;conflicts[name]=rows.map(key).filter(id=>ids.has(id));}
       const now=this.now();for(const [key,entry]of this.tokens)if(entry.expires<=now)this.tokens.delete(key);
-      if(this.tokens.size>=8)this.tokens.delete(this.tokens.keys().next().value);
+      // Each preview holds a whole parsed backup (up to MAX_BACKUP_BYTES), so only the two newest are kept.
+      if(this.tokens.size>=2)this.tokens.delete(this.tokens.keys().next().value);
       const token=randomBytes(32).toString('base64url'),expires=now+600000;
       this.tokens.set(token,{incoming,fingerprint:this.fingerprint(current),revision:current.learning.revision,expires});
       return {token,revision:current.learning.revision,expiresAt:new Date(expires).toISOString(),counts,conflicts,modes:['merge','replace']};
