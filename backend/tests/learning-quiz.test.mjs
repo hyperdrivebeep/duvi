@@ -151,11 +151,14 @@ test('attempts snapshot the question, grade options automatically and schedule r
   const status=await quiz.generate({token:(await quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'});
   const [recall,predict]=status.segments[0].set.items,day=86400000;
   assert.deepEqual([reviewDays('wrong','high'),reviewDays('wrong','low'),reviewDays('right','low'),reviewDays('right','medium'),reviewDays('right','high')],[1,1,3,3,7]);
+  assert.deepEqual(['executed','source_quoted','learner_confirmed','ai_unverified'].map(evidence=>reviewDays('right','high',evidence)),[7,7,7,3],'an unverified AI match waits at most 3 days');
+  assert.equal(reviewDays('wrong','high','ai_unverified'),1);
   const confidentWrong=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:predict.id,prediction:'앞의 정의를 반복한다',confidence:'high',result:'right'});
   assert.equal(confidentWrong.attempt.result,'wrong','a learner-sent result never overrides option grading');assert.equal(confidentWrong.attempt.grading,'option');
   assert.equal(Date.parse(confidentWrong.attempt.reviewDueAt)-Date.parse(confidentWrong.attempt.createdAt),day);
   const sure=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:predict.id,prediction:'예시를 든다',confidence:'high'});
-  assert.equal(sure.attempt.result,'right');assert.equal(Date.parse(sure.attempt.reviewDueAt)-Date.parse(sure.attempt.createdAt),7*day);
+  assert.equal(sure.attempt.result,'right');assert.equal(sure.attempt.evidence,'ai_unverified');
+  assert.equal(Date.parse(sure.attempt.reviewDueAt)-Date.parse(sure.attempt.createdAt),3*day,'sure but matching an unverified AI answer: 3 days, not 7');
   const unsure=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:recall.id,prediction:'계산이 무엇인지',confidence:'low',result:'right'});
   assert.equal(unsure.attempt.grading,'self');assert.equal(Date.parse(unsure.attempt.reviewDueAt)-Date.parse(unsure.attempt.createdAt),3*day);
   assert.equal(unsure.attempt.evidence,'source_quoted');assert.equal(unsure.attempt.item.quote,recall.quote);
