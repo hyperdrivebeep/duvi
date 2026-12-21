@@ -28,7 +28,8 @@ export function captionFollowLine({lines,shown,progress}){
  */
 export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()=>{},onConceptsOpen=()=>{}}){
   const $=id=>document.getElementById(id),stage=$('stage'),toolbar=$('studyToolbar');
-  let opener=$('fullscreen'),hideTimer,entered=false;
+  // pinned: the handle 「컨트롤 보이기」 keeps the controls up while the video stays paused; playback lets them hide again.
+  let opener=$('fullscreen'),hideTimer,entered=false,pinned=false;
   const outside=[];
   const dock=stage.querySelector('.caption-dock');
   const captions=stage.querySelector('.captions');
@@ -124,7 +125,7 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
     clearTimeout(hideTimer);stage.classList.remove('controls-hidden');
     $('showStudyControls').setAttribute('aria-expanded','true');
     if(entered&&stage.dataset.media!=='youtube')hideTimer=setTimeout(()=>{
-      if((toolbar.contains(document.activeElement)&&holdsControls(document.activeElement))||toolbar.matches(':hover')||!settings.hidden)return;
+      if((toolbar.contains(document.activeElement)&&holdsControls(document.activeElement))||toolbar.matches(':hover')||!settings.hidden||pinned&&video.paused)return;
       hideControls(stage,toolbar,$('showStudyControls'));
     },2500);
   }
@@ -140,8 +141,10 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
     // Below the desktop width the panel would leave the video about as tall as a long caption band, so fullscreen
     // starts with it closed there; 질문하기 and 대본 open it.
     if(active){$('studyKeyGuideLetters').hidden=!$('lectureLetterKeys').checked;if(!desktop.matches)showPanel(false);stage.focus({preventScroll:true});showControls();}
-    else{clearTimeout(hideTimer);stage.classList.remove('controls-hidden');showPanel(true);opener.focus({preventScroll:true});}
+    else{clearTimeout(hideTimer);pinned=false;stage.classList.remove('controls-hidden');showPanel(true);opener.focus({preventScroll:true});}
     resetCaptions();
+    // The 대본 lines change size with the layout, so the playing line is brought back into view (it was left above the list).
+    if(!$('transcriptPanel').hidden&&selectedTab()==='transcript')onTranscriptOpen();
   }
   async function exit(){
     if(document.fullscreenElement===stage)await document.exitFullscreen();
@@ -202,7 +205,9 @@ export function setupStudyView({onTranscriptOpen,onChatOpen=()=>{},onQuizOpen=()
   document.addEventListener('pointerdown',event=>{if(!settings.hidden&&!settings.parentElement.contains(event.target))setSettings(false);});
   const speedLabel=()=>{$('studySettingsLabel').textContent=$('speed').selectedOptions[0]?.textContent||'';};
   $('speed').addEventListener('change',speedLabel);speedLabel();
-  $('showStudyControls').onclick=()=>{showControls();$('back').focus({preventScroll:true});};
+  $('showStudyControls').onclick=()=>{pinned=true;showControls();$('back').focus({preventScroll:true});};
+  const video=slot.querySelector('video');
+  video.addEventListener('play',()=>{if(!pinned)return;pinned=false;if(entered)showControls();});
   const size=stored('duvi-fullscreen-caption-size',22);
   $('captionSize').value=String([18,22,26,30].includes(size)?size:22);
   const updateSize=()=>{stage.style.setProperty('--fullscreen-caption-size',$('captionSize').value+'px');persist('duvi-fullscreen-caption-size',Number($('captionSize').value));resetCaptions();};

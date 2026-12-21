@@ -27,7 +27,7 @@ function studyFixture(t,heights=[]){
   dock.style.setProperty=(key,value)=>dockProperties.set(key,value);
   $('stage').querySelectorAll=()=>rows;
   $('stage').querySelector=selector=>({'.caption-dock':dock,'.captions':$('captions'),
-    '.media-slot':{getBoundingClientRect:()=>({height:400})}}[selector]);
+    '.media-slot':{getBoundingClientRect:()=>({height:400}),querySelector:()=>({paused:true,addEventListener(){}})}}[selector]);
   $('studySettingsPanel').parentElement=$('studySettingsParent');
   const prefs=new Map([['duvi-caption-placement','"top"']]);
   for(const [key,value] of Object.entries({document:{getElementById:$,documentElement:{scrollHeight:800},querySelectorAll:()=>[],addEventListener(){}},innerHeight:800,
