@@ -176,7 +176,9 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
       const actions=el('div','quiz-actions');actions.append(button('설명 저장',saveExplanation,'quiz-button'));
       if(item.evidence==='ai_unverified')actions.append(button('내가 확인 (답이 맞다)',()=>itemAction(item,'confirm'),'quiz-button'));
       actions.append(button('이상한 문제 신고',()=>itemAction(item,'retire'),'quiz-text-button'));
-      result.append(why.wrap,actions);card.append(result);
+      result.append(why.wrap,actions);
+      if(item.evidence==='ai_unverified')result.append(el('p','quiz-muted','이 답은 아무도 확인하지 않았습니다. 강의 원문을 다시 보거나 코드를 직접 실행해 답이 맞다고 확인했을 때만 「내가 확인」을 누르세요. 틀린 답이면 「이상한 문제 신고」를 누릅니다.'));
+      card.append(result);
     }
     if(view.notice&&view.phase!=='idle')card.append(el('p','quiz-muted',view.notice));
     return card;
