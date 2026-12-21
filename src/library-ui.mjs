@@ -20,7 +20,9 @@ export class LibraryUI{
     $('videoMode').onclick=()=>this.setMode('video');$('playlistMode').onclick=()=>this.setMode('playlist');
     $('importForm').onsubmit=event=>{event.preventDefault();void this.import();};
     $('folderForm').onsubmit=event=>{event.preventDefault();void this.saveFolder();};
-    $('deleteFolder').onclick=()=>this.deleteFolder();
+    $('deleteFolder').onclick=()=>this.askDeleteFolder(true);
+    $('cancelDeleteFolder').onclick=()=>this.askDeleteFolder(false);
+    $('confirmDeleteFolder').onclick=()=>void this.deleteFolder();
     $('moveForm').onsubmit=event=>{event.preventDefault();void this.move();};
     $('youtubeUrl').addEventListener('input',()=>{
       try{const url=new URL($('youtubeUrl').value);if(url.pathname==='/playlist'&&url.searchParams.has('list'))this.setMode('playlist');}catch{}
@@ -149,8 +151,19 @@ export class LibraryUI{
   }
   editFolder(folder=null){
     this.editingFolder=folder;$('folderHeading').textContent=folder?'폴더 관리':'새 폴더';$('folderName').value=folder?.name||'';
-    $('folderStatus').textContent='';$('deleteFolder').hidden=$('folderDeleteHelp').hidden=!folder;
+    $('folderStatus').textContent='';this.askDeleteFolder(false,{focus:false});$('deleteFolder').hidden=$('folderDeleteHelp').hidden=!folder;
     $('saveFolder').textContent=folder?'저장':'만들기';this.openDialog('folderDialog');$('folderName').focus();
+  }
+  /** 폴더 삭제 asks first and says where the folder's lectures go; 취소 returns to the manage state with nothing sent. */
+  askDeleteFolder(open,{focus=true}={}){
+    if(open){
+      const folder=this.editingFolder,others=new Set(this.folders.filter(row=>row.id!==folder.id).flatMap(row=>row.lectureIds));
+      const total=folder.lectureIds.length,elsewhere=folder.lectureIds.filter(id=>others.has(id)).length;
+      $('folderDeleteQuestion').textContent=`‘${folder.name}’ 폴더를 삭제할까요?`;
+      $('folderDeleteDetail').textContent=total?`강의 ${total}개는 지워지지 않습니다. ${elsewhere?`다른 폴더에도 있는 ${elsewhere}개는 그 폴더에 남고, 나머지 ${total-elsewhere}개는`:'모두'} ‘미분류’로 이동합니다. 저장한 번역도 남습니다.`:'빈 폴더입니다. 강의는 바뀌지 않습니다.';
+    }
+    $('folderDeleteConfirm').hidden=!open;$('folderActions').hidden=$('folderDeleteHelp').hidden=open;$('folderName').disabled=open;
+    if(focus)$(open?'cancelDeleteFolder':'deleteFolder').focus();
   }
   async saveFolder(){
     $('saveFolder').disabled=$('deleteFolder').disabled=true;
@@ -161,10 +174,10 @@ export class LibraryUI{
     finally{$('saveFolder').disabled=$('deleteFolder').disabled=false;}
   }
   async deleteFolder(){
-    if(!this.editingFolder)return;$('saveFolder').disabled=$('deleteFolder').disabled=true;
+    if(!this.editingFolder)return;$('confirmDeleteFolder').disabled=$('cancelDeleteFolder').disabled=true;
     try{await this.api('/api/folders/delete',{id:this.editingFolder.id});await this.refresh();this.closeDialog('folderDialog');}
     catch(error){$('folderStatus').textContent=error.message;}
-    finally{$('saveFolder').disabled=$('deleteFolder').disabled=false;}
+    finally{$('confirmDeleteFolder').disabled=$('cancelDeleteFolder').disabled=false;}
   }
   openMove(row,folder){
     this.moving={lectureId:String(row.number),fromFolderId:folder.id};
