@@ -1,4 +1,4 @@
-import {cueAt,citedCue,koreanCaptionText} from './core.mjs';
+import {cueAt,cueBefore,citedCue,koreanCaptionText} from './core.mjs';
 import {MediaPlayer,youtubeStallURL} from './media.mjs';
 import {LibraryUI} from './library-ui.mjs';
 import {setupStudyView} from './study-view.mjs';
@@ -110,7 +110,7 @@ async function loadAICache(number=lecture?.number){
   aiTranslations=cache.translations||{};aiCacheCountState='loaded';
   if(cache.cues&&cache.alignmentRevision&&lecture.alignmentRevision!==cache.alignmentRevision){
     save();lecture={...lecture,cues:cache.cues,alignmentRevision:cache.alignmentRevision};current=-1;
-    chromeTranslations=readStored(chromeCacheKey(),{});renderTranscript();renderCaptionNotice();update();
+    chromeTranslations=readStored(chromeCacheKey(),{});renderTranscript();renderCaptionNotice();
   }
   paintTranslations();
 }
@@ -197,7 +197,7 @@ function update(){
     if($('autoPause').checked&&!video.paused)video.pause();
   }
   lastTime=t;
-  if(next!==current){nodes[current]?.classList.remove('active');current=next;if(current>=0){nodes[current].classList.add('active');if(follow&&!$('transcriptPanel').hidden)scrollToCue();}transcriptKeys.play(nodes[current]);}
+  if(next!==current){nodes[current]?.classList.remove('active');current=next;if(current>=0){nodes[current].classList.add('active');if(follow&&!$('transcriptPanel').hidden)scrollToCue();}transcriptKeys.play(nodes[current>=0?current:cueBefore(lecture.cues,t)]);}
   setText('english',current>=0?lecture.cues[current].en:'…');
   const missing=lecture.player==='youtube'?'이 구간의 한국어 번역이 없습니다.':chromeMode()?(translator?'한국어 번역 중…':'재생·자막 정보에서 자막 시작을 눌러주세요.'):'아직 번역하지 않은 구간입니다. 아래 번역 상태에서 번역을 시작하세요.';
   setText('korean',current>=0?(shownKorean(current)||missing):'…');

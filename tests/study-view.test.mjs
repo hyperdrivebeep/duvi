@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {revealsControls,holdsControls,hideControls,setupStudyView,captionFollowLine} from '../src/study-view.mjs';
 import {transcriptStep} from '../src/transcript-keys.mjs';
+import {cueAt,cueBefore} from '../src/core.mjs';
+
+test('in a gap between sentences the 대본 Tab stop is the sentence before the gap, not the first line',()=>{
+  const cues=[{start:0,end:4},{start:2155,end:2158.6},{start:2163.3,end:2170}];
+  assert.equal(cueAt(cues,2160),-1,'2160 s (36:00) falls between two sentences');
+  assert.equal(cueBefore(cues,2160),1);assert.equal(cueBefore(cues,2156),1);assert.equal(cueBefore(cues,2163.3),2);
+  assert.equal(cueBefore([{start:5,end:6}],1),-1,'before the first sentence there is none');
+});
 
 function studyFixture(t,heights=[]){
   const nodes=new Map();
