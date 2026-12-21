@@ -7,7 +7,7 @@ export function viewElementId(view){return view==='lecture'?'study':`view-${view
 export function nextView(current,requested){return VIEWS.includes(requested)?requested:current;}
 
 export function accountStatusText(active,session,connectError){
-  return connectError||(session?.authConnectFailed&&session.authMessage)||(active?.planEnabled?'ChatGPT 구독 사용 중':active?.connected?'구독 사용 동의가 필요합니다.':'로그인하면 ChatGPT 구독으로 번역할 수 있습니다.');
+  return connectError||(session?.authConnectFailed&&session.authMessage)||(active?.planEnabled?'ChatGPT 구독 사용 중':active?.connected?'구독 사용 동의가 필요합니다.':'로그인하면 ChatGPT 구독으로 번역, 질문하기 답, 확인 문제 만들기를 쓸 수 있습니다.');
 }
 
 export function setupWelcome({dialog,confirm,error,acknowledge}){

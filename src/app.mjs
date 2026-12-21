@@ -308,7 +308,7 @@ $('connect').onclick=async()=>{
   catch(error){connectError=error.message;accountBusy=false;renderAI();}
 };
 $('account').onchange=async()=>{
-  if(!$('account').value){$('accountStatus').textContent='Continue with ChatGPT로 새 계정을 연결하세요.';return;}
+  if(!$('account').value){$('accountStatus').textContent='「ChatGPT로 로그인」을 눌러 새 계정을 연결하세요.';return;}
   accountBusy=true;renderAI();try{await api('/api/auth/select',{accountId:$('account').value});connectError='';await refreshSession();}catch(e){aiNotice=e.message;}finally{accountBusy=false;renderAI();}
 };
 $('signout').onclick=async()=>{
