@@ -3,6 +3,7 @@
 // the roadmap and the concept map's prerequisite edges. Nothing here schedules, grades or completes anything.
 import {dueRecords,upcomingReviews,isOpenQuestion,formatTime,resourceCompleted} from './learning-model.mjs';
 import {dueAttempts} from './quiz-model.mjs';
+import {recordSeconds} from './learning-stream-model.mjs';
 import {nextStudyStep,stageProgress} from './curriculum-v4-model.mjs';
 import {conceptGroups,conceptLectures,directNeighbours,domainOverview,materialLabel} from './concept-map-model.mjs';
 
@@ -15,13 +16,17 @@ export function shortLecture(id,lectureName){return /^\d+$/.test(String(id))?`${
 export function dayText(value){const date=new Date(value);return `${date.getMonth()+1}월 ${date.getDate()}일`;}
 /** Calendar days from `then` to `now` in local time. */
 export function daysBetween(then,now){const a=new Date(then),b=new Date(now);a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((b-a)/DAY);}
-const place=record=>{const id=recordLecture(record);return [/^\d+$/.test(id)?Number(id):Infinity,id,record.anchor?.seconds??0];};
-const byPlace=(a,b)=>{const x=place(a),y=place(b);return x[0]-y[0]||x[1].localeCompare(y[1])||x[2]-y[2];};
+const lectureOrder=id=>/^\d+$/.test(id)?Number(id):Infinity;
 
-/** Today's work by kind. Reviews stay two lists: records are recalled here, check questions on the 확인 문제 screen. */
+/**
+ * Today's work by kind. Reviews stay two lists: records are recalled here, check questions on the 확인 문제 screen.
+ * `seconds(record)` is the time the lecture panel shows for the same question.
+ */
 export function todayWork(state,now){
-  const records=state.records||[];
+  const records=state.records||[],seconds=recordSeconds(state);
+  const byPlace=(a,b)=>{const x=recordLecture(a),y=recordLecture(b);return lectureOrder(x)-lectureOrder(y)||x.localeCompare(y)||seconds(a)-seconds(b);};
   return {
+    seconds,
     due:dueRecords(records,now).sort(byPlace),
     attempts:dueAttempts(state.attempts||[],now),
     open:records.filter(isOpenQuestion).sort(byPlace),

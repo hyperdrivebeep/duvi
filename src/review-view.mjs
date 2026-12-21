@@ -20,7 +20,7 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
   const screen=el('section','review-screen'),today=el('section','today-col today-main'),middle=el('section','today-col today-covered'),road=el('aside','today-col today-road');
   today.setAttribute('aria-label','오늘 할 수 있는 것');middle.setAttribute('aria-label','내가 다룬 점');road.setAttribute('aria-label','로드맵 · 핵심 자료');
   screen.append(today,middle,road);root.replaceChildren(screen);
-  const short=id=>shortLecture(id,api.lectureName),at=record=>`${short(recordLecture(record))} ${formatTime(record.anchor?.seconds)}`;
+  const short=id=>shortLecture(id,api.lectureName),at=(work,record)=>`${short(recordLecture(record))} ${formatTime(work.seconds(record))}`;
   async function load(){
     try{const [state,roadmap]=await Promise.all([api.learning(),api.roadmap()]);Object.assign(view,{state,roadmap,loadError:''});}
     catch(error){view.loadError=error.message||'기록을 불러오지 못했습니다.';render();return;}
@@ -50,13 +50,13 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
   function reviewBlock(work){
     const scope=reviewScope(work),block=group('5분',scope?`${scope} · 보지 않고 떠올리기`:'오늘 복습 없음');
     for(const record of work.due.slice(0,ROWS)){
-      const open=view.recall?.id===record.id,toggle=button('회상',()=>toggleRecall(record),'quiz-button');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',`회상 · ${at(record)}`);
-      block.append(row(at(record),recordTitle(record),`${dueText(record,now())} · 내 설명은 회상한 뒤 열려요`,toggle));
+      const open=view.recall?.id===record.id,toggle=button('회상',()=>toggleRecall(record),'quiz-button');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',`회상 · ${at(work,record)}`);
+      block.append(row(at(work,record),recordTitle(record),`${dueText(record,now())} · 내 설명은 회상한 뒤 열려요`,toggle));
       if(open)block.append(view.recall.node);
     }
     more(block,work.due.length-ROWS,'복습 탭에서 모두 보기',{kind:'review'});
     for(const record of (view.state.records||[]).filter(record=>view.saved.has(record.id)&&!work.due.includes(record))){
-      const saved=row(at(record),recordTitle(record),`✓ 회상 저장 · 다음 복습 ${record.reviewDueAt?dayText(record.reviewDueAt):'없음'}`);saved.dataset.saved='';saved.tabIndex=-1;saved.setAttribute('role','status');block.append(saved);
+      const saved=row(at(work,record),recordTitle(record),`✓ 회상 저장 · 다음 복습 ${record.reviewDueAt?dayText(record.reviewDueAt):'없음'}`);saved.dataset.saved='';saved.tabIndex=-1;saved.setAttribute('role','status');block.append(saved);
     }
     for(const attempt of work.attempts.slice(0,ROWS)){
       const solve=button('풀기',()=>api.open({kind:'quiz',lectureId:String(attempt.lectureId),segmentId:attempt.segmentId}),'quiz-button');solve.setAttribute('aria-label',`확인 문제 풀기 · ${short(attempt.lectureId)}`);
@@ -72,8 +72,8 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
   function openBlock(work){
     const block=group('15분',work.open.length?`열린 질문 ${work.open.length}개에 내 말로 설명`:'열린 질문 없음');
     for(const record of work.open.slice(0,ROWS)){
-      const write=button('쓰기',()=>api.open({kind:'explain',lectureId:recordLecture(record),seconds:record.anchor?.seconds??0,recordId:record.id}),'quiz-button');write.setAttribute('aria-label',`내 설명 쓰기 · ${at(record)} 질문`);
-      block.append(row(at(record),recordTitle(record),'',write));
+      const write=button('쓰기',()=>api.open({kind:'explain',lectureId:recordLecture(record),seconds:work.seconds(record),recordId:record.id}),'quiz-button');write.setAttribute('aria-label',`내 설명 쓰기 · ${at(work,record)} 질문`);
+      block.append(row(at(work,record),recordTitle(record),'',write));
     }
     more(block,work.open.length-ROWS,'내 기록에서 보기',{kind:'records'});
     if(!work.open.length)block.append(el('p','review-muted',view.state.records?.length?'남긴 질문마다 내 설명을 썼습니다.':'강의 옆 질문 탭에서 질문을 보내면 여기에 모입니다.'));
