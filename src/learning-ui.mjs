@@ -69,7 +69,6 @@ export class LearningUI{
   /** The lecture title a learner recognises, instead of an internal id such as yt_VMj-3S1tku0. */
   lectureName(id){const current=this.capture();return orderedResources(this.roadmap).find(r=>String(r.lectureId)===String(id))?.title||(current&&String(current.lectureId)===String(id)&&current.title)||`강의 ${id}`;}
   context(){const context=this.capture();if(!context)return null;const resource=orderedResources(this.roadmap).find(r=>String(r.lectureId)===String(context.lectureId));return {...context,resourceId:resource?.id||`lecture-${context.lectureId}`};}
-  /** A chat turn (and its question's record) written by the server; any other change since our copy means reloading the whole state. */
   /** A saved check-question attempt ({attempt, revision} from /api/learning/quiz/attempt): taken in when it is the next revision,
    *  else the state is re-read, so the next save from this tab does not send a stale revision. */
   applyAttempt({attempt,revision}){
@@ -77,6 +76,7 @@ export class LearningUI{
     if(revision!==this.state.revision+1){void this.refresh().catch(()=>{});return;}
     this.state={...this.state,attempts:[...(this.state.attempts||[]).filter(row=>row.id!==attempt.id),attempt],revision};this.sync();
   }
+  /** A chat turn (and its question's record) written by the server; any other change since our copy means reloading the whole state. */
   applyThread(thread,revision,record){const next=withThread(this.state,thread,revision,record);if(next){this.state=next;this.sync();}else void this.refresh().catch(()=>{});}
   /** A newly loaded lecture: its markers on the playback timeline and its stream in the panel. */
   lectureChanged(){this.renderPanel();this.onTimelineMarkers(this.streamItems());this.chat.sync();}

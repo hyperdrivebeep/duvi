@@ -405,6 +405,18 @@ test('the 대본 list is one Tab stop on the playing line; ↑/↓ and Home/End 
   lines[1].onclick();assert.equal(a.media.currentTime,10.02);assert.deepEqual(stops(),[-1,0,-1]);
 });
 
+test('in a gap between sentences the 대본 Tab stop is the sentence before it, also when moving from one gap to another (QA D-1)',async t=>{
+  const a=await app(t,{lecture:ready(A,[{start:0,end:5,en:'First'},{start:10,end:15,en:'Second'},{start:20,end:25,en:'Third'}])});
+  await until(()=>!a.$('playToggle').disabled&&a.$('transcript').children.length===3);
+  const list=a.$('transcript'),stops=()=>list.children.map(line=>line.tabIndex);
+  const play=seconds=>{a.media.currentTime=seconds;a.media.dispatchEvent(new Event('timeupdate'));};
+  play(7);assert.deepEqual(stops(),[0,-1,-1],'a gap after the first sentence');
+  play(17);assert.deepEqual(stops(),[-1,0,-1],'another gap: the sentence before it, not the first line');
+  play(27);assert.deepEqual(stops(),[-1,-1,0]);
+  play(8);assert.deepEqual(stops(),[0,-1,-1],'back to an earlier gap');
+  play(12);assert.deepEqual(stops(),[-1,0,-1],'a playing sentence');
+});
+
 test('going back within the shown sentence (다시, its 대본 line, 이전 on the first, J) starts its captions over; going forward does not',async t=>{
   const a=await app(t,{lecture:{...ready(A,[{start:0,end:30,en:'Long'},{start:40,end:45,en:'Second'}]),duration:60}});
   await until(()=>!a.$('playToggle').disabled);

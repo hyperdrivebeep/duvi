@@ -90,8 +90,10 @@ function historyMarkdown(record){
   const reviews=(record.reviews||[]).map(entry=>[`- ${stamp(entry.at)} · ${e(HELP[entry.help]||'도움 미기록')} · 다음 복습 ${entry.intervalDays}일 뒤 (${stamp(entry.nextDueAt).slice(0,10)})`,nested('회상',entry.reflection)].join('\n'));
   return `### 수정 이력\n\n${edits.join('\n')||'수정 이력 없음'}\n\n### 복습 이력\n\n${reviews.join('\n')||'복습 이력 없음'}`;
 }
-/** lectureName turns a lecture id into its title, as the app shows it; the alignment revision stays only as a short trace note. */
-/** `secondsOf` is the time a record shows (recordSeconds: a chat question's own time), so the export agrees with the screens. */
+/**
+ * lectureName turns a lecture id into its title, as the app shows it; the alignment revision stays only as a short trace note.
+ * `secondsOf` is the time a record shows (recordSeconds: a chat question's own time), so the export agrees with the screens.
+ */
 export function recordMarkdown(record,{lectureName=id=>`강의 ${id}`,secondsOf=row=>row.anchor?.seconds}={}){
   const e=markdownEscape,a=record.anchor||{};
   const fields=FIELD_LABELS.map(([key,label])=>[label,record[key]]);
