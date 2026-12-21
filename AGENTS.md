@@ -192,6 +192,9 @@ the record editor with unsaved edits asks first, the side panel reopens on the t
 time everywhere. Of the three learning rules left out of the redesign, the user chose one on 2026-12-22: a right answer that
 only matches an unverified AI answer (evidence ai_unverified) is scheduled at most 3 days ahead instead of 7. Merging check
 questions into the review list and scheduling records saved without AI stay not approved.
+On 2026-12-22, after the persona QA, the user chose "한 번 다시 듣기" for the 다시 button: pressing 다시 (or R) plays the
+current sentence once from its start, also when the video is paused, and does not turn on a loop. The sentence loop stays
+available as a separate, labelled toggle in the ⚙ popover (normal and fullscreen); auto pause is unchanged.
 
 ## Check questions and review evidence
 
