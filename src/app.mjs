@@ -110,7 +110,7 @@ async function loadAICache(number=lecture?.number){
   aiTranslations=cache.translations||{};aiCacheCountState='loaded';
   if(cache.cues&&cache.alignmentRevision&&lecture.alignmentRevision!==cache.alignmentRevision){
     save();lecture={...lecture,cues:cache.cues,alignmentRevision:cache.alignmentRevision};current=-1;
-    chromeTranslations=readStored(chromeCacheKey(),{});renderTranscript();renderCaptionNotice();
+    chromeTranslations=readStored(chromeCacheKey(),{});renderTranscript();renderCaptionNotice();update();
   }
   paintTranslations();
 }

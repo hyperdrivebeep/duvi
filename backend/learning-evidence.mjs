@@ -3,7 +3,7 @@ import {readFile,readdir,realpath,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {DEFAULT_TEST_PATTERNS,inside,relativePath} from './learning-sources.mjs';
 
-// Read-only evidence from the learner's configured repositories for 돌아보기: recent commits from `git log` and the
+// Read-only evidence from the learner's configured repositories for 오늘: recent commits from `git log` and the
 // latest test-result files (JUnit XML, e.g. pytest --junitxml). Git runs with fixed arguments, no shell and a timeout;
 // nothing is executed, written or pushed in those repositories.
 export const EVIDENCE_LIMITS=Object.freeze({commits:30,files:5,cases:200,xmlBytes:2*1024*1024,timeoutMs:5000});

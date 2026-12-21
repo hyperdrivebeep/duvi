@@ -1,7 +1,7 @@
 import {formatTime,isOpenQuestion,dueRecords} from './learning-model.mjs';
 import {recordSeconds} from './learning-stream-model.mjs';
 
-// Shared wording and derived values for the 확인 문제 and 돌아보기 screens. Counts are evidence, never a mastery score.
+// Shared wording and derived values for the 확인 문제 and 오늘 screens. Counts are evidence, never a mastery score.
 // source_quoted means the backend found the answer's quote verbatim in the cited source; it does not check that the quote
 // proves the answer, so it never reads as a confirmation (critique-r2 N14).
 export const EVIDENCE_LABEL=Object.freeze({executed:'정답: 실제 실행 결과',source_quoted:'원문에 인용 있음',learner_confirmed:'내가 확인',ai_unverified:'AI 제안 · 정답 미검증',retired:'신고해 뺌'});
