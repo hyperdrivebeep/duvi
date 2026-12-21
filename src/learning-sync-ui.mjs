@@ -48,9 +48,11 @@ export class LearningSyncUI{
     root.append(list);this.previewBox=el('section','learning-backup-preview');root.append(this.previewBox);
   }
   async preview(peer){
-    this.previewBox.replaceChildren();
+    // Reading the other PC's translations can take seconds: say so at once instead of leaving only a disabled button.
+    this.previewBox.replaceChildren(el('p','muted','미리보기를 만드는 중입니다. 번역이 많으면 몇 초 걸립니다.'));
     try{
       const plan=await this.api('/api/learning/sync/preview',{deviceId:peer.deviceId});
+      this.previewBox.replaceChildren();
       const heading=el('h4','',`${plan.deviceName}의 기록 합치기 미리보기`);heading.tabIndex=-1;this.previewBox.append(heading);
       const list=el('ul');for(const line of syncSummaryLines(plan.summary))list.append(el('li','',line));this.previewBox.append(list);
       if(plan.summary.conflicts.length){
@@ -82,6 +84,6 @@ export class LearningSyncUI{
       this.previewBox.append(confirm,apply);
       // The preview appears below the peer list, often under the fold: bring it into view and move focus to it.
       heading.focus({preventScroll:true});this.previewBox.scrollIntoView({block:'start'});
-    }catch(error){tell(this.notice,error.message);}
+    }catch(error){this.previewBox.replaceChildren();tell(this.notice,error.message);}
   }
 }
