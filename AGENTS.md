@@ -180,7 +180,7 @@ concepts covered per field, roadmap column) replaces the current 돌아보기 vi
 reported, not done. Fullscreen: FS-1 (the toolbar band keeps its space when the controls hide, so the video
 does not move; the reveal handle sits top-left with an icon other than ⚙; Tab reveals the controls, also from the
 transcript). Evidence marks are display only: ❝ lecture quote, △ same as AI suggestion · answer unverified,
-● self-graded, ▶ execution result, ✕ different. Not approved and not to be implemented: the 7-day interval of an
+● self-graded, ▶ execution result, ✕ different. Not approved and not to be implemented (the first item superseded on 2026-12-22, see below): the 7-day interval of an
 unverified match, merging check questions into the review list, and review scheduling for records saved without
 AI. Progress, grading and review-interval logic stay unchanged; numbers carry their scope (이 강의 n · 다른 강의 m).
 
