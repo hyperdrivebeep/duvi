@@ -118,7 +118,7 @@ the 3/2-line cap are unchanged.
 
 On 2026-11-24 the user chose alternative A of docs/design/2026-11-24-app-redesign (branch
 design/app-redesign) as the app structure, with alternative C's concept map + progress table as
-the 개념 지도 screen. Keep a narrow rail (Duvi, 강의, 개념 지도, 확인 문제, 돌아보기, 설정) in the same
+the 개념 지도 screen. Keep a narrow rail (Duvi, 강의, 개념 지도, 확인 문제, 오늘, 설정) in the same
 place on every screen, current item by neutral fill and weight. 내 강의 is a panel opened from the
 lecture header's ☰ 내 강의 button. The lecture screen keeps the wide video, single seek bar and both
 caption lines in the first viewport at 1280×800 and 1536×864, with a 372px side panel (380px in

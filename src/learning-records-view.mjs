@@ -15,7 +15,7 @@ export function renderRecords(root,{state,review=false,filter='all',onFilter=()=
     root.append(bar);
     if(filter==='open')root.append(el('p','muted','열린 질문: 질문은 남겼지만 아직 내 설명도 복습도 없는 기록입니다. 하나를 골라 내 말로 설명해 보세요.'));
   }
-  if(!records.length)root.append(el('p','learning-empty',review?(upcomingReviews(state.records).length?'지금 복습할 기록이 없습니다. 아래 "예정된 복습"에서 다음 날짜를 확인하세요.':'지금 복습할 기록이 없습니다. 질문을 저장할 때 다음 복습을 정할 수 있습니다.'):filter==='open'?'열린 질문이 없습니다. 남긴 질문마다 내 설명을 적었거나 복습했습니다.':'아직 기록이 없습니다. 강의 옆 질문 탭에서 질문을 보내면 그 시각의 기록이 자동으로 생깁니다. 돌아보기의 "현재 시점 기록 남기기"로 AI 없이 남길 수도 있습니다.'));
+  if(!records.length)root.append(el('p','learning-empty',review?(upcomingReviews(state.records).length?'지금 복습할 기록이 없습니다. 아래 "예정된 복습"에서 다음 날짜를 확인하세요.':'지금 복습할 기록이 없습니다. 질문을 저장할 때 다음 복습을 정할 수 있습니다.'):filter==='open'?'열린 질문이 없습니다. 남긴 질문마다 내 설명을 적었거나 복습했습니다.':'아직 기록이 없습니다. 강의 옆 질문 탭에서 질문을 보내면 그 시각의 기록이 자동으로 생깁니다. 오늘 화면의 "현재 시점 기록 남기기"로 AI 없이 남길 수도 있습니다.'));
   for(const record of records){
     const card=el('article','learning-record');card.append(el('h4','',record.question||record.title||'내 설명'));
     if(record.question&&record.title)card.append(el('p','muted',`제목: ${record.title}`));
