@@ -58,6 +58,13 @@ export function shownForm(item,latest,now=Date.now()){
 /** The question as shown: the variant carries its own text, answer and evidence under the question's id and type. A set
  *  remade meanwhile may no longer have the variant an answer was given to; the question then shows as it is. */
 export function shownItem(item,form){return form==='variant'&&item.variant?{id:item.id,type:item.type,...item.variant}:item;}
+/** The plain outcome that opens a result: right or wrong, the learner's own grade, or a match with an answer nobody checked. */
+export function outcomeText(attempt){
+  const right=attempt.result==='right';
+  if(attempt.grading==='self')return right?'내가 채점: 맞음.':'내가 채점: 틀림.';
+  if(attempt.evidence==='ai_unverified')return right?'AI 제안 답과 같습니다(정답 미검증).':'AI 제안 답과 다릅니다(정답 미검증).';
+  return right?'맞았습니다.':'틀렸습니다.';
+}
 /** The next review date and why, from the review plan saved with an attempt (backend reviewPlan). */
 export function reviewText(attempt,review){
   const date=`다음 복습: ${new Date(attempt.reviewDueAt).toLocaleDateString('ko-KR')}`;

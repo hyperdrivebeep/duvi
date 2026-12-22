@@ -39,7 +39,7 @@ test('UI-08: each review count names its kind and matches the rows listed under 
   assert.equal(byTag(block,'button').filter(node=>node.textContent==='풀기').length,1);
   assert.ok(byText(root,'복습 1 · 확인 문제 복습 1','td'),'기록이 보여 주는 것 uses the same scoped count');
   byText(block,'풀기','button').click();
-  assert.deepEqual(api.calls.at(-1),['open',{kind:'quiz',lectureId:'1',segmentId:'s0'}],'a due check question opens on the 확인 문제 screen');
+  assert.deepEqual(api.calls.at(-1),['open',{kind:'quiz',lectureId:'1',segmentId:'s0',itemId:'q1'}],'a due check question opens that question on the 확인 문제 screen');
   const later=await mount(state,{now:()=>Date.parse('2026-12-01T00:00:00.000Z')});
   assert.equal(fiveMinutes(later.root).children[0].children[1].textContent,'복습 1 · 확인 문제 복습 2 · 보지 않고 떠올리기');
   assert.equal(byTag(fiveMinutes(later.root),'button').filter(node=>node.textContent==='풀기').length,2);

@@ -72,7 +72,7 @@ test('a due review shows the question\'s variant, alternating with the original;
   assert.deepEqual(due.sent,[{lectureId:'1',segmentId:'s0',itemId:'v1',variant:true,prediction:'2',confidence:'medium'}]);
   assert.equal(due.prompt(),'9 // 4 는?','the result stays on the form that was answered');
   assert.deepEqual(all(due.root,node=>node.className==='quiz-reason').map(node=>node.textContent),reasons);
-  assert.match(all(due.root,node=>node.className==='quiz-muted'&&node.textContent.startsWith('다음 복습:'))[0].textContent,/ · .*3일/,'the next review date says why');
+  assert.match(all(due.root,node=>node.className==='quiz-outcome')[0].textContent,/다음 복습: .+ · .*3일/,'the next review date says why');
   byText(due.root,'내가 확인 (답이 맞다)','button').click();await settle();
   assert.deepEqual(due.api.calls.filter(call=>call[0]==='item').at(-1)[1],{lectureId:'1',segmentId:'s0',itemId:'v1',action:'confirm',variant:true});
 });
@@ -96,7 +96,43 @@ test('the automatic checks say what they left out, and a saved withhold question
   assert.ok(byText(root,`확인 문제 1/1 · ${TYPE_LABEL.withhold}`));
   choose(root,'prediction','알 수 없음');choose(root,'confidence','high');byText(root,'확인','button').click();await settle();
   assert.ok(byText(root,/^△ AI 제안 답과 같음/));assert.equal(all(root,node=>node.className==='quiz-reason').length,0,'an old question has no option reasons');
-  assert.match(all(root,node=>node.className==='quiz-muted'&&node.textContent.startsWith('다음 복습:'))[0].textContent,/^다음 복습: [^·]+$/,'without a saved plan only the date is shown');
+  assert.match(all(root,node=>node.className==='quiz-outcome')[0].textContent,/다음 복습: [^·]+$/,'without a saved plan only the date is shown');
+});
+
+test('the focused result opens with the plain outcome and the next review, and the next question follows it',async()=>{
+  for(const [prediction,start] of [['3.5\n3',/^맞았습니다\. 다음 복습: /],['3.5\n3.5',/^틀렸습니다\. 다음 복습: /]]){
+    const root=createRoot(),view=renderQuizScreen(root,fakeApi(),{lectureId:'1'});await view.ready;
+    choose(root,'prediction',prediction);choose(root,'confidence','high');const check=byText(root,'확인','button');check.focus();check.click();await settle();
+    const outcome=document.activeElement;assert.equal(outcome.className,'quiz-outcome');assert.match(outcome.textContent,start);
+    const order=all(root,()=>true),controls=order.slice(order.indexOf(outcome)+1).filter(node=>['BUTTON','TEXTAREA','INPUT','A','SELECT'].includes(node.tagName));
+    assert.equal(controls[0].textContent,'다음 문제','the next question is the first control after the result, before the explanation and the list');
+  }
+  const api=fakeApi({attempt:body=>Promise.resolve({attempt:attemptOf(ITEMS[1],{grading:'self',result:body.result,prediction:body.prediction}),revision:5})});
+  const root=createRoot(),view=renderQuizScreen(root,api,{lectureId:'1',itemId:'q2'});await view.ready;
+  const answer=all(root,node=>node.tagName==='TEXTAREA')[0];answer.value='값 폭주 방지';answer.dispatch('input');choose(root,'confidence','low');
+  byText(root,'확인','button').click();await settle();byText(root,'맞았음','button').click();await settle();
+  assert.match(all(root,node=>node.className==='quiz-outcome')[0].textContent,/^내가 채점: 맞음\. /,'a self-graded result keeps its own wording');
+});
+
+test('itemId opens that question, a question that no longer exists falls back to the segment, and focus moves to the question when asked',async()=>{
+  const prompt=root=>all(root,node=>node.className==='quiz-prompt')[0];
+  const opened=createRoot(),view=renderQuizScreen(opened,fakeApi(),{lectureId:'1',segmentId:'s0',itemId:'q3',focus:true});await view.ready;
+  assert.equal(prompt(opened).textContent,ITEMS[2].prompt);assert.equal(document.activeElement,prompt(opened),'opened from a link, focus is on the question heading');
+  const gone=createRoot(),fallback=renderQuizScreen(gone,fakeApi(),{lectureId:'1',segmentId:'s0',itemId:'removed'});await fallback.ready;
+  assert.equal(prompt(gone).textContent,ITEMS[0].prompt);assert.notEqual(document.activeElement,prompt(gone),'without focus requested the focus is left alone');
+  await fallback.reload({focus:true});assert.equal(document.activeElement,prompt(gone),'a reload from a link moves focus too');
+});
+
+test('text between single backticks shows as inline code built from text nodes; markup stays text and an unpaired backtick stays',async()=>{
+  const item={id:'b1',type:'apply',prompt:'`print("<b>hi</b>")`의 출력은? 짝 없는 ` 기호',think:'`len(x)`를 먼저 떠올려 보세요.',options:['`<b>hi</b>`','hi'],reasons:['태그가 `문자열`이라는 착각','print는 내용만 보여 준다'],answer:'hi',source:{kind:'transcript',ref:'00:10'},quote:'',concepts:[],evidence:'executed',execution:{status:'executed',output:'hi',aiAnswer:'hi',mismatch:false,truncated:false}};
+  const api=fakeApi({quiz:()=>Promise.resolve(quizStatus({items:[item]})),learning:()=>Promise.resolve({...LEARNING,attempts:[]}),attempt:body=>Promise.resolve({attempt:attemptOf(item,{prediction:body.prediction,result:'right'}),revision:5})});
+  const root=createRoot(),view=renderQuizScreen(root,api,{lectureId:'1'});await view.ready;
+  const heading=all(root,node=>node.className==='quiz-prompt')[0];
+  assert.deepEqual(all(heading,node=>node.tagName==='CODE').map(node=>node.textContent),['print("<b>hi</b>")']);assert.equal(heading.textContent,'print("<b>hi</b>")의 출력은? 짝 없는 ` 기호');
+  assert.equal(all(root,node=>node.tagName==='B').length,0,'markup inside backticks is never parsed');
+  choose(root,'prediction','hi');choose(root,'confidence','low');byText(root,'확인','button').click();await settle();
+  const codes=all(root,node=>node.tagName==='CODE').map(node=>node.textContent);
+  for(const text of ['len(x)','<b>hi</b>','문자열'])assert.ok(codes.includes(text),text);
 });
 
 test('each result is marked by what it rests on; marks are display only and never change result or grading',()=>{
