@@ -50,9 +50,11 @@ export function reviewPlan(attempts,attempt){
   return {reason:plan.reason,days:plan.days,rung,limit:plan.reason==='earned'?REVIEW_LADDER.at(-1):plan.reason==='wrong'?REVIEW_WRONG_DAYS:REVIEW_CAP_DAYS,reviewDueAt:new Date(plan.due).toISOString()};
 }
 /**
- * The fixed options of a new warrant question: how the given evidence relates to the conclusion. They exclude each other:
- * every part supported / a given fact contradicts it / some part neither supported nor contradicted (an unmeasured or
- * unmentioned part is '부족하다', never '어긋난다'). Sets saved with duvi-quiz-v2 keep their old labels (내려도 된다 / 내리면
+ * The fixed options of a new warrant question: how the given evidence relates to the conclusion, decided in this order so
+ * exactly one applies: '어긋난다' when at least one part of the conclusion conflicts with a given fact, even if another part is
+ * not mentioned; otherwise '부족하다' when at least one part is not supported; otherwise '충분하다' (every part supported). An
+ * unmentioned part is never by itself a conflict. Single-idea conclusions are preferred; a compound one only when this order
+ * gives one clear verdict. Sets saved with duvi-quiz-v2 keep their old labels (내려도 된다 / 내리면
  * 안 된다 / 더 알아야 한다) and are graded against their stored answer as before.
  */
 export const WARRANT_OPTIONS=Object.freeze(['주어진 근거로 충분하다','주어진 근거와 어긋난다','주어진 근거로는 부족하다']);
@@ -75,7 +77,7 @@ export const QUIZ_INSTRUCTIONS=`너는 Duvi에서 강의 한 구간의 확인 �
 - 원리는 대본에서 인용하되, 문제의 숫자·이름·상황은 강의의 예시와 다르게 바꾼다. 강의 문장을 그대로 옮기거나 강의 예시의 숫자만 살짝 바꾼 문제는 만들지 않는다.
 - 문제 문장에 정답이나 정답의 핵심 낱말을 넣지 않는다.
 - 객관식이면 options를 2~4개 주고 answer는 options 중 하나와 글자까지 같게 쓴다. 오답 보기는 초보자가 실제로 할 만한 착각으로 만들고, 정답만 유난히 길거나 자세하지 않게 보기 길이를 비슷하게 맞춘다. reasons에는 options와 같은 순서로 보기마다 한 줄씩, 정답은 왜 맞는지, 오답은 어떤 착각인지 쓴다.
-- warrant 문제의 options는 언제나 ${JSON.stringify(WARRANT_OPTIONS)} 그대로이고, 문제 문장은 주어진 근거가 결론과 어떤 관계인지 묻는다. 셋은 서로 겹치지 않는다. "주어진 근거로 충분하다"는 결론의 모든 부분이 주어진 근거로 뒷받침될 때, "주어진 근거와 어긋난다"는 주어진 사실 하나가 결론과 맞지 않을 때, "주어진 근거로는 부족하다"는 결론의 어떤 부분이 뒷받침되지도 반박되지도 않을 때다. 측정하지 않았거나 언급되지 않은 부분은 언제나 "부족하다"이고 "어긋난다"가 아니다. 정답은 셋 중 하나이고 늘 "부족하다"가 되지 않게 한다.
+- warrant 문제의 options는 언제나 ${JSON.stringify(WARRANT_OPTIONS)} 그대로이고, 문제 문장은 주어진 근거가 결론과 어떤 관계인지 묻는다. 셋은 다음 순서로 정해 하나만 맞게 한다. 결론의 어느 한 부분이라도 주어진 사실과 맞지 않으면, 다른 부분이 언급되지 않았더라도 "주어진 근거와 어긋난다"다. 맞지 않는 부분이 없고 뒷받침되지 않는 부분이 하나라도 있으면 "주어진 근거로는 부족하다"다. 모든 부분이 주어진 근거로 뒷받침되면 "주어진 근거로 충분하다"다. 측정하지 않았거나 언급되지 않은 부분은 그것만으로는 결코 "어긋난다"가 아니다. 결론은 되도록 한 가지 내용으로 쓰고, 여러 내용을 묶은 결론은 이 순서로 판정이 하나로 분명할 때만 쓴다. 정답은 셋 중 하나이고 늘 "부족하다"가 되지 않게 한다.
 - discriminate 문제의 문장은 보기가 무엇인지를 그대로 묻는다(보기가 입력이나 측정값이면 "어느 입력에서 …"처럼 묻고, 예/아니오로 묻지 않는다).
 - 서술형이면 options와 reasons를 빼고 answer에 모범 답을 짧게 쓴다.
 - 문제마다 같은 원리를 다른 숫자나 상황으로 묻는 복습용 변형 variant를 하나 단다. variant는 type 없이 같은 필드(prompt, think, code, options, reasons, answer, source, quote, concepts)를 따로 갖고 위 규칙을 모두 따른다. warrant의 variant는 원래 문제와 정답이 달라야 한다.
