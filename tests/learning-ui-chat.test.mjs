@@ -64,7 +64,7 @@ test('H8: no help level is preselected for a first explanation, also after a rel
   const restore=installDom(),option=globalThis.Option;
   globalThis.Option=function(text,value){return Object.assign(document.createElement('option'),{textContent:text,value});};
   try{
-    const saved=[],panel=()=>Object.assign(new BarePanel(createRoot(),{getState:()=>({records:[]}),saveExplanation:async(...args)=>{saved.push(args.slice(1,3));}}),{readDrafts:()=>({}),notice:{textContent:''}});
+    const saved=[],panel=()=>Object.assign(new BarePanel(createRoot(),{getState:()=>({records:[]}),saveExplanation:async(...args)=>{saved.push(args.slice(1,3));}}),{readDrafts:()=>({}),notice:{textContent:''},log:createRoot()});
     const item={key:'t:q2',kind:'qa',seconds:200,due:false,explained:false,open:true,question:{id:'q2',role:'user',text:'왜?',seconds:200},
       record:{id:'r2',revision:1,explanation:'',help:'none'},answers:[{id:'a2',role:'assistant',text:'AI 답 전체',seconds:200}]};
     const editor=(chat,row=item)=>{chat.editing.add(row.key);const card=chat.mine(row);return {card,form:byTag(card,'form')[0],text:byTag(card,'textarea')[0],help:byTag(card,'select')[0]};};
