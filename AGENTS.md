@@ -233,8 +233,11 @@ media, time and drafts survive. Details: docs/LEARNING_DESIGN.md.
 On 2026-12-22 the user accepted all four recommendations of the check-question research ("다 대안대로"; local report
 outside Git, sections 3, 4, 6, 7). New sets (prompt `duvi-quiz-v2`, one generation request, only on the learner's explicit
 request) quote the principle from the transcript but change the numbers and situation; at most 2 recall items per segment,
-the rest apply, find-the-error, discriminate or warrant ("may this conclusion be drawn?", fixed options 내려도 된다 / 내리면
-안 된다 / 더 알아야 한다, the verdict varies; withhold is no longer generated); at least 2 short-answer items; distractors are
+the rest apply, find-the-error, discriminate or warrant (how the given evidence relates to the conclusion; since 2026-12-23,
+`duvi-quiz-v3`, fixed and mutually exclusive options 주어진 근거로 충분하다 (every part supported) / 주어진 근거와 어긋난다 (a given
+fact contradicts it) / 주어진 근거로는 부족하다 (some part neither supported nor contradicted; an unmeasured or unmentioned part
+is always 부족하다, never 어긋난다); sets saved with the earlier labels 내려도 된다 / 내리면 안 된다 / 더 알아야 한다 keep them; the
+verdict varies; withhold is no longer generated); at least 2 short-answer items; distractors are
 plausible mistakes with a one-line reason per option, shown after answering as AI 제안; an optional thinking question shows
 before answering; items go from predicting or completing to explaining or designing, carry no AI difficulty label, and a
 segment that teaches no code, calculation or experiment gets fewer items. Deterministic checks then drop and count (never
