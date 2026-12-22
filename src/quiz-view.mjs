@@ -1,6 +1,6 @@
 import {el,button,keepFocus} from './learning-dom.mjs';
 import {formatTime} from './learning-model.mjs';
-import {EVIDENCE_LABEL,TYPE_LABEL,CONFIDENCE_LABEL,evidenceText,markOf,markText,markRows,segmentLabel,sourceLabel,sourceTarget,latestAttempts,itemResult,segmentProgress} from './quiz-model.mjs';
+import {EVIDENCE_LABEL,TYPE_LABEL,CONFIDENCE_LABEL,evidenceText,markOf,markText,markRows,segmentLabel,sourceLabel,sourceTarget,latestAttempts,itemResult,segmentProgress,checkSummary,shownForm,shownItem,reviewText} from './quiz-model.mjs';
 
 // 확인 문제: one question at a time for a lecture segment. Predict first, pick a confidence, then check against the
 // stored answer and its evidence status. AI-only answers are always labelled unverified; nothing here runs code.
@@ -45,15 +45,31 @@ function executionNotes(item){
   if(run.truncated)notes.push(el('p','quiz-muted','출력이 길어 앞부분만 저장했습니다.'));
   return notes;
 }
+// After answering, each option with its one-line reason (why the key is right, which mistake each other option is).
+function optionReasons(item,prediction){
+  if(!item.options||!item.reasons)return [];
+  const list=el('ul','quiz-reasons');
+  item.options.forEach((option,i)=>{
+    // Mark, option and reason on their own lines: an option can be several lines of program output.
+    const row=el('li');row.append(el('span','quiz-reason-mark',`${option===item.answer?'○ 정답':'✕ 오답'}${option===prediction?' · 내 답':''}`),el('span','quiz-reason-option',option),el('span','quiz-reason',item.reasons[i]));list.append(row);
+  });
+  return [el('p','quiz-label','보기마다 맞고 틀린 이유 (AI 제안)'),list];
+}
 
 /** lecturePicker: an optional node (the shell's 강의 select) shown in the title row instead of the lecture title. */
 export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}){
-  const view={lectureId:String(lectureId),segmentId:segmentId||null,status:null,attempts:[],index:0,phase:'answer',draft:{prediction:'',confidence:''},attempt:null,explanation:'',notice:'',loadError:'',
+  const view={lectureId:String(lectureId),segmentId:segmentId||null,status:null,attempts:[],index:0,phase:'answer',draft:{prediction:'',confidence:''},attempt:null,review:null,explanation:'',notice:'',loadError:'',
     gen:{state:'idle',concepts:'',excerpts:[],excerpt:{repo:'',path:'',startLine:'1',endLine:'40'},preview:null,models:[],model:'',error:''}};
   const page=el('div','quiz-page'),bar=el('div','quiz-bar'),screen=el('section','quiz-screen');screen.append(page,bar);root.replaceChildren(screen);
   const segment=()=>view.status?.segments.find(row=>row.id===view.segmentId)||null;
   const items=()=>(segment()?.set?.items||[]).filter(item=>item.evidence!=='retired');
-  const resetQuestion=()=>{view.phase='answer';view.draft={prediction:'',confidence:''};view.attempt=null;view.explanation='';view.notice='';};
+  const resetQuestion=()=>{view.phase='answer';view.draft={prediction:'',confidence:''};view.attempt=null;view.review=null;view.explanation='';view.notice='';};
+  // The form being answered: fixed by the saved attempt once answered, so the result does not flip to the other form.
+  // variantForm marks the review variant (changed numbers or situation), answered and confirmed as such.
+  const present=stored=>{
+    const form=view.phase==='result'&&view.attempt?(view.attempt.variant?'variant':'original'):shownForm(stored,latestAttempts(view.attempts));
+    return {...shownItem(stored,form),variantForm:form==='variant'};
+  };
   async function load(){
     try{
       const [status,learning]=await Promise.all([api.quiz(view.lectureId),api.learning()]);view.status=status;view.attempts=learning.attempts||[];view.loadError='';
@@ -89,7 +105,7 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
   async function generate(){
     const gen=view.gen;gen.state='generating';gen.error='';render();
     try{view.status=await api.generate({token:gen.preview.token,model:gen.model});gen.state='idle';gen.preview=null;view.regenerate=false;view.index=0;resetQuestion();}
-    catch(error){if(error.code==='cancelled'){gen.state='preview';view.notice=error.message;}else{gen.state='failed';gen.error=errorText(error);}}
+    catch(error){if(error.code==='cancelled'){gen.state='preview';view.notice=error.message;}else{gen.state='failed';gen.error=errorText(error);gen.checked=error.details?.checks?checkSummary(error.details):'';}}
     render();
   }
   async function cancel(){try{await api.cancel(view.lectureId);}catch(error){view.gen.error=errorText(error);render();}}
@@ -101,6 +117,8 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     }
     if(gen.state==='failed'){
       anchor=el('p','quiz-state','✕ 만들지 못했습니다: '+gen.error);anchor.setAttribute('role','alert');box.append(anchor);
+      // Every generated question failed a check: say which, and that nothing saved was replaced.
+      if(gen.checked)box.append(el('p','quiz-muted',gen.checked),el('p','quiz-muted',`${segment()?.set?'이 구간의 기존 문제와 ':''}보낼 자료 미리보기는 그대로 있습니다. 같은 자료로 다시 시도할 수 있습니다.`));
       const actions=el('div','quiz-actions');if(gen.preview)actions.append(button('다시 시도',generate,'quiz-button primary'));actions.append(button('보낼 자료 다시 확인',makePreview,'quiz-button'));box.append(actions);
     }else{anchor=el('p','quiz-state',stale?'△ 이 구간의 자막이 바뀌었습니다. 문제를 다시 만들 수 있습니다.':'○ 이 구간에는 아직 확인 문제가 없습니다.');box.append(anchor);}
     box.append(el('h2','','보낼 자료'));
@@ -135,8 +153,8 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
   async function save(item,result){
     view.notice='';
     try{
-      const saved=await api.attempt({lectureId:view.lectureId,segmentId:view.segmentId,itemId:item.id,prediction:view.draft.prediction,confidence:view.draft.confidence,...(result&&{result})});
-      view.attempt=saved.attempt;view.attempts=[...view.attempts,saved.attempt];view.phase='result';
+      const saved=await api.attempt({lectureId:view.lectureId,segmentId:view.segmentId,itemId:item.id,...(item.variantForm&&{variant:true}),prediction:view.draft.prediction,confidence:view.draft.confidence,...(result&&{result})});
+      view.attempt=saved.attempt;view.review=saved.review||null;view.attempts=[...view.attempts,saved.attempt];view.phase='result';
     }catch(error){view.notice=errorText(error);}
     render();
   }
@@ -146,14 +164,16 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     render();
   }
   async function itemAction(item,action){
-    try{view.status=await api.item({lectureId:view.lectureId,segmentId:view.segmentId,itemId:item.id,action,...(action==='retire'&&{reason:'학습자가 이상한 문제로 신고'})});if(action==='retire'){view.index=Math.min(view.index,Math.max(0,items().length-1));resetQuestion();}}
+    try{view.status=await api.item({lectureId:view.lectureId,segmentId:view.segmentId,itemId:item.id,action,...(action==='confirm'&&item.variantForm&&{variant:true}),...(action==='retire'&&{reason:'학습자가 이상한 문제로 신고'})});if(action==='retire'){view.index=Math.min(view.index,Math.max(0,items().length-1));resetQuestion();}}
     catch(error){view.notice=errorText(error);}
     render();
   }
-  function question(item,list){
+  function question(stored,list){
+    const item=present(stored);
     const card=el('div','quiz-question'),meta=el('div','quiz-meta');
-    meta.append(el('span','',`확인 문제 ${list.indexOf(item)+1}/${list.length} · ${TYPE_LABEL[item.type]}`),el('span','','출처: '),sourceChip(api,sourceLabel(item.source),sourceTarget(item.source,view.lectureId)));
+    meta.append(el('span','',`확인 문제 ${list.indexOf(stored)+1}/${list.length} · ${TYPE_LABEL[item.type]}${item.variantForm?' · 복습: 숫자나 상황을 바꾼 문제':''}`),el('span','','출처: '),sourceChip(api,sourceLabel(item.source),sourceTarget(item.source,view.lectureId)));
     const prompt=el('h2','quiz-prompt',item.prompt);card.append(meta,el('p','quiz-evidence',evidenceText(item.evidence)),prompt);
+    if(item.think)card.append(el('p','quiz-think',`생각해 보기 · ${item.think}`));
     if(view.phase!=='result')anchor||=prompt;
     // The question's fixed code is shown, never run here: its output was recorded once when the set was generated.
     if(item.code)card.append(el('pre','quiz-code',item.code));
@@ -170,8 +190,8 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
       const a=view.attempt,result=el('div','quiz-result');
       const outcome=el('p','quiz-outcome',markText(a));anchor||=outcome;
       result.append(outcome,el('p','quiz-muted',`확신 ${CONFIDENCE_LABEL[a.confidence]}${a.grading==='self'&&markOf(a)!=='self'?' · 내가 채점':''}`));
-      result.append(el('p','quiz-label',answerLabel(item)),el('p','quiz-answer',item.answer),...executionNotes(item),...quoteBlock(item));
-      result.append(el('p','quiz-muted',`다음 복습: ${new Date(a.reviewDueAt).toLocaleDateString('ko-KR')}`));
+      result.append(el('p','quiz-label',answerLabel(item)),el('p','quiz-answer',item.answer),...executionNotes(item),...optionReasons(item,a.prediction),...quoteBlock(item));
+      result.append(el('p','quiz-muted',reviewText(a,view.review)));
       const why=textInput(a.result==='wrong'?'왜 달랐나 · 내 말로':'내 말로 설명',view.explanation||a.explanation,value=>{view.explanation=value;},{rows:3});
       const actions=el('div','quiz-actions');actions.append(button('설명 저장',saveExplanation,'quiz-button'));
       if(item.evidence==='ai_unverified')actions.append(button('내가 확인 (답이 맞다)',()=>itemAction(item,'confirm'),'quiz-button'));
@@ -208,7 +228,8 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     page.append(header());
     if(!view.status.segments.length){page.append(el('p','quiz-state','○ 이 강의에는 아직 영어 자막이 없습니다. 자막을 준비하면 10분 구간마다 확인 문제를 만들 수 있습니다.'));return;}
     page.append(picker());
-    const current=segment(),set=current?.set,list=items();
+    const current=segment(),set=current?.set,list=items(),checked=checkSummary(set);
+    if(checked)page.append(el('p','quiz-muted',checked));
     if(view.status.codeExecution===false)page.append(el('p','quiz-muted','이 PC에서는 문제 코드를 실행해 답을 확인하지 않습니다(기본 설정). 그래서 코드가 있는 문제의 답은 "AI 제안 · 정답 미검증"으로 남습니다. 파이썬에서 직접 실행해 보고 답과 비교하세요.'));
     if(view.status.mock)page.append(el('p','quiz-muted','QA 전용 모의 연결입니다. 실제 ChatGPT 문제 품질이 아닙니다.'));
     if(set?.stale){const stale=el('div','quiz-stale');stale.append(el('p','quiz-state','△ 이 문제는 예전 대본 기준입니다. 자막이 바뀌었습니다.'),button('다시 만들기',()=>{view.gen.state='idle';view.gen.preview=null;view.regenerate=true;render();},'quiz-button'));page.append(stale);}
@@ -219,7 +240,7 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
       if(view.phase==='result'){primary=button(view.index+1<list.length?'다음 문제':'처음 문제로',()=>{view.index=(view.index+1)%list.length;resetQuestion();render();},'quiz-button primary');bar.append(primary);}
       else if(view.phase==='answer'){
         bar.append(button('건너뛰기',()=>{view.index=(view.index+1)%list.length;resetQuestion();render();},'quiz-button'));
-        primary=button('확인',()=>check(item),'quiz-button primary');bar.append(primary);syncBar();
+        primary=button('확인',()=>check(present(item)),'quiz-button primary');bar.append(primary);syncBar();
       }
     }else{
       if(set&&!list.length)page.append(el('p','quiz-state','○ 이 구간의 문제를 모두 신고해 뺐습니다.'),table(set));

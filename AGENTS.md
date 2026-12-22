@@ -182,7 +182,8 @@ does not move; the reveal handle sits top-left with an icon other than ⚙; Tab 
 transcript). Evidence marks are display only: ❝ lecture quote, △ same as AI suggestion · answer unverified,
 ● self-graded, ▶ execution result, ✕ different. Not approved and not to be implemented (the first item superseded on 2026-12-22, see below): the 7-day interval of an
 unverified match, merging check questions into the review list, and review scheduling for records saved without
-AI. Progress, grading and review-interval logic stay unchanged; numbers carry their scope (이 강의 n · 다른 강의 m).
+AI. Progress, grading and review-interval logic stay unchanged (the check-question review interval was superseded on
+2026-12-22, see "Check questions and review evidence"); numbers carry their scope (이 강의 n · 다른 강의 m).
 
 On 2026-12-22, answering the redesign report's recommendations with "이거대로 다 하고", the user accepted them: the rail item
 돌아보기 is renamed 오늘 (same place, same 오늘 hub); the video keeps pausing when a question is sent, not when typing starts
@@ -228,3 +229,27 @@ result files and never runs, writes or pushes there. 오늘 (formerly 돌아보�
 "아직 증거 없음" instead of a zero. Links from these screens open the existing places (lecture at a time,
 the roadmap dialog's tabs, 설정's read-only repository list) and never rebuild the lecture stage, so
 media, time and drafts survive. Details: docs/LEARNING_DESIGN.md.
+
+On 2026-12-22 the user accepted all four recommendations of the check-question research ("다 대안대로"; local report
+outside Git, sections 3, 4, 6, 7). New sets (prompt `duvi-quiz-v2`, one generation request, only on the learner's explicit
+request) quote the principle from the transcript but change the numbers and situation; at most 2 recall items per segment,
+the rest apply, find-the-error, discriminate or warrant ("may this conclusion be drawn?", fixed options 내려도 된다 / 내리면
+안 된다 / 더 알아야 한다, the verdict varies; withhold is no longer generated); at least 2 short-answer items; distractors are
+plausible mistakes with a one-line reason per option, shown after answering as AI 제안; an optional thinking question shows
+before answering; items go from predicting or completing to explaining or designing, carry no AI difficulty label, and a
+segment that teaches no code, calculation or experiment gets fewer items. Deterministic checks then drop and count (never
+repair) items whose key alone is the longest option by a clear margin, whose question or thinking question holds the answer
+or repeats a word only the key has, that nearly copy a transcript sentence, or that have duplicate options; there is no
+second model call. Review interval (one rule, `reviewPlan` in backend/learning-quiz.mjs; corrected after the PR #65 review):
+a right answer climbs one rung of 3, 7, 14, 21 days only when it is given on or after the previous attempt's reviewDueAt
+(original and variant share one ladder); the first earned rung is 3 (low or medium confidence) or 7 (high), after 3 comes 7
+whatever the confidence, and no rung is skipped. An early right answer (for example again right after seeing the answer,
+also right after a wrong one) changes nothing and keeps the previous reviewDueAt; a wrong answer resets to 1 day; a right
+answer that matches an unverified AI answer or that the learner graded keeps the earned rung but is due in 3 days and never
+climbs. Attempts are replayed in createdAt then id order, stored reviewDueAt values are never rewritten, and the result says
+why in plain Korean. The same request asks for one review variant per item (changed numbers or situation, own answer and evidence,
+same checks); a due review shows the variant, then the original, alternating, inside the 확인 문제 screen (check questions
+are still not merged into the record review list). The question kinds follow practice research whose evidence is mostly
+weak or expert opinion; nothing here claims they raise skill. Saved `duvi-quiz-v1` questions (withhold, predict) still load,
+grade, sync and restore. Attempts with the new fields cannot be read by an older Duvi, so PCs that sync must be updated
+together; an already released version cannot be changed, and this version's own message for unknown fields says to update.

@@ -23,6 +23,13 @@
 .quiz-option input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--q-ink)}
 .quiz-option.is-selected{background:var(--q-fill);font-weight:600}
 .quiz-option span,.quiz-answer{white-space:pre-line}
+.quiz-think{margin:0 0 10px;font-size:15px;color:var(--q-body)}
+.quiz-reasons{list-style:none;margin:4px 0 8px;padding:0;max-width:760px}
+.quiz-reasons li{display:flex;flex-direction:column;gap:2px;padding:6px 0}
+.quiz-reasons li+li{border-top:1px solid var(--q-line)}
+.quiz-reason-mark{font-size:14px;color:var(--q-muted)}
+.quiz-reason-option{font-size:15px;font-weight:600;color:var(--q-ink);white-space:pre-line}
+.quiz-reason{font-size:14px;color:var(--q-body)}
 .quiz-code{margin:4px 0 10px;padding:12px 14px;background:var(--q-fill);border-radius:8px;font:15px/1.6 Consolas,monospace;white-space:pre-wrap;max-width:720px}
 .quiz-confidence{display:flex;align-items:center;gap:12px;margin-top:8px}
 .quiz-confidence .quiz-options{flex-direction:row;flex-wrap:wrap;margin:0}

@@ -37,7 +37,41 @@ export function markRows(counts,{every=false}={}){
   return Object.keys(MARKS).filter(key=>counts[key]||every&&ALWAYS_LISTED.includes(key)).map(key=>({key,text:`${MARKS[key].glyph} ${MARKS[key].count||MARKS[key].label}`,count:counts[key]||0}));
 }
 export function markSummary(counts){return markRows(counts).map(row=>`${row.text} ${row.count}`).join(' · ');}
-export const TYPE_LABEL=Object.freeze({predict:'예측',recall:'원문 회상',discriminate:'구별 실험',withhold:'판단 보류'});
+// predict and withhold are no longer generated (2026-12-22); saved questions of those types keep their labels.
+export const TYPE_LABEL=Object.freeze({predict:'예측',recall:'원문 회상',discriminate:'구별 실험',withhold:'판단 보류',apply:'새 상황에 적용',find_error:'틀린 곳 찾기',warrant:'결론 판단'});
+/** Why generated questions were left out (backend CHECKS). variant counts questions kept without a review variant. */
+export const CHECK_LABEL=Object.freeze({malformed:'형식이 맞지 않아서',duplicateOptions:'같은 보기가 겹쳐서',longestKey:'정답 보기만 유난히 길어서',stemEcho:'문제 안에 정답 단서가 있어서',transcriptCopy:'강의 문장과 거의 같아서',recallOver:'원문 회상 문제가 2개를 넘어서'});
+/** One line on what the automatic checks left out of a set; empty when nothing was (or the set predates the checks). */
+export function checkSummary(set){
+  if(!set?.dropped)return '';
+  const parts=Object.entries(set.checks||{}).filter(([name,n])=>n&&CHECK_LABEL[name]).map(([name,n])=>`${CHECK_LABEL[name]} ${n}`);
+  return `자동 검사로 문제 ${set.dropped}개를 뺐습니다${parts.length?`: ${parts.join(' · ')}`:''}.`;
+}
+/**
+ * Which form of a question to show (user decision 2026-12-22): its review variant when a review of it is due and the last
+ * answer was to the original, the original otherwise, so due reviews alternate between the two.
+ */
+export function shownForm(item,latest,now=Date.now()){
+  const last=latest.get(item.id);
+  return item.variant&&last?.reviewDueAt&&time(last.reviewDueAt)<=now&&!last.variant?'variant':'original';
+}
+/** The question as shown: the variant carries its own text, answer and evidence under the question's id and type. A set
+ *  remade meanwhile may no longer have the variant an answer was given to; the question then shows as it is. */
+export function shownItem(item,form){return form==='variant'&&item.variant?{id:item.id,type:item.type,...item.variant}:item;}
+/** The next review date and why, from the review plan saved with an attempt (backend reviewPlan). */
+export function reviewText(attempt,review){
+  const date=`다음 복습: ${new Date(attempt.reviewDueAt).toLocaleDateString('ko-KR')}`;
+  if(!review)return date;
+  const why={
+    wrong:'틀린 문제는 하루 뒤에 다시 풉니다.',
+    early:'아직 복습일 전이라 복습일은 그대로입니다.',
+    ai:`AI 제안 답과 같지만 그 답이 맞는지 확인되지 않아 ${review.days}일 뒤입니다. 이런 맞음은 간격을 늘리지 않습니다.`,
+    self:`내가 채점한 답이라 ${review.days}일 뒤입니다. 이런 맞음은 간격을 늘리지 않습니다.`,
+    earned:review.days>=review.limit?`맞혀서 가장 긴 간격인 ${review.days}일 뒤입니다.`
+      :`맞혀서 ${review.days}일 뒤입니다. 복습일에 다시 맞힐 때마다 3, 7, 14, 21일로 늘어납니다.`,
+  }[review.reason];
+  return why?`${date} · ${why}`:date;
+}
 export const CONFIDENCE_LABEL=Object.freeze({low:'낮음',medium:'보통',high:'높음'});
 export const NO_EVIDENCE='아직 증거 없음';
 const time=value=>Date.parse(value)||0;
@@ -58,7 +92,7 @@ export function latestAttempts(attempts){
   const latest=new Map();for(const row of attempts||[]){const seen=latest.get(row.itemId);if(!seen||time(row.createdAt)>=time(seen.createdAt))latest.set(row.itemId,row);}
   return latest;
 }
-/** Attempts whose latest try for the question is due for review (wrong → 1 day, right and unsure → 3, right and sure → 7). */
+/** Attempts whose latest try for the question is due for review (backend reviewPlan sets the date). */
 export function dueAttempts(attempts,now=Date.now()){return [...latestAttempts(attempts).values()].filter(row=>row.reviewDueAt&&time(row.reviewDueAt)<=now);}
 export function itemResult(item,latest){
   if(item.evidence==='retired')return '신고해 뺌';

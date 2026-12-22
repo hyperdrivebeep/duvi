@@ -49,6 +49,21 @@ test('backup preview counts attempts and merge restore keeps local copies while 
   assert.deepEqual(merged.attempts.map(row=>[row.id,row.explanation]).sort(),[['a1','이 PC'],['a2','']]);
 });
 
+test('a variant attempt with option reasons and a thinking question, and an old withhold attempt, survive sync and backup restore unchanged',async t=>{
+  const variant=attempt('v1',{variant:true,result:'right',prediction:'3',item:{type:'apply',prompt:'9 // 2 는?',think:'실행 전에 예상값을 적었나요?',options:['4.5','4'],reasons:['/와 헷갈린 착각','//는 몫만 남긴다'],answer:'4',source:{kind:'transcript',ref:'08:41'},quote:'',concepts:[]}});
+  const legacy=attempt('w1',{item:{type:'withhold',prompt:'알 수 있나요?',options:['알 수 있다','알 수 없음'],answer:'알 수 없음',source:{kind:'transcript',ref:'00:00'},quote:'',concepts:[]}});
+  assert.deepEqual(v.attempt(variant),variant);assert.deepEqual(v.attempt(legacy),legacy);assert.equal('think' in v.attempt(legacy).item,false,'thinking questions stay optional');
+  for(const mutate of [a=>{a.variant=false;},a=>{a.item.reasons=['하나만'];},a=>{a.item.think=7;}]){const candidate=structuredClone(variant);mutate(candidate);assert.throws(()=>v.attempt(candidate),{code:'invalid_learning'});}
+  const {learning}=mergeLearning({...v.emptyState(),attempts:[legacy]},{...v.emptyState(),attempts:[variant]},{localDevice:'A',incomingDevice:'B'});
+  assert.deepEqual(v.state({...learning,revision:1}).attempts,[legacy,variant]);
+  const sourceRoot=await root(t),targetRoot=await root(t),source=new LearningStore({root:sourceRoot}),target=new LearningStore({root:targetRoot});
+  await source.write(current=>{current.attempts.push(variant,legacy);});
+  const exported=await new LearningBackup({store:source,library:new LectureLibrary({root:sourceRoot})}).export();
+  const restore=new LearningBackup({store:target,library:new LectureLibrary({root:targetRoot})}),preview=await restore.preview({backup:JSON.parse(JSON.stringify(exported))});
+  const restored=await restore.commit({revision:0,token:preview.token,mode:'merge'});
+  assert.deepEqual(restored.attempts,[variant,legacy]);
+});
+
 test('attempt copies with the same updatedAt are decided by revision, so both PCs keep the same copy',()=>{
   const first=attempt('a1',{explanation:'첫 설명',updatedAt:at(4),revision:2}),second=attempt('a1',{explanation:'고친 설명',updatedAt:at(4),revision:3});
   assert.deepEqual(mergeAttempt(first,second),{attempt:second,changed:true});
