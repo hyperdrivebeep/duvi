@@ -21,7 +21,8 @@ export class LearningEditor{
     const optional=el('details','learning-evidence');optional.append(el('summary','','이 설명을 시험하기 · 근거·가정 보기'));
     optional.append(el('p','muted','선택 입력입니다. 원문 주장, 내 추론, 실제 관측을 구분하세요. 측정하지 않은 값은 미확인으로 남깁니다.'));
     for(const name of RECORD_FIELDS.slice(3)){const entry=field(labels[name],name);this.inputs[name]=entry.input;optional.append(entry.wrap);}this.fields.append(optional);
-    const help=field('이번 설명의 AI 도움 정도','help',{options:HELP});this.inputs.help=help.input;this.fields.append(help.wrap);
+    // Like the panel (2026-12-22): a first explanation's help level is never preselected; the learner picks it before saving.
+    const help=field('이번 설명의 AI 도움 정도','help',{options:HELP}),unchosen=el('option','','도움 정도 고르기');unchosen.value='';unchosen.disabled=true;help.input.prepend(unchosen);this.inputs.help=help.input;this.fields.append(help.wrap);
     const review=field('다음 회상 복습','reviewDays',{value:'1',options:{keep:'현재 예약 유지','1':'지금부터 1일 뒤','3':'지금부터 3일 뒤','7':'지금부터 7일 뒤','none':'예약하지 않음'}});this.inputs.reviewDays=review.input;this.fields.append(review.wrap);
     const actions=el('div','learning-actions');this.saveButton=button('질문·설명 저장',null,'primary');this.saveButton.type='submit';actions.append(this.saveButton,button('저장한 원문으로 이동',()=>this.jump()));this.fields.append(actions);
     this.form.addEventListener('input',()=>this.stash());this.form.addEventListener('change',()=>this.stash());this.form.addEventListener('submit',event=>{event.preventDefault();void this.save();});
@@ -42,7 +43,7 @@ export class LearningEditor{
     box.append(preview,this.tutorPreview,this.tutorSend,this.tutorAnswer);this.root.append(box);
   }
   value(){const result={...this.record,revision:this.baseRevision??this.record?.revision};for(const name of RECORD_FIELDS)result[name]=this.inputs[name].value;result.help=this.inputs.help.value;const days=this.inputs.reviewDays.value;result.reviewDueAt=days==='keep'?(this.record?.reviewDueAt??null):days==='none'?null:new Date(Date.now()+Number(days)*86400000).toISOString();return result;}
-  isDirty(){if(!this.record)return false;if(!this.savedRecord)return RECORD_FIELDS.some(key=>key!=='title'&&this.inputs[key].value.trim());return RECORD_FIELDS.some(key=>(this.savedRecord[key]||'')!==this.inputs[key].value)||this.inputs.help.value!==this.savedRecord.help||this.inputs.reviewDays.value!=='keep'||JSON.stringify(this.record.anchor)!==JSON.stringify(this.savedRecord.anchor);}
+  isDirty(){if(!this.record)return false;if(!this.savedRecord)return RECORD_FIELDS.some(key=>key!=='title'&&this.inputs[key].value.trim());return RECORD_FIELDS.some(key=>(this.savedRecord[key]||'')!==this.inputs[key].value)||(this.inputs.help.value||this.savedRecord.help)!==this.savedRecord.help||this.inputs.reviewDays.value!=='keep'||JSON.stringify(this.record.anchor)!==JSON.stringify(this.savedRecord.anchor);}
   readDrafts(){try{return JSON.parse(localStorage.getItem(DRAFTS_KEY)||'{}')||{};}catch{return this.drafts;}}
   writeDraft(draft){
     const drafts=this.readDrafts();
@@ -55,13 +56,13 @@ export class LearningEditor{
   }
   stash(){if(!this.key)return;try{this.writeDraft(this.isDirty()?{record:this.value(),baseRevision:this.baseRevision,reviewDays:this.inputs.reviewDays.value}:undefined);}catch{this.notice.textContent='이 브라우저에 초안을 보관할 수 없습니다. 창을 닫기 전에 서버에 저장하거나 Markdown을 내려받으세요.';}}
   acceptSaved(saved){try{this.writeDraft();}catch{}this.key=saved.id;this.draftVersion=undefined;this.record=saved;this.savedRecord=structuredClone(saved);this.baseRevision=saved.revision;this.draftConflict=false;this.inputs.reviewDays.value='keep';}
-  newRecord(){const context=this.capture();if(!context?.anchor){this.notice.textContent='강의를 먼저 열어주세요.';return;}this.open({...context,title:'',help:'none'},true);}
+  newRecord(){const context=this.capture();if(!context?.anchor){this.notice.textContent='강의를 먼저 열어주세요.';return;}this.open({...context,title:'',help:''},true);}
   notePaused(seconds){this.notice.textContent=`영상을 ${formatTime(seconds)}에서 멈췄습니다. 질문을 적고 저장한 뒤 다시 재생하세요.`;}
   open(record,fresh=false){
     if(this.fields.disabled){this.notice.textContent='요청을 마친 뒤 다른 기록을 열어주세요. 현재 입력을 유지합니다.';return;}
     this.stash();this.key=record.id||`${record.anchor?.lectureId}:${record.anchor?.cueStart??record.anchor?.seconds}`;
     const draft=this.readDrafts()[this.key];this.draftVersion=JSON.stringify(draft);this.savedRecord=record.id?structuredClone(record):null;this.record={...(draft?.record||record)};this.baseRevision=draft?(draft.baseRevision??draft.record.revision):record.revision;this.draftConflict=!!(record.id&&draft&&this.baseRevision!==record.revision);
-    for(const name of RECORD_FIELDS)this.inputs[name].value=this.record[name]||'';this.inputs.help.value=this.record.help||'none';this.inputs.reviewDays.value=draft?.reviewDays||(record.id?'keep':'1');
+    for(const name of RECORD_FIELDS)this.inputs[name].value=this.record[name]||'';this.inputs.help.value=draft?(draft.record?.help??''):this.record.explanation?(this.record.help||'none'):'';this.inputs.reviewDays.value=draft?.reviewDays||(record.id?'keep':'1');
     const a=this.record.anchor||{};this.anchorSummary.textContent=`${a.lectureId?this.lectureName(a.lectureId):'강의 미선택'} · ${formatTime(a.seconds)} · 원문 자막 기준`;this.aiAnswer.hidden=!this.record.aiAnswer;this.aiAnswerText.textContent=this.record.aiAnswer||'';this.anchorText.textContent=`기록 당시 원문: ${a.sourceText||'자막 없음'}${a.translation?'\n당시 번역: '+koreanCaptionText(a.translation):''}`;
     this.notice.textContent=this.draftConflict?'초안 이후 서버 기록이 바뀌었습니다. 초안은 유지합니다. 최신 설명을 확인하고 반영 여부를 선택하세요.':draft?'저장하지 않은 초안을 복원했습니다.':fresh?'질문 한 줄만 적어도 저장할 수 있습니다.':'';this.conflictButton.hidden=!this.draftConflict;this.reconcileButton.hidden=true;this.tutorSend.hidden=true;this.tutorAnswer.textContent='';this.tutorPreview.textContent='';this.preview.textContent='';this.showHistory(record);this.inputs.question.focus();
   }
@@ -86,7 +87,8 @@ export class LearningEditor{
     target.detail.open=true;target.button.focus({preventScroll:true});target.button.scrollIntoView({block:'center'});
   }
   async jump(){try{const result=await this.onJump(this.record.anchor);this.notice.textContent=result.message;}catch(error){this.notice.textContent=error.message;}}
-  async save(){const record=this.value(),error=validateRecord(record);if(error){this.notice.textContent=error;return;}this.stash();if(this.draftConflict){this.notice.textContent='서버 기록이 바뀌었습니다. 초안을 유지한 채 최신 저장본을 먼저 확인하세요.';this.conflictButton.hidden=false;return;}this.fields.disabled=true;
+  async save(){const record=this.value(),error=validateRecord(record);if(error){this.notice.textContent=error;return;}
+    if(!record.help){if(record.explanation.trim()){this.notice.textContent='이 설명에 AI 답을 얼마나 참고했는지 먼저 골라 주세요.';this.inputs.help.focus();return;}record.help=this.savedRecord?.help||'none';}this.stash();if(this.draftConflict){this.notice.textContent='서버 기록이 바뀌었습니다. 초안을 유지한 채 최신 저장본을 먼저 확인하세요.';this.conflictButton.hidden=false;return;}this.fields.disabled=true;
     try{const saved=await this.onSave(record);this.acceptSaved(saved);this.showHistory(saved);this.notice.textContent='저장했습니다. 강의를 이어가거나 나중에 복습하세요.';this.conflictButton.hidden=true;}
     catch(error){this.notice.textContent=apiErrorMessage(error);this.conflictButton.hidden=error.status!==409;}
     finally{this.fields.disabled=false;}
