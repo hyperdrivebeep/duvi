@@ -1,5 +1,5 @@
 import {RECORD_FIELDS,HELP,validateRecord,recordMarkdown,formatTime,apiErrorMessage,QUESTION_AUTOPAUSE_KEY,questionAutoPause} from './learning-model.mjs';
-import {el,button,field,describe,download,busy} from './learning-dom.mjs';
+import {el,button,field,describe,download,busy,tell} from './learning-dom.mjs';
 import {prepareTutorContext,tutorRequest} from './learning-tutor-context.mjs';
 import {koreanCaptionText} from './core.mjs';
 const DRAFTS_KEY='duvi-learning-drafts-v1';
@@ -38,7 +38,7 @@ export class LearningEditor{
     const help=field('요청 수준','tutorHelp',{options:{hint:'힌트만',partial:'부분 설명',full:'전체 설명'}});this.tutorHelp=help.input;box.append(help.wrap);
     this.tutorPreview=el('pre','learning-markdown');this.tutorAnswer=el('div','learning-ai-answer');this.tutorAnswer.setAttribute('role','status');
     const preview=button('전송할 문맥 확인',()=>{try{this.tutorContext=prepareTutorContext(this.tutorDraft(),this.savedRecord,this.tutorHelp.value);const input=this.tutorContext.input;this.tutorPreview.textContent=`요청: ${this.tutorHelp.selectedOptions[0].textContent}\n원문: 강의 ${input.source.lectureId} · ${formatTime(input.source.start)}–${formatTime(input.source.end)}\n${input.source.excerpt}\n\n`+RECORD_FIELDS.map(key=>`${labels[key]}\n${input.learner[key]||'미기록'}`).join('\n\n')+`\n\n이전 도움: ${HELP[input.help]}`;this.tutorSend.hidden=false;this.tutorAnswer.textContent='';}catch(error){this.tutorAnswer.textContent=error.message;this.tutorSend.hidden=true;}});
-    this.tutorSend=button('위 문맥으로 AI에 요청',()=>busy(this.tutorSend,async()=>{this.fields.disabled=true;const context=this.tutorContext;try{const current=prepareTutorContext(this.tutorDraft(),this.savedRecord,context.help);if(JSON.stringify(current)!==JSON.stringify(context))throw new Error('입력이 바뀌었습니다. 문맥을 다시 확인하세요.');const response=await this.onTutor(tutorRequest(context));this.tutorAnswer.textContent='AI 제안 · 독립 확인 필요\n'+(response.answer||response.text||describe(response));this.inputs.help.value=context.help;this.stash();this.acceptSaved(await this.onSave(this.value()));this.showHistory(this.record);this.notice.textContent='AI 도움 정도를 저장했습니다. 최초 설명은 유지됩니다.';}catch(error){this.tutorAnswer.textContent+=`\nAI 요청 또는 도움 이력 저장 실패: ${error.message} 작성한 기록은 유지됩니다.`;if(error.status===409)this.conflictButton.hidden=false;}finally{this.fields.disabled=false;this.tutorSend.hidden=true;}}));this.tutorSend.hidden=true;
+    this.tutorSend=button('위 문맥으로 AI에 요청',()=>busy(this.tutorSend,async()=>{this.fields.disabled=true;const context=this.tutorContext;try{const current=prepareTutorContext(this.tutorDraft(),this.savedRecord,context.help);if(JSON.stringify(current)!==JSON.stringify(context))throw new Error('입력이 바뀌었습니다. 문맥을 다시 확인하세요.');const response=await this.onTutor(tutorRequest(context));this.tutorAnswer.textContent='AI 제안 · 독립 확인 필요\n'+(response.answer||response.text||describe(response));this.inputs.help.value=context.help;this.stash();this.acceptSaved(await this.onSave(this.value()));this.showHistory(this.record);tell(this.notice,'AI 도움 정도를 저장했습니다. 최초 설명은 유지됩니다.',{done:true});}catch(error){this.tutorAnswer.textContent+=`\nAI 요청 또는 도움 이력 저장 실패: ${error.message} 작성한 기록은 유지됩니다.`;if(error.status===409)this.conflictButton.hidden=false;}finally{this.fields.disabled=false;this.tutorSend.hidden=true;}}));this.tutorSend.hidden=true;
     this.form.addEventListener('input',()=>{this.tutorSend.hidden=true;});this.tutorHelp.addEventListener('change',()=>{this.tutorSend.hidden=true;});
     box.append(preview,this.tutorPreview,this.tutorSend,this.tutorAnswer);this.root.append(box);
   }
@@ -90,9 +90,11 @@ export class LearningEditor{
   }
   async jump(){try{const result=await this.onJump(this.record.anchor);this.notice.textContent=result.message;}catch(error){this.notice.textContent=error.message;}}
   async save(){const record=this.value(),error=validateRecord(record);if(error){this.notice.textContent=error;return;}
-    if(!record.help){if(record.explanation.trim()){this.notice.textContent='이 설명에 AI 답을 얼마나 참고했는지 먼저 골라 주세요.';this.inputs.help.focus();return;}record.help=this.savedRecord?.help||'none';}this.stash();if(this.draftConflict){this.notice.textContent='서버 기록이 바뀌었습니다. 초안을 유지한 채 최신 저장본을 먼저 확인하세요.';this.conflictButton.hidden=false;return;}this.fields.disabled=true;
-    try{const saved=await this.onSave(record);this.acceptSaved(saved);this.showHistory(saved);this.notice.textContent='저장했습니다. 강의를 이어가거나 나중에 복습하세요.';this.conflictButton.hidden=true;}
+    if(!record.help){if(record.explanation.trim()){this.notice.textContent='이 설명에 AI 답을 얼마나 참고했는지 먼저 골라 주세요.';this.inputs.help.focus();this.notice.scrollIntoView?.({block:'nearest'});return;}record.help=this.savedRecord?.help||'none';}this.stash();if(this.draftConflict){this.notice.textContent='서버 기록이 바뀌었습니다. 초안을 유지한 채 최신 저장본을 먼저 확인하세요.';this.conflictButton.hidden=false;return;}
+    // Disabling the fields while saving drops focus to the page; it comes back to where the learner was.
+    const back=globalThis.document?.activeElement;this.fields.disabled=true;
+    try{const saved=await this.onSave(record);this.acceptSaved(saved);this.showHistory(saved);tell(this.notice,'저장했습니다. 강의를 이어가거나 나중에 복습하세요.',{done:true});this.conflictButton.hidden=true;}
     catch(error){this.notice.textContent=apiErrorMessage(error);this.conflictButton.hidden=error.status!==409;}
-    finally{this.fields.disabled=false;}
+    finally{this.fields.disabled=false;if(back?.isConnected&&document.activeElement===document.body)back.focus({preventScroll:true});}
   }
 }

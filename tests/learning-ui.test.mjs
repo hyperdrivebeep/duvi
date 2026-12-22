@@ -129,6 +129,7 @@ test('the record editor never preselects the help level of a first explanation; 
     assert.equal(sent.length,0);assert.equal(focused,1);assert.match(editor.notice.textContent,/먼저 골라/);
     editor.inputs.help.value='partial';await editor.save();
     assert.equal(sent.length,1);assert.equal(sent[0].help,'partial');
+    assert.match(editor.notice.className,/\bnotice-done\b/,'a saved record reads as done, not in the error colour');assert.match(editor.notice.textContent,/^✓ 저장했습니다/);
     const questionOnly=editorHarness({...asked,id:'q-only'});questionOnly.inputs.help.focus=()=>{};questionOnly.writeDraft=()=>{};questionOnly.onSave=async value=>{sent.push(value);return {...value,revision:2};};
     questionOnly.open({...asked,id:'q-only'});questionOnly.inputs.question.value='질문만 고침';await questionOnly.save();
     assert.equal(sent.at(-1).help,'none','a record without an explanation keeps its stored level');
