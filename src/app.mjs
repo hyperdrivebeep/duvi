@@ -184,7 +184,7 @@ $('captionFile').onchange=async()=>{
 };
 // Going back within the shown sentence (다시, 이전 on the first sentence, its own 대본 line, J, the timeline) restarts its
 // captions like the repeat loop: rows to the top and a manual-scroll hold released.
-function seekTime(seconds){if(!lecture)return;positionState.allowWrite(lecture.number);const restart=current>=0&&seconds<video.currentTime&&cueAt(lecture.cues,seconds)===current;lastTime=seconds;video.currentTime=seconds;if(restart)studyView.startSentence();update();}
+function seekTime(seconds){if(!lecture)return;positionState.allowWrite(lecture.number);heldCue=-1;const restart=current>=0&&seconds<video.currentTime&&cueAt(lecture.cues,seconds)===current;lastTime=seconds;video.currentTime=seconds;if(restart)studyView.startSentence();update();}
 function seek(i){if(!lecture?.cues.length)return;positionState.allowWrite(lecture.number);heldCue=-1;i=Math.max(0,Math.min(i,lecture.cues.length-1));lastTime=lecture.cues[i].start+0.02;video.currentTime=lastTime;if(i===current)studyView.startSentence();update();void translateAhead();}
 function update(){
   if(!lecture)return;

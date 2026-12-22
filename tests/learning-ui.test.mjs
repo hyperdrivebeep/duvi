@@ -124,6 +124,7 @@ test('the record editor never preselects the help level of a first explanation; 
     editor.open(asked);
     assert.equal(editor.inputs.help.value,'','an automatically recorded question (stored none) starts unchosen');
     assert.equal(editor.isDirty(),false,'opening alone is not an edit');
+    assert.doesNotThrow(()=>prepareTutorContext(editor.tutorDraft(),editor.savedRecord,'hint'),'an unchosen help level is not an unsaved change for the tutor');
     editor.inputs.explanation.value='내 말로 쓴 설명';await editor.save();
     assert.equal(sent.length,0);assert.equal(focused,1);assert.match(editor.notice.textContent,/먼저 골라/);
     editor.inputs.help.value='partial';await editor.save();

@@ -422,6 +422,16 @@ test('a stop at a sentence end keeps that sentence shown: 다시 replays it, not
   a.$('next').click();assert.equal(a.media.currentTime,10.02,'다음 goes to the sentence after the finished one');
 });
 
+test('after a stop at a sentence end, going back within it by time (⟲10, timeline, links) stops at its end again (review of #63)',async t=>{
+  const a=await app(t,{lecture:{...ready(A,[{start:0,end:20,en:'Long'},{start:20,end:30,en:'Next'}]),duration:60}});
+  await until(()=>!a.$('playToggle').disabled);
+  const play=seconds=>{a.media.currentTime=seconds;a.media.dispatchEvent(new Event('timeupdate'));};
+  a.$('autoPause').checked=true;a.media.play();play(19.9);play(20.1);assert.equal(a.media.paused,true);
+  a.$('skipBack').click();assert.ok(Math.abs(a.media.currentTime-10.1)<0.001,'⟲10 goes back inside the same sentence');
+  a.media.play();play(15);play(19.9);play(20.1);
+  assert.equal(a.media.paused,true,'auto pause stops at the end of that sentence again');
+});
+
 test('the 대본 list is one Tab stop on the playing line; ↑/↓ and Home/End move focus between lines, Enter is left to the line, which seeks',async t=>{
   const a=await app(t,{lecture:ready(A,[{start:0,end:5,en:'First'},{start:10,end:15,en:'Second'},{start:20,end:25,en:'Third'}])});
   await until(()=>!a.$('playToggle').disabled&&a.$('transcript').children.length===3);
