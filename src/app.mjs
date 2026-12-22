@@ -35,7 +35,7 @@ let announcedEnglish='',announcedTranslation='',announcedError='',chromePhase=''
 function readStored(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
 const playPositions=readStored('study-positions',{});
 const positionState=new LearningPlaybackState(playPositions,localStorage);
-let lecture,translator,generation=0,current=-1,stopCue=null,working=false,repeat=false,chromeTranslations={},aiTranslations={},nodes=[],savedAt=0,lastTime=0,translationError='';
+let lecture,translator,generation=0,current=-1,stopCue=null,working=false,repeat=false,replayOnce=-1,chromeTranslations={},aiTranslations={},nodes=[],savedAt=0,lastTime=0,translationError='';
 let session,modelKey='',polling=false,job=null,lastJobVersion='',accountBusy=false,aiNotice='',connectError='';
 const fmt=seconds=>{seconds=Math.max(0,Math.floor(seconds||0));return `${Math.floor(seconds/60).toString().padStart(2,'0')}:${(seconds%60).toString().padStart(2,'0')}`;};
 const chromeMode=()=>$('provider').value==='chrome';
@@ -116,7 +116,7 @@ async function loadAICache(number=lecture?.number){
 }
 function paintTranslations(){nodes.forEach((node,i)=>node.querySelector('.ko').textContent=shownKorean(i));update();progress();}
 async function load(number){
-  savePosition();save();lectureReady=false;resumeAt=null;positionState.beginLecture();const requestGeneration=++generation;video.pause();lecture=null;current=-1;repeat=false;follow=true;translationError='';$('repeatLabel').textContent='다시';$('repeat').setAttribute('aria-pressed','false');
+  savePosition();save();lectureReady=false;resumeAt=null;positionState.beginLecture();const requestGeneration=++generation;video.pause();lecture=null;current=-1;repeat=false;replayOnce=-1;$('sentenceLoop').checked=false;follow=true;translationError='';
   timeline.setMarkers([]);
   renderPlayback();
   $('status').textContent='강의와 자막을 불러오는 중…';$('captionNotice').hidden=true;$('localASRLabel').hidden=true;captionCheckError='';aiCacheCountState=null;sectionError='';
@@ -146,7 +146,7 @@ function renderCaptionNotice(){
   $('captionNotice').hidden=!missing;
   $('retryCaptions').hidden=$('captionFileLabel').hidden=$('localASRYouTubeNote').hidden=!missing||!youtube;
   $('openASR').hidden=!missing||youtube||lecture.unavailable;
-  for(const id of ['back','next','repeat','autoPause'])$(id).disabled=!lecture?.cues.length;
+  for(const id of ['back','next','repeat','autoPause','sentenceLoop'])$(id).disabled=!lecture?.cues.length;
   $('retryCaptions').disabled=$('captionFile').disabled=busy||!!lecture?.unavailable;
   if(missing){
     $('captionNoticeText').textContent=lecture.unavailable?'이 영상은 비공개이거나 재생이 제한되어 있습니다. 강의 원본에서 확인하세요.':busy?'영어 자막을 준비하고 있습니다. 영상은 바로 재생할 수 있습니다.':lecture.captionError||captionCheckError||(youtube?'아직 영어 자막이 없습니다. 다시 가져오거나 SRT/VTT 파일을 추가할 수 있습니다.':'아직 영어 자막이 없습니다. 권한이 있는 로컬 파일에서 만들 수 있습니다.');
@@ -194,7 +194,8 @@ function update(){
   const t=video.currentTime,next=t<lecture.cues[0].start?0:cueAt(lecture.cues,t),old=current;
   if(!video.seeking&&current>=0&&t>=lecture.cues[current].end&&t-lastTime<1&&t>=lastTime){
     if(repeat){video.currentTime=lecture.cues[current].start+0.02;lastTime=video.currentTime;studyView.startSentence();return;}
-    if($('autoPause').checked&&!video.paused)video.pause();
+    if(replayOnce===current){replayOnce=-1;video.pause();}
+    else if($('autoPause').checked&&!video.paused)video.pause();
   }
   lastTime=t;
   if(next!==current){nodes[current]?.classList.remove('active');current=next;if(current>=0){nodes[current].classList.add('active');if(follow&&!$('transcriptPanel').hidden)scrollToCue();}}
@@ -206,7 +207,7 @@ function update(){
   const missing=lecture.player==='youtube'?'이 구간의 한국어 번역이 없습니다.':chromeMode()?(translator?'한국어 번역 중…':'재생·자막 정보에서 자막 시작을 눌러주세요.'):'아직 번역하지 않은 구간입니다. 아래 번역 상태에서 번역을 시작하세요.';
   setText('korean',current>=0?(shownKorean(current)||missing):'…');
   if(Date.now()-resumeSaved>4000)savePosition();
-  if(next!==old){studyView.startSentence();progress();if(chromeMode())void translateAhead();}
+  if(next!==old){if(next!==replayOnce)replayOnce=-1;studyView.startSentence();progress();if(chromeMode())void translateAhead();}
   const cue=lecture.cues[current];
   if(cue&&cue.end>cue.start&&!video.paused)studyView.followCaptions((t-cue.start)/(cue.end-cue.start));
 }
@@ -430,7 +431,14 @@ for(const name of ['enterpictureinpicture','leavepictureinpicture'])nativeVideo.
 for(const name of ['timeupdate','seeked','loadedmetadata','play','pause','ended','ratechange','volumechange','error','playintent'])video.addEventListener(name,renderPlayback);
 video.addEventListener('playblocked',()=>setText('status','브라우저가 재생을 차단했습니다. 영상 안의 YouTube 재생 버튼을 눌러 주세요.'));
 $('speed').onchange=()=>video.playbackRate=Number($('speed').value);$('back').onclick=()=>seek(current>0?current-1:0);$('next').onclick=()=>seek(current>=0?current+1:0);
-$('repeat').onclick=()=>{repeat=!repeat;$('repeatLabel').textContent=repeat?'반복 중':'다시';$('repeat').setAttribute('aria-pressed',String(repeat));if(repeat)seek(Math.max(current,0));};
+// 다시 (and R) plays the shown sentence once from its start (user decision 2026-12-22); from a pause it stops again at the
+// sentence's end. The loop is the separate ⚙ toggle 이 문장 반복. In a gap the sentence is the one before it.
+const shownSentence=()=>current>=0?current:Math.max(stopCue??0,0);
+$('repeat').onclick=()=>{
+  const sentence=shownSentence();seek(sentence);
+  if(video.paused&&lecture?.cues.length){replayOnce=sentence;positionState.allowWrite(lecture.number);video.play().catch(error=>setText('status',error.message));}
+};
+$('sentenceLoop').onchange=()=>{repeat=$('sentenceLoop').checked;if(repeat)seek(shownSentence());};
 const studyView=setupStudyView({onTranscriptOpen:()=>{follow=true;scrollToCue();},onChatOpen:focus=>learningUI.chat.open(focus),onQuizOpen:()=>showLectureQuiz(),onConceptsOpen:()=>showLectureConcepts()});
 // Leaving the lecture pauses it, so 개념 지도·확인 문제·돌아보기 return to the same time; the media instance is only hidden, never rebuilt.
 const shell=setupShell({onShow:(view,previous)=>{
@@ -479,7 +487,7 @@ installLectureKeys(window,{active:()=>shell.current()==='lecture'&&!document.que
 const libraryUI=new LibraryUI({api,load,openDialog,closeDialog,closeLibrary:()=>shell.closeLibrary(),playPositions,format:fmt});
 /** Screens that redraw whenever the learning state changes (the 오늘 hub); fed by LearningUI.sync after every save. */
 const learningListeners=new Set();
-const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabel('stageChatTab','질문',count),player:{time:()=>video.currentTime,seek:seekTime,pause:()=>video.pause(),play:()=>void video.play(),isPlaying:()=>!video.paused,resumeTime:()=>resumeAt,duration:()=>video.duration||lecture?.duration||lecture?.cues.at(-1)?.end||0,openSettings:async()=>{await studyView.exit();openDialog('settingsDialog',$('openQuestion'));}},openPanel:name=>studyView.openPanel(name),closeLibrary:()=>shell.closeLibrary(),showView:view=>shell.show(view),getModel:()=>$('model').value,
+const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabel('stageChatTab','질문',count),player:{time:()=>video.currentTime,seek:seekTime,focusPlay:()=>$('playToggle').focus({preventScroll:true,focusVisible:true}),pause:()=>video.pause(),play:()=>void video.play(),isPlaying:()=>!video.paused,resumeTime:()=>resumeAt,duration:()=>video.duration||lecture?.duration||lecture?.cues.at(-1)?.end||0,openSettings:async()=>{await studyView.exit();openDialog('settingsDialog',$('openQuestion'));}},openPanel:name=>studyView.openPanel(name),closeLibrary:()=>shell.closeLibrary(),showView:view=>shell.show(view),getModel:()=>$('model').value,
   onTimelineMarkers:items=>timeline.setMarkers(items),
   onStateChange:(roadmap,progress)=>{
     libraryUI.setLearning({roadmap,progress,onComplete:resource=>learningUI.complete(resource),onPhase:id=>learningUI.openPhase(id)});
@@ -491,7 +499,7 @@ const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabe
     merge:positions=>positionState.merge(positions,lecture?.number,video.paused)
   },
   cueAt:(seconds,{cited=false}={})=>{const i=lecture?.cues.length?(cited?citedCue:cueAt)(lecture.cues,seconds):-1;return i>=0?{en:lecture.cues[i].en,ko:shownKorean(i),start:lecture.cues[i].start}:null;},
-  startPositions:positionState.snapshot(),
+  startPositions:positionState.snapshot(),playPositions,
   openLecture:({lectureId,seconds})=>openTarget({kind:'lecture',lectureId,seconds}).catch(error=>{$('status').textContent=error.message;}),
   connection:lectureId=>{const link=lectureConnection(mapData,lectureId);return link&&{...link,open:id=>void openMap(id)};},
   capture:()=>lecture?{lectureId:String(lecture.number),title:lecture.title,anchor:makeAnchor({lecture,seconds:video.currentTime,cue:lecture.cues[Math.max(current,0)],translation:translated(Math.max(current,0))||''})}:null,
@@ -507,7 +515,7 @@ const views=createLearningViewApi(api,{open:target=>void openTarget(target).catc
   onAttempt:result=>learningUI.applyAttempt(result),
   // On a conflict the learning state is re-read, so the recall (still in its form) can be saved again.
   review:body=>learningUI.mutate('/api/learning/review',body).catch(async error=>{if(error.status===409)await learningUI.refresh().catch(refreshError=>{$('status').textContent=refreshError.message;});throw error;}),
-  resume:lastPosition});
+  resume:lastPosition,positions:()=>playPositions});
 /** Where the learner stopped: the most recently stamped playback position, else the last opened lecture's position. */
 function lastPosition(){
   savePosition();

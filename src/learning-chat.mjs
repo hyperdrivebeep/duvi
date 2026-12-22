@@ -1,9 +1,10 @@
 import {el,button,busy} from './learning-dom.mjs';
 import {formatTime,HELP,apiErrorMessage} from './learning-model.mjs';
 import {CHAT_AUTOPAUSE_KEY,CHAT_MODEL_KEY,CHAT_CONTEXT_KEY,chatAutoPause,chatContextChoice,textSegments,composerAction,lectureThreads,typingAnchor,questionSeconds,contextRange,lectureNoteCount,sendSettingsSummary} from './learning-chat-model.mjs';
-import {lectureStream,filterStream,streamCounts,nowIndex,unanswered,todayScope} from './learning-stream-model.mjs';
+import {lectureStream,filterStream,streamCounts,nowIndex,unanswered,todayScope,UNTITLED} from './learning-stream-model.mjs';
 import {recallForm} from './recall-form.mjs';
 import {renderToday} from './learning-today.mjs';
+import {fieldName} from './concept-map-model.mjs';
 
 const STARTERS=['방금 부분을 쉬운 비유로 설명해 줘','지금 코드가 한 줄씩 무슨 일을 하는지 알려 줘','이 개념을 확인할 작은 문제 하나 내 줘'];
 const STATUS={stopped:'멈춤 · 받은 부분까지',interrupted:'중간에 끊김'};
@@ -123,7 +124,7 @@ export class ChatPanel{
   renderConnection(){
     const link=this.lectureId===undefined?null:this.connection(this.lectureId);this.link.hidden=!link;if(!link)return;
     const path=el('p','chat-connection-path');
-    path.append(el('strong','',link.from.name),' → ',button(link.to.name,()=>link.open(link.to.id),'chat-link'),el('span','muted',` · ${link.to.field.split(':')[0]}`));
+    path.append(el('strong','',link.from.name),' → ',button(link.to.name,()=>link.open(link.to.id),'chat-link'),el('span','muted',` · ${fieldName(link.to.field)}`));
     this.link.replaceChildren(el('p','muted chat-connection-title','이 강의가 다루는 개념에서 이어지는 곳'),path);
   }
   /** A newly opened lecture, or a panel whose threads just loaded, continues the most recent conversation unless the learner chose 새 대화. */
@@ -241,21 +242,24 @@ export class ChatPanel{
     if(item.question?.recordId&&this.getState().records.some(row=>row.id===item.question.recordId))meta.append(el('span','chat-recorded','자동 기록됨'));
     node.append(meta);
     if(item.pairingWarning)node.append(el('p','notice chat-pairing-notice','이 질문과 답의 짝이 맞지 않을 수 있습니다. 원래 대화를 확인하세요.'));
-    if(item.kind==='record')node.append(el('p','chat-record-question',item.record.question||item.record.title||'내 설명'));
+    if(item.kind==='record')node.append(el('p','chat-record-question',this.untitled(item)?UNTITLED:item.record.question||item.record.title));
     else{const question=el('article','chat-message chat-user'),text=el('div','chat-text');this.fill(text,item.question.text);question.append(text);node.append(question);}
-    // A due record shows its quote under the recall card, so the card's controls stay close to the question.
-    const quote=!item.due&&this.quote(item);if(quote)node.append(quote);
+    // A due record shows its quote under the recall card, so the card's controls stay close to the question. A record saved
+    // without a question keeps it here: the caption at its time is what the learner recalls from.
+    const quote=(!item.due||this.untitled(item))&&this.quote(item);if(quote)node.append(quote);
     if(this.inline(item))for(const answer of item.answers)node.append(this.message(answer));
     if(item.live){const live=item.live;node.append(this.message({role:'assistant',text:live.text,seconds:live.seconds,model:live.model},true));}
     return node;
   }
+  /** A record written without a question (현재 시점 기록 남기기): no question names it and no answer belongs to it. */
+  untitled(item){return item.kind==='record'&&!item.record.question?.trim()&&!item.record.title?.trim();}
   /** The English and Korean caption at the question's time (its record keeps the snapshot), labelled as not the answer's evidence. */
   quote(item){
     const anchor=item.record?.anchor,cue=anchor?.sourceText?{en:anchor.sourceText,ko:anchor.translation}:this.cueAt(item.seconds);
     if(!cue?.en)return null;
     // Each line shows two rows at most; the whole sentence is in its title.
     const node=el('div','chat-quote'),en=el('p','chat-quote-en',cue.en);en.lang='en';en.title=cue.en;
-    node.append(el('p','chat-quote-label',QUOTE_LABEL),en);if(cue.ko){const ko=el('p','chat-quote-ko',cue.ko);ko.title=cue.ko;node.append(ko);}
+    node.append(el('p','chat-quote-label',this.untitled(item)?'기록한 시각의 자막':QUOTE_LABEL),en);if(cue.ko){const ko=el('p','chat-quote-ko',cue.ko);ko.title=cue.ko;node.append(ko);}
     return node;
   }
   aiAnswers(item){const node=el('div','chat-ai');for(const answer of item.answers)node.append(this.message(answer));return node;}
@@ -305,7 +309,10 @@ export class ChatPanel{
     label.htmlFor=id;label.append('내 설명 ',el('span','muted','AI 답과 따로 저장돼요'));
     const draft=this.readDrafts()[item.key],text=el('textarea');text.id=id;text.rows=3;text.maxLength=12000;text.value=(typeof draft==='string'?draft:draft?.text)??record?.explanation??'';text.placeholder='내 말로 한두 문장';
     let base=record,revision=draft===undefined||typeof draft==='string'?record?.revision:draft.revision;
-    const help=el('select');help.setAttribute('aria-label','이 설명의 AI 도움 정도');for(const [value,name] of Object.entries(HELP))help.append(new Option(name,value));help.value=draft?.help||(record?.explanation?record.help:item.answers?.length?'full':record?.help||'none');
+    // A first explanation starts with no help level chosen: only the learner knows how much of the AI answer they used
+    // (H8). Fixing an explanation keeps its stored level.
+    const help=el('select'),unchosen=new Option('도움 정도 고르기','');unchosen.disabled=true;help.setAttribute('aria-label','이 설명의 AI 도움 정도');
+    help.append(unchosen);for(const [value,name] of Object.entries(HELP))help.append(new Option(name,value));help.value=draft?.help||(record?.explanation?record.help:'');
     // This is the draft the form currently represents, whether restored or typed here.
     let expected=JSON.stringify(draft);
     const draftNotice=el('p','notice chat-mine-notice');draftNotice.setAttribute('role','status');
@@ -318,11 +325,12 @@ export class ChatPanel{
       }
     };
     text.addEventListener('input',stash);help.addEventListener('change',stash);
-    const notice=el('p','notice chat-mine-notice');notice.setAttribute('role','status');
+    const notice=el('p','notice chat-mine-notice');notice.setAttribute('role','status');notice.id=`${id}-notice`;help.setAttribute('aria-describedby',notice.id);
     const row=el('div','chat-mine-row'),save=button('저장',null,'primary');save.type='submit';
     row.append(help,el('span','muted',record?.reviewDueAt?`복습 ${dayText(record.reviewDueAt)}`:'저장하면 내일 복습에 나와요'),button('닫기',()=>{this.editing.delete(item.key);this.renderLog();this.focusMine(item.key);}),save);
     form.append(label,text,row,notice,draftNotice);
     form.addEventListener('submit',event=>{event.preventDefault();if(!text.value.trim()){notice.textContent='한 문장이라도 내 말로 적어 주세요.';return;}
+      if(!help.value){notice.textContent='이 설명에 AI 답을 얼마나 참고했는지 먼저 골라 주세요.';this.reveal(notice);help.focus({preventScroll:true});return;}
       void busy(save,async()=>{text.readOnly=true;help.disabled=true;try{await this.saveExplanation({...item,record:base},text.value,help.value,revision);if(expected!==undefined)this.saveDraft(item.key,undefined,expected);this.editing.delete(item.key);this.render();this.focusMine(item.key);this.notice.textContent='내 설명을 저장했습니다. AI 답과 따로 보관하고 복습에 나옵니다.';}
         catch(error){notice.textContent=apiErrorMessage(error);
           if(error.status===409){const compare=button('최신 저장본 확인',async()=>{try{
@@ -341,7 +349,7 @@ export class ChatPanel{
         const record=state.records.find(row=>row.id===id);
         this.saved=`회상을 저장했습니다${record?.reviewDueAt?` · 다음 복습 ${dayText(record.reviewDueAt)}`:''}.`;this.savedPaused=!this.isPlaying();this.notice.textContent=this.saved;this.focusMine(item.key);
       }}));
-    const quote=this.quote(item);if(quote)node.append(quote);
+    const quote=!this.untitled(item)&&this.quote(item);if(quote)node.append(quote);
     return node;
   }
   /** A saved recall's notice stays only until the learner moves on: another recall typed, playback, or another lecture. */

@@ -43,7 +43,6 @@
 .study-focus .toolbar button:hover,.study-focus .study-controls-handle:hover{background:#34445d}
 .study-focus .sentence-controls{gap:6px}
 .study-focus .sentence-controls button{padding:8px 10px;font-size:14px;min-height:44px}
-.study-focus .sentence-controls button[aria-pressed=true]{background:#194989;color:#fff;border-color:#75a6f0;box-shadow:none}
 .study-focus .view-controls{margin:0 0 0 auto;gap:8px;flex-wrap:wrap}
 .study-focus .fullscreen-caption-size{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
 .study-focus #captionPlacement{width:140px}
@@ -66,7 +65,7 @@
 .study-focus .transcript{max-height:none}
 .study-focus .cue{background:transparent;color:#e8edf5;border-color:#ffffff1a;grid-template-columns:40px minmax(0,1fr);gap:4px 8px;padding:12px}
 .study-focus .cue .en,.study-focus .cue .ko{font-size:14px;line-height:1.55}
-.study-focus .cue .ko,.study-focus .cue time{color:#bfcada}
+.study-focus .cue time{color:#bfcada}
 .study-focus .cue.active{background:#203652}
 .study-focus .cue:hover{background:#26344b}
 @media(max-width:1100px){
@@ -99,6 +98,8 @@
   .stage:not(.study-focus) .learning-panel-head{padding:0;min-height:48px}
   .stage:not(.study-focus) .learning-stage-content{max-height:none;flex:1;min-height:0;padding:var(--space-3) 0}
   .stage:not(.study-focus) .learning-chat{height:auto}
+  /* The 대본 list fills the full-height panel instead of the narrow layout's half-screen cap. */
+  .stage:not(.study-focus) .transcript{max-height:none}
   .stage:not(.study-focus)>:is(.toolbar,.status-bar,#status,.caption-notice,.lecture-details){margin-left:var(--space-5);margin-right:var(--space-5)}
 }
 .stage:not(.study-focus)>.media-slot{border-radius:0}

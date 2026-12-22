@@ -4,7 +4,7 @@ import {EVIDENCE_LABEL,TYPE_LABEL,CONFIDENCE_LABEL,evidenceText,markOf,markText,
 
 // 확인 문제: one question at a time for a lecture segment. Predict first, pick a confidence, then check against the
 // stored answer and its evidence status. AI-only answers are always labelled unverified; nothing here runs code.
-const NOTE='문제는 대본과 내 저장소·위키에서 만들었습니다. 미검증 정답은 그렇게 표시합니다.';
+const NOTE='문제는 보낸 자료(대본, 고른 파일 발췌)로만 만듭니다. 미검증 정답은 그렇게 표시합니다.';
 const CONNECT='확인 문제를 만들려면 ChatGPT 연결이 필요합니다.';
 export function sourceChip(api,label,target){
   if(!target)return el('span','quiz-source',label);
@@ -112,8 +112,8 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
       gen.excerpt.repo||=status.repos[0];repo.value=gen.excerpt.repo;repo.addEventListener('change',()=>{gen.excerpt.repo=repo.value;});
       const file=textInput('파일 경로',gen.excerpt.path,value=>{gen.excerpt.path=value;}),from=textInput('시작 줄',gen.excerpt.startLine,value=>{gen.excerpt.startLine=value;},{className:'quiz-field quiz-line'}),to=textInput('끝 줄',gen.excerpt.endLine,value=>{gen.excerpt.endLine=value;},{className:'quiz-field quiz-line'});
       row.append(repo,file.wrap,from.wrap,to.wrap,button('발췌 추가',()=>{const value={repo:gen.excerpt.repo,path:gen.excerpt.path.trim(),startLine:Number(gen.excerpt.startLine),endLine:Number(gen.excerpt.endLine)};if(value.path&&value.startLine>0&&value.endLine>=value.startLine){gen.excerpts.push(value);render();}},'quiz-button'));
-      box.append(el('p','quiz-muted','저장소·위키 발췌 (읽기 전용, 최대 120줄)'),excerptList,row);
-    }else box.append(el('p','quiz-muted','저장소 발췌를 쓰려면 읽기 전용 저장소를 먼저 설정하세요.'),sourceChip(api,'저장소 설정',{kind:'sources'}));
+      box.append(el('p','quiz-muted','내 저장소 파일의 일부 (읽기만 함, 최대 120줄)'),excerptList,row);
+    }else box.append(el('p','quiz-muted','내 코드 폴더의 파일 일부도 함께 보낼 수 있습니다. 설정의 「읽기 전용 저장소」에 폴더를 추가하면 여기서 고를 수 있습니다.'),sourceChip(api,'저장소 폴더 추가하기',{kind:'sources'}));
     if(gen.preview&&gen.state!=='failed'){
       const p=gen.preview.payload,summary=el('ul','quiz-preview');
       summary.append(el('li','',`대본 ${p.transcript.length}문장 (${p.segment.start}~${p.segment.end}, 영어·한국어)`));
@@ -176,7 +176,9 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
       const actions=el('div','quiz-actions');actions.append(button('설명 저장',saveExplanation,'quiz-button'));
       if(item.evidence==='ai_unverified')actions.append(button('내가 확인 (답이 맞다)',()=>itemAction(item,'confirm'),'quiz-button'));
       actions.append(button('이상한 문제 신고',()=>itemAction(item,'retire'),'quiz-text-button'));
-      result.append(why.wrap,actions);card.append(result);
+      result.append(why.wrap,actions);
+      if(item.evidence==='ai_unverified')result.append(el('p','quiz-muted','이 답은 아무도 확인하지 않았습니다. 강의 원문을 다시 보거나 코드를 직접 실행해 답이 맞다고 확인했을 때만 「내가 확인」을 누르세요. 틀린 답이면 「이상한 문제 신고」를 누릅니다.'));
+      card.append(result);
     }
     if(view.notice&&view.phase!=='idle')card.append(el('p','quiz-muted',view.notice));
     return card;
@@ -207,7 +209,7 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     if(!view.status.segments.length){page.append(el('p','quiz-state','○ 이 강의에는 아직 영어 자막이 없습니다. 자막을 준비하면 10분 구간마다 확인 문제를 만들 수 있습니다.'));return;}
     page.append(picker());
     const current=segment(),set=current?.set,list=items();
-    if(view.status.codeExecution===false)page.append(el('p','quiz-muted','문제 코드 실행이 꺼져 있습니다(기본값). 코드가 있는 문제의 정답은 "AI 제안 · 정답 미검증"으로 남습니다. 켜려면 DUVI_QUIZ_CODE_EXECUTION=1로 서버를 시작하세요.'));
+    if(view.status.codeExecution===false)page.append(el('p','quiz-muted','이 PC에서는 문제 코드를 실행해 답을 확인하지 않습니다(기본 설정). 그래서 코드가 있는 문제의 답은 "AI 제안 · 정답 미검증"으로 남습니다. 파이썬에서 직접 실행해 보고 답과 비교하세요.'));
     if(view.status.mock)page.append(el('p','quiz-muted','QA 전용 모의 연결입니다. 실제 ChatGPT 문제 품질이 아닙니다.'));
     if(set?.stale){const stale=el('div','quiz-stale');stale.append(el('p','quiz-state','△ 이 문제는 예전 대본 기준입니다. 자막이 바뀌었습니다.'),button('다시 만들기',()=>{view.gen.state='idle';view.gen.preview=null;view.regenerate=true;render();},'quiz-button'));page.append(stale);}
     if(!set||view.regenerate||['generating','failed','preview','previewing'].includes(view.gen.state))page.append(generator());

@@ -75,7 +75,7 @@ test('only core resources gate the next task and stage completion; recommended o
   for (const item of phase('2').resources.filter(entry => entry.level === 'core')) progress[resourceProgressId(ROADMAP, item)] = {completed: true};
   for (const card of requiredPhaseCards(ROADMAP, phase('2'))) progress[card.id] = {completed: true};
   update({progress});
-  assert.match(section.children[0].textContent, /✓ 핵심 7\/7 · 기존 자료 6\/6 · 추가 자료 1\/2/);
+  assert.match(section.children[0].textContent, /✓ 핵심 7\/7 · 처음 계획한 자료 6\/6 · 새로 더한 자료 1\/2/);
   assert.equal(line.hidden, false);
   progress['v5-3b1b-log'] = {status: 'watching', completed: true};
   update({progress});
@@ -131,11 +131,11 @@ test('a stage\'s check and the next task wait for its required v4 cards, not onl
   const stage5 = () => stageProgress(ROADMAP, progress, phase('5'));
   const next = () => { const step = nextStudyStep(ROADMAP, progress); return [step.kind, step.phase.id, step.item.id]; };
   assert.equal(stage5().complete, false);
-  assert.equal(stage5().primary, '핵심 9/9 · 필수 v4 0/1');
+  assert.equal(stage5().primary, '핵심 9/9 · 필수 과제 0/1');
   assert.deepEqual(next(), ['card', 'learning-phase-5', 'v4-e01']);
   progress['v4-e01'] = {completed: true};
   assert.equal(stage5().complete, true);
-  assert.equal(stage5().primary, '✓ 핵심 9/9 · 필수 v4 1/1');
+  assert.equal(stage5().primary, '✓ 핵심 9/9 · 필수 과제 1/1');
   assert.deepEqual(next().slice(0, 2), ['resource', 'learning-phase-5b']);
 });
 
@@ -154,16 +154,16 @@ test('stage headers lead with the core count, and a check never disagrees with t
     }
   };
   // Stage 5: every core item done, E01 open, two legacy optional items open (python-venv completes through its partner).
-  assert.equal(header('5'), '핵심 9/9 · 필수 v4 0/1 · 기존 자료 10/12');
+  assert.equal(header('5'), '핵심 9/9 · 필수 과제 0/1 · 처음 계획한 자료 10/12');
   // Stage 5c: its core in-app exercise is the one open core item.
-  assert.match(header('5c'), /^핵심 15\/16 · 필수 v4 0\/2 · 기존 자료 \d+\/\d+ · 추가 자료 0\/\d+$/);
+  assert.match(header('5c'), /^핵심 15\/16 · 필수 과제 0\/2 · 처음 계획한 자료 \d+\/\d+ · 새로 더한 자료 0\/\d+$/);
   // The stage bar follows the core count, not the legacy one (10/12 in stage 5).
   assert.deepEqual([meter('5'), meter('5c')], [[9, 9], [15, 16]]);
   consistent();
   for (const id of ['v4-e01', 'v4-e03', 'v4-e04', 'v5-ex-p5c-handcalc']) progress[id] = {completed: true};
   update({progress});
-  assert.equal(header('5'), '✓ 핵심 9/9 · 필수 v4 1/1 · 기존 자료 10/12');
-  assert.match(header('5c'), /^✓ 핵심 16\/16 · 필수 v4 2\/2 · 기존 자료 \d+\/\d+ · 추가 자료 1\/\d+$/);
+  assert.equal(header('5'), '✓ 핵심 9/9 · 필수 과제 1/1 · 처음 계획한 자료 10/12');
+  assert.match(header('5c'), /^✓ 핵심 16\/16 · 필수 과제 2\/2 · 처음 계획한 자료 \d+\/\d+ · 새로 더한 자료 1\/\d+$/);
   assert.deepEqual(meter('5c'), [16, 16]);
   consistent();
 });
@@ -178,7 +178,7 @@ test('the recommended line never suggests an optional item and stage 6 shows its
   assert.deepEqual(all(section('6'), node => node.className === 'learning-block').map(node => node.textContent),
     ['A. 강화학습 기초(Silver)', 'B. 심층 강화학습', 'C. 월드모델', 'D. 목표 없는 탐색', 'E. 사후학습 강화학습 논쟁과 관점 글']);
   const label = id => all(root, node => node.className === 'muted learning-level' && node.parentNode && byTag(node.parentNode, 'h4')[0].textContent === resource(id).title)[0]?.textContent;
-  assert.equal(label('v5-silver-l6'), '권장 · 막지 않음 · v5 추가 자료');
+  assert.equal(label('v5-silver-l6'), '권장 · 막지 않음 · 새로 더한 자료');
   assert.equal(label('video-M0fX15_-xrY'), `선택 · 택일(짝: 「${resource('pytorch-autograd').title}」) · 둘 중 하나를 끝내면 둘 다 완료`);
   assert.equal(label('stanford-orientation'), '선택');
 });
@@ -420,17 +420,17 @@ test('v4 stage lists put every same-stage prerequisite before its required depen
 }));
 
 test('v4 stage headers count only their required cards and update when a card is marked', () => withRoadmap(({finish, heading, update}) => {
-  assert.match(heading('3b').textContent, /필수 v4 0\/4/);
-  assert.match(heading('5').textContent, /필수 v4 0\/1/);
-  assert.doesNotMatch(heading('5b').textContent, /필수 v4/);
+  assert.match(heading('3b').textContent, /필수 과제 0\/4/);
+  assert.match(heading('5').textContent, /필수 과제 0\/1/);
+  assert.doesNotMatch(heading('5b').textContent, /필수 과제/);
   finish('v4-i-stat'); finish('v4-i-mult'); finish('v4-check-learning-phase-5'); finish('v4-e01'); update();
-  assert.match(heading('3b').textContent, /필수 v4 1\/4/);
-  assert.match(heading('5').textContent, /필수 v4 1\/1/);
+  assert.match(heading('3b').textContent, /필수 과제 1\/4/);
+  assert.match(heading('5').textContent, /필수 과제 1\/1/);
 }));
 
 test('overall progress keeps the 227 legacy headline and counts v5 additions and required cards separately', () => withRoadmap(({finish, hero, update}) => {
   const progressText = () => hero().children[0].textContent;
-  assert.match(progressText(), /기존 자료 118\/227.*추가 자료 27\/108.*필수 v4 0\/10/);
+  assert.match(progressText(), /처음 계획한 자료 118\/227.*새로 더한 자료 27\/108.*필수 과제 0\/10/);
   finish('v4-e01'); finish('v4-check-learning-phase-5'); finish('v4-i-mult'); update();
-  assert.match(progressText(), /기존 자료 118\/227.*추가 자료 27\/108.*필수 v4 1\/10/);
+  assert.match(progressText(), /처음 계획한 자료 118\/227.*새로 더한 자료 27\/108.*필수 과제 1\/10/);
 }));

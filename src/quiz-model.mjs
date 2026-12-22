@@ -15,15 +15,17 @@ export const MARKS=Object.freeze({
   'quote:transcript':{glyph:'❝',label:'강의 원문에 인용 있음'},'quote:wiki':{glyph:'❝',label:'위키 원문에 인용 있음'},'quote:repo':{glyph:'❝',label:'내 저장소 원문에 인용 있음'},
   ai:{glyph:'△',label:'AI 제안 답과 같음 · 정답 미검증',count:'AI 제안과 같음(미검증)'},self:{glyph:'●',label:'내가 채점: 맞음'},
   executed:{glyph:'▶',label:'실행 결과로 확인'},wrong:{glyph:'✕',label:'예상과 다름'},
+  // Different from an answer nobody has checked: not a wrong answer (the AI answer may be the wrong one).
+  'ai-wrong':{glyph:'✕',label:'AI 제안 답과 다름 · 정답 미검증',count:'AI 제안과 다름(미검증)'},
 });
 const ALWAYS_LISTED=['quote:transcript','ai','self','executed','wrong'];
 /**
- * The mark of one attempt: ✕ for a wrong result; for a right one △ while the answer is an unverified AI suggestion (whoever
+ * The mark of one attempt: ✕ for a wrong result (against an unverified AI answer only 'different from it'); for a right one △ while the answer is an unverified AI suggestion (whoever
  * graded it), ● when the learner judged it (self-graded, or graded against an answer the learner confirmed), ▶ against the
  * real output of the question's code, ❝ against an answer whose quote was found verbatim in the cited source.
  */
 export function markOf(attempt){
-  if(attempt.result==='wrong')return 'wrong';
+  if(attempt.result==='wrong')return attempt.evidence==='ai_unverified'?'ai-wrong':'wrong';
   if(attempt.evidence==='ai_unverified')return 'ai';
   if(attempt.grading==='self'||attempt.evidence==='learner_confirmed')return 'self';
   return attempt.evidence==='executed'?'executed':`quote:${attempt.item.source.kind}`;

@@ -1,5 +1,6 @@
 // Pure helpers for the lecture's time-ordered stream (이 강의 · 시간순) and question markers.
 import {isOpenQuestion,formatTime,dueRecords} from './learning-model.mjs';
+import {koreanCaptionText} from './core.mjs';
 
 const sameLecture=(record,id)=>String(record.lectureId??record.anchor?.lectureId)===id;
 // Merging could pair answers with the wrong question only before the 2026-11-21 sync fix. Later, a question without
@@ -52,7 +53,18 @@ export function streamCounts(items){return {all:items.length,open:items.filter(i
 export function filterStream(items,filter){return filter==='open'?items.filter(item=>item.open):items;}
 /** Where the "지금 mm:ss" line goes: before the first item asked after the playback time. */
 export function nowIndex(items,seconds){const index=items.findIndex(item=>item.seconds>seconds);return index<0?items.length:index;}
-export function itemTitle(item){return item.question?.text||item.record?.question||item.record?.title||'내 설명';}
+export function itemTitle(item){return item.question?.text||(item.record?recordName(item.record):UNTITLED);}
+export const UNTITLED='질문 없이 남긴 기록';
+/** The caption a record keeps from its time (Korean when it was saved, else English), or ''. */
+export function recordCaption(record){return koreanCaptionText(record.anchor?.translation||'').trim()||record.anchor?.sourceText?.trim()||'';}
+/**
+ * What names a record in a list: its question or title. One saved without either (현재 시점 기록 남기기) is named by the caption
+ * at its time, never by the learner's own text: recall comes before the explanation.
+ */
+export function recordName(record){
+  const named=record.question?.trim()||record.title?.trim();if(named)return named;
+  const caption=recordCaption(record);return caption?`“${caption}”`:UNTITLED;
+}
 
 /**
  * 오늘 복습 and 열린 질문 with their scope: this lecture against every other lecture, by the same stream rules as the panel

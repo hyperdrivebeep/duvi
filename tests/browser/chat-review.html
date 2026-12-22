@@ -24,7 +24,7 @@ await check('A legacy text draft uses the saved record revision',async()=>{
   const {chat}=panel({saveExplanation:async(_item,text,_help,revision)=>{savedText=text;version=revision;}});
   localStorage.setItem('duvi-explanation-drafts-v1',JSON.stringify({'record:r':'legacy draft'}));root.querySelector('.chat-link').click();
   eq(root.querySelector('.chat-mine-edit textarea').value,'legacy draft');
-  root.querySelector('.chat-mine-edit [type=submit]').click();await tick();eq(savedText,'legacy draft');eq(version,3);
+  root.querySelector('.chat-mine-edit select').value='none';root.querySelector('.chat-mine-edit [type=submit]').click();await tick();eq(savedText,'legacy draft');eq(version,3);
 });
 await check('A stale draft requires latest → compare → a second save',async()=>{
   const latest={id:'r',revision:4,explanation:'edited elsewhere'};const calls=[];
@@ -32,7 +32,7 @@ await check('A stale draft requires latest → compare → a second save',async(
     calls.push({record:item.record,text,version});if(version!==4)throw Object.assign(Error('conflict'),{status:409});
   }});
   chat.drafts={};root.querySelector('.chat-link').click();const input=root.querySelector('.chat-mine-edit textarea');
-  input.value='my draft';input.dispatchEvent(new Event('input'));const save=root.querySelector('.chat-mine-edit [type=submit]');save.click();await tick();
+  root.querySelector('.chat-mine-edit select').value='hint';input.value='my draft';input.dispatchEvent(new Event('input'));const save=root.querySelector('.chat-mine-edit [type=submit]');save.click();await tick();
   eq(calls.length,1);eq(calls[0].version,3);eq(input.value,'my draft');let action=root.querySelector('.chat-mine-notice button');eq(action.textContent,'최신 저장본 확인');
   action.click();await tick();const notice=root.querySelector('.chat-mine-notice');eq(notice.textContent.includes(latest.explanation),true);
   action=notice.querySelector('button');eq(action.textContent,'비교했어요 · 이 초안으로 저장 준비');action.click();eq(calls.length,1);
@@ -101,7 +101,11 @@ await check('Saving my explanation updates the 보낼 설정 summary and the not
   const state=()=>root.querySelector('.chat-settings-state').textContent;
   eq(chat.sendNotes.text.textContent,'이 강의 내 노트 0');eq(chat.sendNotes.input.disabled,true);eq(state().split(' · ')[1],'내 노트 안 보냄');
   root.querySelector('.chat-link').click();const input=root.querySelector('.chat-mine-edit textarea');
-  input.value='내 말로 쓴 설명';input.dispatchEvent(new Event('input'));root.querySelector('.chat-mine-edit [type=submit]').click();await tick();await tick();
+  input.value='내 말로 쓴 설명';input.dispatchEvent(new Event('input'));
+  // H8: no help level is chosen for the learner; saving first asks for one and moves focus to it.
+  const help=root.querySelector('.chat-mine-edit select');eq(help.value,'');root.querySelector('.chat-mine-edit [type=submit]').click();await tick();
+  eq(document.activeElement,help);eq(chat.sendNotes.text.textContent,'이 강의 내 노트 0');
+  help.value='partial';help.dispatchEvent(new Event('change'));root.querySelector('.chat-mine-edit [type=submit]').click();await tick();await tick();
   eq(chat.sendNotes.text.textContent,'이 강의 내 노트 1');eq(chat.sendNotes.input.disabled,false);eq(state().split(' · ')[1],'내 노트');
 });
 await check('A due question is recalled in place: explanation and AI answer hidden until asked, scoped today counts, filter kept',async()=>{
@@ -188,11 +192,11 @@ await check('An in-app exercise in a long, closed stage gets focus on its own ro
   const box=document.activeElement.getBoundingClientRect();eq(box.top>=0&&box.bottom<=innerHeight,true);
 });
 /** The real lecture stage from index.html in app fullscreen (headless Chrome refuses requestFullscreen without a gesture). */
-async function fullscreenStage(){
+async function fullscreenStage(handlers={}){
   const page=new DOMParser().parseFromString(await (await fetch('/index.html')).text(),'text/html');
   const letters=Object.assign(document.createElement('input'),{type:'checkbox',id:'lectureLetterKeys',checked:true});
   root.append(document.importNode(page.getElementById('stage'),true),letters);
-  const view=setupStudyView({onTranscriptOpen(){}});
+  const view=setupStudyView({onTranscriptOpen(){},...handlers});
   document.getElementById('fullscreen').click();await tick();
   return view;
 }
@@ -223,6 +227,37 @@ await check('The 대본 list is one Tab stop: the playing line holds it, ↓ mov
   eq(document.activeElement,cues[2]);eq(stops().length,1);eq(stops()[0],cues[2]);eq(stage.classList.contains('controls-hidden'),true);
   $('closeTranscript').focus();eq(stops()[0],cues[1]);
   cues[2].focus();cues[2].dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true}));eq(stage.classList.contains('controls-hidden'),false);
+  await view.exit();
+});
+await check('H4: entering or leaving fullscreen on the 대본 tab brings the playing line back into view after the layout change; other tabs do not scroll it',async()=>{
+  const $=id=>document.getElementById(id),calls=[];
+  // The app's own handler (app.mjs scrollToCue): the playing line near the top of the list.
+  const follow=()=>{calls.push($('stage').classList.contains('study-focus'));const node=$('transcript').querySelector('.active');$('transcript').scrollTop=node.offsetTop-20;};
+  const view=await fullscreenStage({onTranscriptOpen:follow});
+  eq(calls.length,0,'entering on the 질문 tab does not touch the transcript');
+  const cues=Array.from({length:60},(_,i)=>Object.assign(document.createElement('button'),{className:i===40?'cue active':'cue',textContent:`line ${i} `+'words '.repeat(i%5*6)}));$('transcript').append(...cues);
+  const inView=()=>{const list=$('transcript').getBoundingClientRect(),line=cues[40].getBoundingClientRect();return line.top>=list.top&&line.bottom<=list.bottom;};
+  view.openPanel('transcript',{focus:false});eq(inView(),true);
+  await view.exit();eq(calls.at(-1),false);eq(inView(),true,'normal view: the playing line is in the full-height list');
+  // Below 1101px fullscreen starts with the panel closed, so only a wide window scrolls on entering.
+  const before=calls.length,wide=innerWidth>=1101;$('fullscreen').click();await tick();
+  eq(calls.length-before,wide?1:0);if(wide){eq(calls.at(-1),true);eq(inView(),true,'fullscreen: the playing line is in view at once');}
+  await view.exit();
+});
+await check('H11: the handle 「컨트롤 보이기」 keeps the controls up while the video is paused; playback lets them auto-hide again',async()=>{
+  const view=await fullscreenStage(),$=id=>document.getElementById(id),stage=$('stage');
+  const hidesWithin=ms=>new Promise(resolve=>{
+    const observer=new MutationObserver(()=>{if(stage.classList.contains('controls-hidden')){observer.disconnect();clearTimeout(timer);resolve(true);}});
+    observer.observe(stage,{attributes:true,attributeFilter:['class']});
+    const timer=setTimeout(()=>{observer.disconnect();resolve(false);},ms);
+  });
+  hideControls(stage,$('studyToolbar'),$('showStudyControls'));
+  $('showStudyControls').click();document.activeElement.blur();
+  eq(stage.classList.contains('controls-hidden'),false);eq($('video').paused,true);
+  // Auto-hide runs 2.5 s after the controls show; time is the behaviour checked here.
+  eq(await hidesWithin(3200),false,'paused: still shown after the auto-hide delay');
+  $('video').dispatchEvent(new Event('play'));
+  eq(await hidesWithin(3200),true,'after playback starts the controls hide again');
   await view.exit();
 });
 await check('C-14: the side panel reopens on the tab last used; 질문하기 still opens 질문, and leaving fullscreen keeps the tab',async()=>{

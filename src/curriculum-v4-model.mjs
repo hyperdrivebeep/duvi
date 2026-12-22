@@ -37,8 +37,8 @@ export function stageProgress(roadmap, progress, phase) {
   const complete = core.done === core.total && required.done === required.total;
   return {
     core, legacy, added, required, complete,
-    primary: `${complete ? '✓ ' : ''}핵심 ${core.done}/${core.total}${required.total ? ` · 필수 v4 ${required.done}/${required.total}` : ''}`,
-    secondary: `기존 자료 ${legacy.done}/${legacy.total}${added.total ? ` · 추가 자료 ${added.done}/${added.total}` : ''}`,
+    primary: `${complete ? '✓ ' : ''}핵심 ${core.done}/${core.total}${required.total ? ` · 필수 과제 ${required.done}/${required.total}` : ''}`,
+    secondary: `처음 계획한 자료 ${legacy.done}/${legacy.total}${added.total ? ` · 새로 더한 자료 ${added.done}/${added.total}` : ''}`,
   };
 }
 

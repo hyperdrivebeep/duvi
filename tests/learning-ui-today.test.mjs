@@ -5,7 +5,7 @@ import {installDom,createRoot,all,byTag,byText,settle} from './fake-dom.mjs';
 import {fakeApi,attemptOf,ITEMS,LEARNING,ROADMAP} from './quiz-fixtures.mjs';
 import {renderReviewScreen} from '../src/review-view.mjs';
 import {stageProgress} from '../src/curriculum-v4-model.mjs';
-import {domainOverview} from '../src/concept-map-model.mjs';
+import {domainOverview,fieldName} from '../src/concept-map-model.mjs';
 import {dueAttempts} from '../src/quiz-model.mjs';
 import {dueRecords} from '../src/learning-model.mjs';
 import {lectureStream} from '../src/learning-stream-model.mjs';
@@ -67,6 +67,18 @@ test('recall comes before the explanation: it enters the page only after a recal
   assert.equal(api.calls.filter(call=>call[0]==='learning').length,1,'no reload was needed');
 });
 
+test('M4: a record saved without a question is named by the caption at its time, never by my explanation, and its time opens the lecture there',async()=>{
+  const captioned={...explained,anchor:{lectureId:'1',seconds:1405,sourceText:'The old value is gone.',translation:'이전 값은 사라집니다.'}};
+  const {root,api}=await mount(learning({records:[captioned,open]}));
+  const row=all(fiveMinutes(root),node=>node.className==='today-row')[0];
+  assert.match(row.textContent,/“이전 값은 사라집니다\.”/);assert.match(row.textContent,/기록한 시각의 자막/);
+  assert.doesNotMatch(root.textContent,/이름표를 새 값에/,'the explanation stays hidden before recall');
+  const time=byText(row,'1강 23:25','button');assert.ok(time,'the time is a link');
+  time.click();assert.deepEqual(api.calls.at(-1),['open',{kind:'lecture',lectureId:'1',seconds:1405}]);
+  const bare=await mount(learning());
+  assert.match(fiveMinutes(bare.root).textContent,/질문 없이 남긴 기록/,'without a caption snapshot it says what it is and how to see the scene');
+});
+
 test('UI-03: a learning-state change made elsewhere redraws counts, roadmap and next task without another load',async()=>{
   const {root,api}=await mount(learning());
   assert.ok(byText(root,'핵심 1/3'));assert.ok(byText(root,'MIT 2강','p'));
@@ -89,12 +101,12 @@ test('N8: every roadmap row shows the same core count the roadmap stage header s
 
 test('내가 다룬 점 lists only concepts of self-marked lectures and only relations present in the map data',async()=>{
   const {root,api}=await mount(learning());
-  const first=all(root,node=>node.className?.startsWith('today-field')&&node.children[0]?.textContent===DATA.fields[0].name)[0];
+  const first=all(root,node=>node.className?.startsWith('today-field')&&node.children[0]?.textContent===fieldName(DATA.fields[0].name))[0];
   assert.equal(first.children[2].textContent,`${DATA.concepts.filter(c=>c.field===DATA.fields[0].name).length}개 중 1`);
   byText(first,'변수·수직선','button').click();assert.deepEqual(api.calls.at(-1),['open',{kind:'concept',conceptId:'s2-01'}]);
   assert.ok(byText(root,'변수·수직선에서 이어지는 곳','h3'));assert.ok(byText(root,'함수와 그래프','button'));
   assert.equal(byTag(all(root,node=>node.className==='today-edges')[0],'li').length,domainOverview(DATA).edges.length);
-  const untouched=all(root,node=>node.className==='today-field'&&node.children[0]?.textContent===DATA.fields[2].name)[0];
+  const untouched=all(root,node=>node.className==='today-field'&&node.children[0]?.textContent===fieldName(DATA.fields[2].name))[0];
   assert.equal(untouched.children[1].textContent,'아직 다룬 개념 없음');assert.doesNotMatch(untouched.children[2].textContent,/중 0/);
 });
 

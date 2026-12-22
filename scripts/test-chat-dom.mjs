@@ -24,7 +24,7 @@ const profile=await mkdtemp(path.join(tmpdir(),'duvi-dom-test-'));
 try{
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
   const url=`http://127.0.0.1:${server.address().port}/tests/browser/chat-review.html`;
-  const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--no-first-run','--disable-extensions',`--user-data-dir=${profile}`,'--virtual-time-budget=5000','--dump-dom',url],{timeout:30000});
+  const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--no-first-run','--disable-extensions',`--user-data-dir=${profile}`,'--virtual-time-budget=15000','--dump-dom',url],{timeout:30000});
   console.log(stdout.match(/<pre id="results">([^<]*)<\/pre>/)?.[1]||'No DOM test result');
   if(!stdout.includes('data-result="pass"'))process.exitCode=1;
 }finally{server.closeAllConnections();await new Promise(r=>server.close(r));await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});}

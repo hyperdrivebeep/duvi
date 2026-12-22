@@ -49,7 +49,7 @@ export function renderV4Phase(section, roadmap, phase, updates, onComplete, onOp
   const required = requiredPhaseCards(roadmap, phase);
   const optional = cards.filter(card => card.level !== 'required');
   const core = el('section', 'learning-v4-group');
-  if (required.length) core.append(el('h4', '', '다음 단계 전 · 필수 v4'));
+  if (required.length) core.append(el('h4', '', '다음 단계 전 · 필수 과제'));
   const group = el('details', 'learning-v4-group');
   group.append(el('summary', '', `권장·선택 자료${optional.length ? ` · 카드 ${optional.length}개` : ''}`));
   if (referenced) {

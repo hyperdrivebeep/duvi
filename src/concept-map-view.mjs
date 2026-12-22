@@ -3,7 +3,7 @@
 // Data comes from src/concept-map-data.json; state is the local learning state {progress, records, attempts?};
 // evidence is optional {[conceptId]: {commits, testsPassed, testsFailed}}. Missing evidence shows '아직 증거 없음'.
 import {
-  GRAPH, conceptCounts, conceptGroups, conceptIndex, conceptLectures, conceptResources, domainOverview, fitTransform, graphLayout,
+  GRAPH, conceptCounts, conceptGroups, conceptIndex, conceptLectures, conceptResources, domainOverview, fieldName, fitTransform, graphLayout,
   lectureConcepts, materialLabel, nodesBox, prerequisiteChain, prerequisites, searchConcepts, zoomAt,
 } from './concept-map-model.mjs';
 import {renderConceptDiagram} from './concept-map-diagram.mjs';
@@ -33,7 +33,10 @@ const svg = (tag, attrs = {}) => { const el = document.createElementNS(SVG, tag)
 const setClass = (el, name, on) => { const names = new Set((el.getAttribute('class') || '').split(' ').filter(Boolean)); if (on) names.add(name); else names.delete(name); el.setAttribute('class', [...names].join(' ')); };
 
 const formatMarked = marked => marked ? `${marked.done} / ${marked.total}` : '-';
-const formatQuestions = questions => !questions ? NO_EVIDENCE : questions.total ? `${questions.total} (열린 ${questions.open})` : '없음';
+// Questions count every lecture linked to the concept, so the number names the lectures it comes from ("1강 4 · 2강 2").
+const lectureLabel = (data, id) => /^\d+$/.test(id) ? `${id}강` : data.resources.find(resource => resource.lectureId === id)?.title || id;
+const byLecture = (data, questions) => Object.entries(questions.lectures).map(([id, count]) => `${lectureLabel(data, id)} ${count}`).join(' · ');
+const formatQuestions = (data, questions) => !questions ? NO_EVIDENCE : questions.total ? `${questions.total} (열린 ${questions.open}) · ${byLecture(data, questions)}` : '없음';
 // Check questions by what each result rests on (quiz-model MARKS), never one '맞음' total that mixes an unverified AI match with
 // a confirmed answer. The detail view lists the five main kinds, zeros included; a table cell only the kinds that occur.
 const formatChecks = (checks, every = false) => !checks ? NO_EVIDENCE : !checks.total ? '없음'
@@ -41,7 +44,8 @@ const formatChecks = (checks, every = false) => !checks ? NO_EVIDENCE : !checks.
 const formatWork = work => !work ? NO_EVIDENCE : `커밋 ${work.commits ?? 0} · 테스트 ✓ ${work.testsPassed ?? 0} · ✕ ${work.testsFailed ?? 0}`;
 /** Node phrases from the records (questions, checks), or '아직 증거 없음' when neither was supplied. */
 function evidenceParts({questions, checks}) {
-  const parts = [questions && `질문 ${questions.total}`, checks && `확인 문제 ${checks.total}`].filter(Boolean);
+  const lectures = questions ? Object.keys(questions.lectures).length : 0;
+  const parts = [questions && `질문 ${questions.total}${lectures > 1 ? ` (강의 ${lectures}개)` : ''}`, checks && `확인 문제 ${checks.total}`].filter(Boolean);
   return parts.length ? parts : [NO_EVIDENCE];
 }
 const prerequisiteText = (data, concept) => prerequisites(data, concept).map(item => item.name ?? item.label).join(', ') || '-';
@@ -60,7 +64,8 @@ function renderInspector(root, {data, state, evidence, onOpenLecture, onOpenRoad
   const direct = prerequisites(data, concept), chain = prerequisiteChain(data, concept), external = direct.filter(item => item.external);
   const lectures = conceptLectures(data, concept), readings = conceptResources(data, concept).filter(resource => !resource.lectureId);
   const counts = conceptCounts(data, concept, state, evidence);
-  const meta = [concept.field, concept.level && `수준 ${concept.level}`, concept.gap ? (concept.resources.length ? '이전 공백 · v4 자료 연결' : '커리큘럼에 없음') : `로드맵 v1 판정 ${concept.status}`].filter(Boolean).join(' · ');
+  // status is whether the first roadmap covered the concept (있음/일부/없음); a gap concept was missing from it.
+  const meta = [fieldName(concept.field), concept.level && `수준 ${concept.level}`, concept.gap ? (concept.resources.length ? '처음 로드맵에 없던 개념 · 나중에 자료 연결' : '커리큘럼에 없음') : `처음 로드맵에서 다룬 정도: ${concept.status}`].filter(Boolean).join(' · ');
   const row = (label, ...value) => [h('dt', {text: label}), h('dd', {}, ...value)];
   root.replaceChildren(
     h('h2', {id: 'cmap-inspector-title', tabindex: '-1', text: concept.name}),
@@ -76,8 +81,8 @@ function renderInspector(root, {data, state, evidence, onOpenLecture, onOpenRoad
         ? h('button', {type: 'button', className: 'cmap-link', onClick: () => onOpenRoadmapCard?.(resource.id)}, resource.title)
         : h('a', {href: resource.url, target: '_blank', rel: 'noreferrer', className: 'cmap-link'}, resource.title))) : null,
       row('내가 표시', counts.marked ? `${counts.marked.done} / ${counts.marked.total} 완료로 표시 (자기 표시)` : '-'),
-      row('질문', formatQuestions(counts.questions)),
-      row('확인 문제', formatChecks(counts.checks, true)),
+      row('질문', formatQuestions(data, counts.questions)),
+      row('확인 문제 · 내 결과', formatChecks(counts.checks, true)),
       row('커밋·테스트', formatWork(counts.work)),
       concept.gap ? row('출처', `${concept.source}${concept.prerequisiteSource ? ` · 선수 연결: ${concept.prerequisiteSource}` : ''}`) : null,
     ),
@@ -87,11 +92,11 @@ function renderInspector(root, {data, state, evidence, onOpenLecture, onOpenRoad
 /** The outline progress table (alternative C). Returns {filter(ids), select(id)}. */
 function renderTable(root, {data, state, evidence, onOpenLecture, onSelect}) {
   const rows = new Map(), groups = [];
-  const header = h('tr', {}, ...['개념', '먼저 알아야 할 것', '다루는 강의', '자료', '내가 표시', '질문', '확인 문제', '커밋·테스트'].map(text => h('th', {scope: 'col', text})));
+  const header = h('tr', {}, ...['개념', '먼저 알아야 할 것', '다루는 강의', '자료', '내가 표시', '질문', '확인 문제 · 내 결과', '커밋·테스트'].map(text => h('th', {scope: 'col', text})));
   const body = h('tbody');
   for (const group of conceptGroups(data)) {
     const toggle = h('button', {type: 'button', className: 'cmap-disclosure', 'aria-expanded': 'true'},
-      `${group.name} · ${group.concepts.length}개${group.gap ? ' · 이전 공백' : ''}`);
+      `${group.name} · ${group.concepts.length}개${group.gap ? ' · 처음 로드맵에 없던 분야' : ''}`);
     const groupRow = h('tr', {className: 'cmap-group'}, h('th', {colspan: 8, scope: 'colgroup'}, toggle));
     const members = group.concepts.map(concept => {
       const counts = conceptCounts(data, concept, state, evidence), lectures = conceptLectures(data, concept);
@@ -104,7 +109,7 @@ function renderTable(root, {data, state, evidence, onOpenLecture, onSelect}) {
         h('td', {}, ...lectureCell),
         h('td', {text: materialLabel(data, concept)}),
         h('td', {className: 'cmap-num', text: formatMarked(counts.marked)}),
-        h('td', {className: 'cmap-num', text: formatQuestions(counts.questions)}),
+        h('td', {className: 'cmap-num', text: formatQuestions(data, counts.questions)}),
         h('td', {}, formatChecks(counts.checks)),
         h('td', {text: formatWork(counts.work)}));
       rows.set(concept.id, tr); return tr;
@@ -381,8 +386,9 @@ export function renderLectureConcepts(root, {data, state = {}, lectureId, onOpen
   root.replaceChildren(h('div', {className: 'cmap-lecture'},
     h('h2', {text: `이 강의의 개념 ${concepts.length}개`}),
     h('ul', {}, ...concepts.map(concept => {
-      const {questions} = conceptCounts(data, concept, state);
+      const {questions} = conceptCounts(data, concept, state), here = questions?.lectures[String(lectureId)] || 0;
+      const scope = !questions ? `질문 ${NO_EVIDENCE}` : questions.total ? `질문 ${questions.total} · 이 강의 ${here} · 다른 강의 ${questions.total - here}` : '질문 0';
       return h('li', {}, h('button', {type: 'button', className: 'cmap-link', onClick: () => onOpenConcept?.(concept.id)}, concept.name),
-        h('span', {className: 'cmap-muted', text: `${concept.field} · ${questions ? `질문 ${questions.total}` : `질문 ${NO_EVIDENCE}`}`}));
+        h('span', {className: 'cmap-muted', text: `${fieldName(concept.field)} · ${scope}`}));
     }))));
 }

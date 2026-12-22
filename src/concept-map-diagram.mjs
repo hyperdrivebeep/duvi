@@ -1,4 +1,4 @@
-import {conceptCounts, conceptIndex, directNeighbours, materialLabel} from './concept-map-model.mjs';
+import {conceptCounts, conceptIndex, directNeighbours, fieldName, materialLabel} from './concept-map-model.mjs';
 
 // Positions follow the selected overview: connected domains are in the top lanes,
 // with room for two distinct directions between the mathematics domains.
@@ -6,7 +6,6 @@ const positions = {
   s2: [0, 1], s3: [0, 3], s4: [1, 2], s5: [0, 5], s6: [1, 0],
   s7: [1, 5], s8: [2, 5], s9: [2, 6], g1: [2, 1], g2: [2, 3],
 };
-const shortNames = {s2: '함수와 미분', s3: '벡터와 텐서', s6: '학습·손실·최적화', s8: '아키텍처', s9: '실무'};
 const vectors = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
 
 // Native Tab/Enter remain available. Arrows move to a node in that direction;
@@ -61,7 +60,7 @@ function overviewRoute(from, to) {
 export function renderConceptDiagram(root, {h, svg, data, state, overview: {domains, edges}, selected, query, matches, openDomain,
   onDomain, onSelect, onOverview, onFull, returnId, focus, focusConceptIds}) {
   const {byId} = conceptIndex(data);
-  const names = new Map(domains.map(domain => [domain.id, shortNames[domain.id] || domain.name]));
+  const names = new Map(domains.map(domain => [domain.id, fieldName(domain.name)]));
   const fieldNames = new Map(domains.map(domain => [domain.name, names.get(domain.id)]));
   const focused = byId.get(selected);
   const legend = h('p', {className: 'cmap-diagram-legend'},
@@ -162,7 +161,7 @@ export function renderConceptDiagram(root, {h, svg, data, state, overview: {doma
       h('h3', {text: `${selectedDomain.name} · ${selectedDomain.concepts.length}개`}), list(selectedDomain.concepts, `${selectedDomain.name} 분야`)) : null;
     focusTarget ??= buttons.find(node => node.id === returnId || node.id === openDomain)?.button ?? fit;
     const descriptions = h('ul', {className: 'cmap-sr', 'aria-label': '분야 간 방향별 선수 연결'},
-      ...edges.map(({from, to, count}) => h('li', {text: `${names.get(from)}에서 ${names.get(to)}로 선수 연결 ${count}개`})));
+      ...edges.map(({from, to, count}) => h('li', {text: `${names.get(from)} → ${names.get(to)} 선수 연결 ${count}개`})));
     content = [grid, descriptions, detail];
   }
   const heading = h('h2', {className: 'cmap-diagram-title', tabindex: '-1', text: title});

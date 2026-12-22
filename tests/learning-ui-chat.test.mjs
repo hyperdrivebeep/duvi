@@ -60,6 +60,27 @@ test('a saved recall notice leaves once another recall is typed or the video pla
   }finally{restore();}
 });
 
+test('H8: no help level is preselected for a first explanation, also after a reload with the AI answer shown; saving asks for one and saves once chosen',async()=>{
+  const restore=installDom(),option=globalThis.Option;
+  globalThis.Option=function(text,value){return Object.assign(document.createElement('option'),{textContent:text,value});};
+  try{
+    const saved=[],panel=()=>Object.assign(new BarePanel(createRoot(),{getState:()=>({records:[]}),saveExplanation:async(...args)=>{saved.push(args.slice(1,3));}}),{readDrafts:()=>({}),notice:{textContent:''},log:createRoot()});
+    const item={key:'t:q2',kind:'qa',seconds:200,due:false,explained:false,open:true,question:{id:'q2',role:'user',text:'왜?',seconds:200},
+      record:{id:'r2',revision:1,explanation:'',help:'none'},answers:[{id:'a2',role:'assistant',text:'AI 답 전체',seconds:200}]};
+    const editor=(chat,row=item)=>{chat.editing.add(row.key);const card=chat.mine(row);return {card,form:byTag(card,'form')[0],text:byTag(card,'textarea')[0],help:byTag(card,'select')[0]};};
+    const first=panel(),{form,text,help}=editor(first);
+    assert.equal(help.value,'','nothing is chosen for the learner');
+    text.value='내 말로 쓴 설명';form.dispatch('submit');await settle();
+    assert.deepEqual(saved,[],'nothing is saved before a level is chosen');
+    assert.match(byTag(form,'p').find(node=>node.id===help.getAttribute('aria-describedby')).textContent,/먼저 골라 주세요/);
+    assert.equal(document.activeElement,help,'focus moves to the choice');
+    help.value='partial';form.dispatch('submit');await settle();
+    assert.deepEqual(saved,[['내 말로 쓴 설명','partial']]);
+    assert.equal(editor(panel()).help.value,'','after a reload the AI answer above the editor still preselects nothing');
+    assert.equal(editor(panel(),{...item,explained:true,record:{...item.record,explanation:'전에 쓴 설명',help:'hint'}}).help.value,'hint','fixing an explanation keeps its stored level');
+  }finally{restore();globalThis.Option=option;}
+});
+
 test('pressing 이어 보기 keeps keyboard focus in the panel when the today block redraws without it',()=>{
   const restore=installDom();const calls=[];
   try{
@@ -138,7 +159,7 @@ test('explanation draft edits and deletion leave other windows’ question draft
     class Panel extends ChatPanel{build(){} render(){} focusMine(){}}
     const windowA=new Panel(createRoot(),{}),windowB=new Panel(createRoot(),{saveExplanation:async()=>{}});
     const draft=(panel,key)=>byTag(wrap(panel,key),'textarea')[0];
-    function wrap(panel,key){panel.editing.add(key);const root=createRoot();root.append(panel.mine({key,seconds:22,record:{revision:3,explanation:''}}));return root;}
+    function wrap(panel,key){panel.editing.add(key);const root=createRoot();root.append(panel.mine({key,seconds:22,record:{revision:3,explanation:''}}));byTag(root,'select')[0].value='none';return root;}
     const a=draft(windowA,'q1');a.value='draft A';a.dispatch('input');
     const b=draft(windowB,'q2');b.value='draft B';b.dispatch('input');
     assert.equal(draft(new Panel(createRoot(),{}),'q1').value,'draft A');
@@ -161,7 +182,7 @@ test('saving a same-question draft only clears the exact draft this editor last 
     let finish;
     const open=saveExplanation=>{
       const panel=new Panel(createRoot(),{saveExplanation});panel.notice={};panel.editing.add('q');
-      const form=byTag(panel.mine({key:'q',seconds:22,record:{revision:3,explanation:''}}),'form')[0];
+      const form=byTag(panel.mine({key:'q',seconds:22,record:{revision:3,explanation:''}}),'form')[0];byTag(form,'select')[0].value='none';
       return {form,text:byTag(form,'textarea')[0]};
     };
     const stale=open(async()=>{}),b=open(()=>new Promise(resolve=>{finish=resolve;}));
@@ -198,7 +219,7 @@ test('saving a reloaded explanation without typing clears its old revision',asyn
         record={revision:revision+1,explanation:text};
       }});
       panel.notice={};panel.editing.add('q');
-      const form=byTag(panel.mine({key:'q',seconds:22,record}),'form')[0];
+      const form=byTag(panel.mine({key:'q',seconds:22,record}),'form')[0];byTag(form,'select')[0].value='none';
       return {form,text:byTag(form,'textarea')[0]};
     }
     const first=reopen();first.text.value='persisted draft';first.text.dispatch('input');

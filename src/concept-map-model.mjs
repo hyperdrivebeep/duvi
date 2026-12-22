@@ -17,6 +17,12 @@ export function conceptIndex(data) {
   return indexes.get(data);
 }
 
+/**
+ * A field's one name on every screen (cards, inspector, lecture tab, 오늘): the curriculum name before its colon,
+ * "수학 기초 A: 함수에서 기울기까지" → "수학 기초 A". Headings of a whole field may add the part after it.
+ */
+export const fieldName = name => name.split(':')[0].trim();
+
 /** Fields in data order with their concepts; gap fields keep `gap` and `source`. */
 export function conceptGroups(data) {
   return data.fields.map(field => ({...field, concepts: data.concepts.filter(concept => concept.field === field.name)}));
@@ -123,7 +129,7 @@ export function materialLabel(data, concept) {
 /**
  * Per-concept counts.
  * - marked: self-marked completion of linked resources {done,total} (one per lecture); null without linked resources or progress.
- * - questions: records anchored on the concept's lectures {total,open}; null without lectures or records.
+ * - questions: records anchored on the concept's lectures {total,open,lectures:{[lectureId]:count}}; null without lectures or records.
  * - checks: attempts [{conceptId, mark}] {total,marks:{[mark]:count}} (marks from quiz-model markOf); null when attempts were not supplied.
  * - work: evidence {[conceptId]: {commits, testsPassed, testsFailed}}; null when the concept has no entry.
  */
@@ -133,7 +139,8 @@ export function conceptCounts(data, concept, {progress, records, attempts} = {},
   const marked = progress && unique.length ? {done: unique.filter(resource => resourceCompleted(roadmap, progress, resource)).length, total: unique.length} : null;
   const lectureIds = new Set(linked.filter(resource => resource.lectureId).map(resource => resource.lectureId));
   const anchored = records && lectureIds.size ? records.filter(record => lectureIds.has(String(record.anchor?.lectureId))) : null;
-  const questions = anchored && {total: anchored.length, open: anchored.filter(isOpenQuestion).length};
+  const questions = anchored && {total: anchored.length, open: anchored.filter(isOpenQuestion).length,
+    lectures: anchored.reduce((counts, record) => { const id = String(record.anchor.lectureId); return {...counts, [id]: (counts[id] || 0) + 1}; }, {})};
   const tried = attempts ? attempts.filter(attempt => attempt.conceptId === concept.id) : null;
   const checks = tried && {total: tried.length, marks: tried.reduce((marks, attempt) => ({...marks, [attempt.mark]: (marks[attempt.mark] || 0) + 1}), {})};
   const work = evidence?.[concept.id] ?? null;

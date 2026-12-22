@@ -413,8 +413,10 @@ sources and repo leave fullscreen first. None of this rebuilds the lecture stage
 element, playback time and composer draft survive every switch.
 
 Sentence toolbar (normal view): one row, ⏮ 이전 · ↻ 다시 · ⏭ 다음 on the left (full names in
-aria-label and title), then 질문하기, **⚙ <speed>** and ⛶. ⚙ opens a popover above the button
-with 속도 and 문장 끝 자동 멈춤; in fullscreen it opens below and adds 자막 위치, 자막 크기 and
+aria-label and title), then 질문하기, **⚙ <speed>** and ⛶. Since 2026-12-22 (user decision) 다시 and R play the shown
+sentence once from its start (from a pause it stops again at the sentence's end) and never turn on a loop; the loop is the
+⚙ switch 이 문장 반복. ⚙ opens a popover above the button
+with 속도, 문장 끝 자동 멈춤 and 이 문장 반복; in fullscreen it opens below and adds 자막 위치, 자막 크기 and
 **강의 완료로 표시** (fullscreen hides the header button; both stay in sync). ⚙ again, Escape
 (in native fullscreen the browser's Escape also leaves fullscreen) or a click outside closes it, and the
 fullscreen controls do not auto-hide while it is open. The status row

@@ -36,6 +36,12 @@ export function phaseComplete(roadmap,progress,phase){return (phase.resources||[
 /** An in-app task: neither a lecture nor a link, so it is opened in its roadmap stage. */
 export function inAppTask(resource){return !resource.lectureId&&!resource.url;}
 export function resourceProgressId(roadmap,resource){return resource.lectureId?orderedResources(roadmap).find(r=>String(r.lectureId)===String(resource.lectureId))?.id||resource.id:resource.id;}
+/** "MIT 1강 시작하기" before a lecture is started, "… 이어서 공부하기" once it is: an activity status, or playback saved past 5 s on this PC. */
+export function lectureActionLabel(roadmap,progress,resource,positions={}){
+  const name=/^\d+$/.test(String(resource.lectureId))?`MIT ${resource.lectureId}강`:'이 강의';
+  const started=progressStatus(progress?.[resourceProgressId(roadmap,resource)])!=='not_started'||Number(positions[resource.lectureId])>5;
+  return `${name} ${started?'이어서 공부하기':'시작하기'}`;
+}
 const markedComplete=(roadmap,progress,resource)=>progress?.[resourceProgressId(roadmap,resource)]?.completed===true;
 /** The resource whose own completion mark completes this one: itself, or its either-or partner (`alternativeOf`). */
 export function completionSource(roadmap,progress,resource){
