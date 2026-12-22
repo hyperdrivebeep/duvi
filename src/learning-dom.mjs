@@ -1,5 +1,12 @@
 import {safeWebUrl} from './learning-model.mjs';
 export function el(tag,className='',text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
+/** An element whose text shows each pair of single backticks as inline code. Only textContent and createElement are used, so
+ *  markup-looking text stays text; an unpaired backtick stays as typed. */
+export function codeText(tag,className,text){
+  const node=el(tag,className);
+  String(text).split(/`([^`\n]+)`/).forEach((part,i)=>{if(i%2)node.append(el('code','',part));else if(part)node.append(part);});
+  return node;
+}
 export function button(text,action,className=''){const node=el('button',className,text);node.type='button';if(action)node.addEventListener('click',action);return node;}
 export function link(text,url){const href=safeWebUrl(url);if(!href)return el('span','muted',text+' · 주소 확인 필요');const node=el('a','learning-link',text);node.href=href;node.target='_blank';node.rel='noopener noreferrer';return node;}
 export function field(label,name,{value,options,rows=3,required=false}={}){

@@ -1,6 +1,6 @@
-import {el,button,keepFocus} from './learning-dom.mjs';
+import {el,button,keepFocus,codeText} from './learning-dom.mjs';
 import {formatTime} from './learning-model.mjs';
-import {EVIDENCE_LABEL,TYPE_LABEL,CONFIDENCE_LABEL,evidenceText,markOf,markText,markRows,segmentLabel,sourceLabel,sourceTarget,latestAttempts,itemResult,segmentProgress,checkSummary,shownForm,shownItem,reviewText} from './quiz-model.mjs';
+import {EVIDENCE_LABEL,TYPE_LABEL,CONFIDENCE_LABEL,evidenceText,markOf,markText,markRows,segmentLabel,sourceLabel,sourceTarget,latestAttempts,itemResult,segmentProgress,checkSummary,shownForm,shownItem,reviewText,outcomeText} from './quiz-model.mjs';
 
 // 확인 문제: one question at a time for a lecture segment. Predict first, pick a confidence, then check against the
 // stored answer and its evidence status. AI-only answers are always labelled unverified; nothing here runs code.
@@ -15,7 +15,7 @@ function radios(name,options,selected,onChange){
   for(const [value,text] of options){
     const label=el('label',value===selected?'quiz-option is-selected':'quiz-option'),input=el('input');
     input.type='radio';input.name=name;input.value=value;input.checked=value===selected;input.addEventListener('change',()=>onChange(value));
-    label.append(input,el('span','',text));group.append(label);
+    label.append(input,codeText('span','',text));group.append(label);
   }
   return group;
 }
@@ -51,13 +51,15 @@ function optionReasons(item,prediction){
   const list=el('ul','quiz-reasons');
   item.options.forEach((option,i)=>{
     // Mark, option and reason on their own lines: an option can be several lines of program output.
-    const row=el('li');row.append(el('span','quiz-reason-mark',`${option===item.answer?'○ 정답':'✕ 오답'}${option===prediction?' · 내 답':''}`),el('span','quiz-reason-option',option),el('span','quiz-reason',item.reasons[i]));list.append(row);
+    const row=el('li');row.append(el('span','quiz-reason-mark',`${option===item.answer?'○ 정답':'✕ 오답'}${option===prediction?' · 내 답':''}`),codeText('span','quiz-reason-option',option),codeText('span','quiz-reason',item.reasons[i]));list.append(row);
   });
   return [el('p','quiz-label','보기마다 맞고 틀린 이유 (AI 제안)'),list];
 }
 
-/** lecturePicker: an optional node (the shell's 강의 select) shown in the title row instead of the lecture title. */
-export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}){
+/** lecturePicker: an optional node (the shell's 강의 select) shown in the title row instead of the lecture title. itemId opens
+ *  that question (its review variant when one is due); focus moves focus to the question once loaded (opened from a link). */
+export function renderQuizScreen(root,api,{lectureId,segmentId,itemId,focus=false,lecturePicker}={}){
+  let pendingItem=itemId||null,pendingFocus=focus;
   const view={lectureId:String(lectureId),segmentId:segmentId||null,status:null,attempts:[],index:0,phase:'answer',draft:{prediction:'',confidence:''},attempt:null,review:null,explanation:'',notice:'',loadError:'',
     gen:{state:'idle',concepts:'',excerpts:[],excerpt:{repo:'',path:'',startLine:'1',endLine:'40'},preview:null,models:[],model:'',error:''}};
   const page=el('div','quiz-page'),bar=el('div','quiz-bar'),screen=el('section','quiz-screen');screen.append(page,bar);root.replaceChildren(screen);
@@ -70,14 +72,18 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     const form=view.phase==='result'&&view.attempt?(view.attempt.variant?'variant':'original'):shownForm(stored,latestAttempts(view.attempts));
     return {...shownItem(stored,form),variantForm:form==='variant'};
   };
-  async function load(){
+  async function load({focus=false}={}){
+    pendingFocus||=focus===true;
     try{
       const [status,learning]=await Promise.all([api.quiz(view.lectureId),api.learning()]);view.status=status;view.attempts=learning.attempts||[];view.loadError='';
       if(!status.segments.some(row=>row.id===view.segmentId))view.segmentId=(status.segments.find(row=>row.set)||status.segments[0])?.id||null;
       view.gen.state=status.generating?'generating':view.gen.state==='generating'?'idle':view.gen.state;
+      // A question that no longer exists (set remade) leaves the segment's first question, as before.
+      if(pendingItem){const at=items().findIndex(item=>item.id===pendingItem);if(at>=0){view.index=at;resetQuestion();}pendingItem=null;}
       view.index=Math.min(view.index,Math.max(0,items().length-1));
     }catch(error){view.loadError=errorText(error);}
     render();
+    if(pendingFocus){pendingFocus=false;const target=heading||page.querySelector('h1');if(target){target.tabIndex=-1;target.focus();}}
   }
   function selectSegment(id){view.segmentId=id;view.index=0;view.regenerate=false;resetQuestion();view.gen={...view.gen,state:'idle',preview:null,error:''};render();}
   function header(){
@@ -172,8 +178,8 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     const item=present(stored);
     const card=el('div','quiz-question'),meta=el('div','quiz-meta');
     meta.append(el('span','',`확인 문제 ${list.indexOf(stored)+1}/${list.length} · ${TYPE_LABEL[item.type]}${item.variantForm?' · 복습: 숫자나 상황을 바꾼 문제':''}`),el('span','','출처: '),sourceChip(api,sourceLabel(item.source),sourceTarget(item.source,view.lectureId)));
-    const prompt=el('h2','quiz-prompt',item.prompt);card.append(meta,el('p','quiz-evidence',evidenceText(item.evidence)),prompt);
-    if(item.think)card.append(el('p','quiz-think',`생각해 보기 · ${item.think}`));
+    const prompt=codeText('h2','quiz-prompt',item.prompt);heading=prompt;card.append(meta,el('p','quiz-evidence',evidenceText(item.evidence)),prompt);
+    if(item.think)card.append(codeText('p','quiz-think',`생각해 보기 · ${item.think}`));
     if(view.phase!=='result')anchor||=prompt;
     // The question's fixed code is shown, never run here: its output was recorded once when the set was generated.
     if(item.code)card.append(el('pre','quiz-code',item.code));
@@ -182,16 +188,18 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     else{const field=textInput('내 예측·답',view.draft.prediction,value=>{view.draft.prediction=value;syncBar();},{rows:3});field.input.disabled=!answering;card.append(field.wrap);}
     const confidence=el('div','quiz-confidence');confidence.append(el('span','quiz-muted','확신'),radios('confidence',Object.entries(CONFIDENCE_LABEL),view.draft.confidence,value=>{if(answering){view.draft.confidence=value;render();}}));card.append(confidence);
     if(view.phase==='grade'){
-      card.append(el('p','quiz-label',answerLabel(item,true)),el('p','quiz-answer',item.answer),...executionNotes(item));
+      card.append(el('p','quiz-label',answerLabel(item,true)),codeText('p','quiz-answer',item.answer),...executionNotes(item));
       card.append(...quoteBlock(item));
       const grade=el('div','quiz-actions');grade.append(el('span','quiz-muted','내 답은'),button('맞았음',()=>save(item,'right'),'quiz-button'),button('틀렸음',()=>save(item,'wrong'),'quiz-button'));card.append(grade);
     }
     if(view.phase==='result'&&view.attempt){
       const a=view.attempt,result=el('div','quiz-result');
-      const outcome=el('p','quiz-outcome',markText(a));anchor||=outcome;
-      result.append(outcome,el('p','quiz-muted',`확신 ${CONFIDENCE_LABEL[a.confidence]}${a.grading==='self'&&markOf(a)!=='self'?' · 내가 채점':''}`));
-      result.append(el('p','quiz-label',answerLabel(item)),el('p','quiz-answer',item.answer),...executionNotes(item),...optionReasons(item,a.prediction),...quoteBlock(item));
-      result.append(el('p','quiz-muted',reviewText(a,view.review)));
+      // Focus lands here: the plain outcome and the next review date, so a keyboard or screen-reader user gets both. The
+      // evidence mark below is display only. The next question follows at once, before the explanation and the list.
+      const outcome=el('p','quiz-outcome',`${outcomeText(a)} ${reviewText(a,view.review)}`);anchor||=outcome;
+      const next=el('div','quiz-actions');next.append(button(nextLabel(),nextQuestion,'quiz-button primary'));
+      result.append(outcome,el('p','quiz-mark',markText(a)),el('p','quiz-muted',`확신 ${CONFIDENCE_LABEL[a.confidence]}${a.grading==='self'&&markOf(a)!=='self'?' · 내가 채점':''}`),next);
+      result.append(el('p','quiz-label',answerLabel(item)),codeText('p','quiz-answer',item.answer),...executionNotes(item),...optionReasons(item,a.prediction),...quoteBlock(item));
       const why=textInput(a.result==='wrong'?'왜 달랐나 · 내 말로':'내 말로 설명',view.explanation||a.explanation,value=>{view.explanation=value;},{rows:3});
       const actions=el('div','quiz-actions');actions.append(button('설명 저장',saveExplanation,'quiz-button'));
       if(item.evidence==='ai_unverified')actions.append(button('내가 확인 (답이 맞다)',()=>itemAction(item,'confirm'),'quiz-button'));
@@ -208,7 +216,7 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     for(const text of ['문제','출처','정답 근거','내 결과',''])head.append(el('th','',text));tableNode.append(head);
     for(const item of set.items){
       const row=el('tr',active[view.index]===item?'is-current':''),first=el('td'),retired=item.evidence==='retired';
-      const pick=button(`${active.includes(item)?active.indexOf(item)+1+'. ':''}${item.prompt}`,()=>{view.index=active.indexOf(item);resetQuestion();render();},'quiz-row-button');pick.disabled=retired;if(active[view.index]===item)pick.setAttribute('aria-current','true');first.append(pick);
+      const pick=codeText('button','quiz-row-button',`${active.includes(item)?active.indexOf(item)+1+'. ':''}${item.prompt}`);pick.type='button';pick.addEventListener('click',()=>{view.index=active.indexOf(item);resetQuestion();render();});pick.disabled=retired;if(active[view.index]===item)pick.setAttribute('aria-current','true');first.append(pick);
       const source=el('td');source.append(sourceChip(api,sourceLabel(item.source),sourceTarget(item.source,view.lectureId)));
       const action=el('td');if(retired)action.append(button('되살리기',()=>itemAction(item,'restore'),'quiz-text-button'));
       row.append(first,source,el('td','',evidenceText(item.evidence)),el('td','',itemResult(item,latest)),action);tableNode.append(row);
@@ -217,11 +225,14 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
   }
   // anchor: where focus goes when the control that had it is not drawn again (UI-05): the generation state, the question, or
   // the result line; otherwise the screen title.
-  let primary=null,anchor=null;
+  // heading: the drawn question's heading, where focus goes when the screen is opened from a link.
+  let primary=null,anchor=null,heading=null;
+  const nextLabel=()=>view.index+1<items().length?'다음 문제':'처음 문제로';
+  function nextQuestion(){view.index=(view.index+1)%items().length;resetQuestion();render();}
   function syncBar(){if(primary&&view.phase==='answer')primary.disabled=!view.draft.prediction.trim()||!view.draft.confidence;}
   function render(){keepFocus(screen,draw,()=>anchor||page.querySelector('h1'));}
   function draw(){
-    page.replaceChildren();bar.replaceChildren();primary=null;anchor=null;
+    page.replaceChildren();bar.replaceChildren();primary=null;anchor=null;heading=null;
     const bare=()=>{const head=el('div','quiz-head');head.append(el('h1','','확인 문제'));if(lecturePicker)head.append(lecturePicker);return head;};
     if(view.loadError){page.append(bare(),el('p','quiz-state','✕ '+view.loadError),button('다시 불러오기',load,'quiz-button'));return;}
     if(!view.status){page.append(bare(),el('p','quiz-muted','불러오는 중…'));return;}
@@ -237,8 +248,7 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     if(set&&list.length&&!['generating'].includes(view.gen.state)){
       const item=list[Math.min(view.index,list.length-1)];page.append(question(item,list),table(set));
       bar.append(el('span','quiz-muted',NOTE));
-      if(view.phase==='result'){primary=button(view.index+1<list.length?'다음 문제':'처음 문제로',()=>{view.index=(view.index+1)%list.length;resetQuestion();render();},'quiz-button primary');bar.append(primary);}
-      else if(view.phase==='answer'){
+      if(view.phase==='answer'){
         bar.append(button('건너뛰기',()=>{view.index=(view.index+1)%list.length;resetQuestion();render();},'quiz-button'));
         primary=button('확인',()=>check(present(item)),'quiz-button primary');bar.append(primary);syncBar();
       }

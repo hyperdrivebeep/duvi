@@ -1,4 +1,4 @@
-import {el,button,link,keepFocus} from './learning-dom.mjs';
+import {el,button,link,keepFocus,codeText} from './learning-dom.mjs';
 import {inAppTask,formatTime,lectureActionLabel} from './learning-model.mjs';
 import {NO_EVIDENCE,evidenceLog} from './quiz-model.mjs';
 import {recallForm} from './recall-form.mjs';
@@ -41,7 +41,7 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
   function group(minutes,scope){const block=el('section','today-block'),head=el('div','today-block-head');head.append(el('h2','',minutes),el('span','',scope));block.append(head);return block;}
   function row(time,title,sub,action){
     // A long question or caption is cut at three lines; the whole text is in its tooltip.
-    const node=el('div','today-row'),text=el('div','today-row-text'),name=el('p','today-row-title',title);name.title=title;text.append(name);if(sub)text.append(el('span','review-muted',sub));
+    const node=el('div','today-row'),text=el('div','today-row-text'),name=codeText('p','today-row-title',title);name.title=title;text.append(name);if(sub)text.append(el('span','review-muted',sub));
     node.append(typeof time==='string'?el('span','today-time',time):time,text);if(action)node.append(action);return node;
   }
   function more(block,hidden,label,target){if(hidden>0){const line=el('p','review-muted',`외 ${hidden}개 · `);line.append(linkButton(label,()=>api.open(target)));block.append(line);}}
@@ -67,7 +67,7 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
       const saved=row(timeLink(work,record),recordName(record),`✓ 회상 저장 · 다음 복습 ${record.reviewDueAt?dayText(record.reviewDueAt):'없음'}`);saved.dataset.saved='';saved.tabIndex=-1;saved.setAttribute('role','status');block.append(saved);
     }
     for(const attempt of work.attempts.slice(0,ROWS)){
-      const solve=button('풀기',()=>api.open({kind:'quiz',lectureId:String(attempt.lectureId),segmentId:attempt.segmentId}),'quiz-button');solve.setAttribute('aria-label',`확인 문제 풀기 · ${short(attempt.lectureId)}`);
+      const solve=button('풀기',()=>api.open({kind:'quiz',lectureId:String(attempt.lectureId),segmentId:attempt.segmentId,itemId:attempt.itemId}),'quiz-button');solve.setAttribute('aria-label',`확인 문제 풀기 · ${short(attempt.lectureId)}`);
       block.append(row(`${short(attempt.lectureId)} 확인 문제`,attempt.item.prompt,`${dueText(attempt,now())} · 확인 문제 화면에서 풉니다`,solve));
     }
     more(block,work.attempts.length-ROWS,'확인 문제 화면에서 보기',{kind:'quiz'});

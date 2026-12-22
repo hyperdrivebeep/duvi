@@ -549,7 +549,7 @@ function lectureQuizChanged({keep=false}={}){
   tabLabel('stageConceptTab','개념',lectureConcepts(mapData,lectureId).length);
   void refreshQuizCount(lectureId);if(studyView.selectedTab()==='quiz')showLectureQuiz();if(studyView.selectedTab()==='concepts')showLectureConcepts();
 }
-function showQuiz({lectureId,segmentId}={}){
+function showQuiz({lectureId,segmentId,itemId,focus}={}){
   lectureId=String(lectureId||'');
   const select=$('quizLecture'),rows=libraryUI.rows;
   select.replaceChildren(new Option('강의를 고르세요',''),...rows.map(row=>new Option(row.title.split(' | ')[0],String(row.number))));
@@ -560,8 +560,8 @@ function showQuiz({lectureId,segmentId}={}){
     const page=document.createElement('div');page.className='quiz-page';page.append(head,empty);const screen=document.createElement('section');screen.className='quiz-screen';screen.append(page);$('quizRoot').replaceChildren(screen);return;
   }
   const mounted=mounts.quiz;
-  if(mounted?.lectureId===lectureId&&(!segmentId||mounted.view.segmentId===segmentId)){void mounted.reload();return;}
-  mounts.quiz={lectureId,...renderQuizScreen($('quizRoot'),views,{lectureId,segmentId,lecturePicker:$('quizPicker')})};
+  if(mounted?.lectureId===lectureId&&!itemId&&(!segmentId||mounted.view.segmentId===segmentId)){void mounted.reload({focus});return;}
+  mounts.quiz={lectureId,...renderQuizScreen($('quizRoot'),views,{lectureId,segmentId,itemId,focus,lecturePicker:$('quizPicker')})};
 }
 $('quizLecture').onchange=()=>showQuiz({lectureId:$('quizLecture').value,segmentId:String(lecture?.number)===$('quizLecture').value?segmentIdAt(video.currentTime):undefined});
 function showReview(){if(mounts.review)void mounts.review.reload();else mounts.review=renderReviewScreen($('reviewRoot'),views,{data:mapData});}
@@ -601,7 +601,8 @@ async function openTarget(target){
       if(String(lecture?.number)!==lectureId){await refreshLibrary(lectureId);if($('lecture').value!==lectureId)throw new Error('이 강의를 내 강의에서 찾을 수 없습니다.');await load(lectureId);}
       if(Number.isFinite(seconds))seekTime(seconds);
     },
-    quiz:({lectureId,segmentId})=>{if(shell.current()==='quiz')showQuiz({lectureId,segmentId});else{quizTarget={lectureId,segmentId};shell.show('quiz');}},
+    // Opened from a link (the lecture tab's 풀기, 오늘's 풀기): focus goes to the question; itemId opens that question.
+    quiz:({lectureId,segmentId,itemId})=>{const target={lectureId,segmentId,itemId,focus:true};if(shell.current()==='quiz')showQuiz(target);else{quizTarget=target;shell.show('quiz');}},
     records:()=>{learningUI.recordFilter='all';return learningUI.open('records');},
     review:()=>learningUI.open('review'),roadmap:({itemId})=>learningUI.open('roadmap',itemId),backup:()=>learningUI.open('backup'),
     // 쓰기 from the 오늘 hub: the question's lecture at its time, with its explanation editor open in the 질문 tab.
