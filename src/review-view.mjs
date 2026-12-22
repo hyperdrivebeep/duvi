@@ -40,7 +40,8 @@ export function renderReviewScreen(root,api,{now=Date.now,data=EMPTY_MAP}={}){
   function apply({state,roadmap}){view.state=state;if(roadmap)view.roadmap=roadmap;view.loadError='';render();}
   function group(minutes,scope){const block=el('section','today-block'),head=el('div','today-block-head');head.append(el('h2','',minutes),el('span','',scope));block.append(head);return block;}
   function row(time,title,sub,action){
-    const node=el('div','today-row'),text=el('div','today-row-text');text.append(el('p','',title));if(sub)text.append(el('span','review-muted',sub));
+    // A long question or caption is cut at three lines; the whole text is in its tooltip.
+    const node=el('div','today-row'),text=el('div','today-row-text'),name=el('p','today-row-title',title);name.title=title;text.append(name);if(sub)text.append(el('span','review-muted',sub));
     node.append(typeof time==='string'?el('span','today-time',time):time,text);if(action)node.append(action);return node;
   }
   function more(block,hidden,label,target){if(hidden>0){const line=el('p','review-muted',`외 ${hidden}개 · `);line.append(linkButton(label,()=>api.open(target)));block.append(line);}}
