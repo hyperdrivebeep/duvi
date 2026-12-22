@@ -161,3 +161,21 @@ test('Escape closes 내 강의 wherever focus is and returns focus to ☰ 내 �
     dialogOpen=false;library.hidden=true;const closed=press();assert.equal(closed.defaultPrevented,false,'a closed panel leaves Escape alone');
   }finally{globalThis.document=saved;}
 });
+test('settings name the ChatGPT button in Korean and list every key the transcript and fullscreen handle; the repository section shows no internal names',async()=>{
+  const {transcriptStep}=await import('../src/transcript-keys.mjs');
+  const {renderSourcesSettings}=await import('../src/sources-settings.mjs');
+  const {installDom,createRoot,byTag,settle}=await import('./fake-dom.mjs');
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8'),settings=html.split('id="settingsDialog"')[1].split('</dialog>')[0];
+  assert.match(settings.match(/<button id="connect"[^>]*>([^<]+)</)[1],/^[^A-Za-z]*ChatGPT[^A-Za-z]*$/);
+  const keys=new Set([...settings.matchAll(/<kbd>([^<]+)<\/kbd>/g)].map(match=>match[1]));
+  const glyph={ArrowUp:'↑',ArrowDown:'↓',Home:'Home',End:'End'};
+  for(const key of Object.keys(glyph)){assert.notEqual(transcriptStep(key,1,3),null);assert.ok(keys.has(glyph[key]),key);}
+  for(const key of ['Esc','Tab','Enter','Shift'])assert.ok(keys.has(key),key);
+  const undo=installDom();
+  try{
+    const root=createRoot(),{reload}=renderSourcesSettings(root,{sources:async()=>({origin:'env',repos:[]}),setSources:async()=>({origin:'settings',repos:[]})});
+    await reload();await settle();
+    const visible=root.textContent+byTag(root,'input').map(input=>input.placeholder).join(' ');
+    assert.doesNotMatch(visible+settings,/glorious-purpose|push|DUVI_|돌아보기|미리보기의 연결/);
+  }finally{undo();}
+});

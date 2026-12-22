@@ -10,6 +10,7 @@ import {TranslationService} from './chatgpt-translate.mjs';
 import {LectureLibrary} from './library.mjs';
 import {LearningService} from './learning-service.mjs';
 import {LocalASR} from './local-asr.mjs';
+import {MAX_BACKUP_BYTES} from '../src/lecture-limits.mjs';
 export const ROOT=path.resolve(fileURLToPath(new URL('.',import.meta.url)));
 const staticFiles=new Set(['/index.html','/app.mjs','/core.mjs','/style.css','/media.mjs']);
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.vtt':'text/vtt; charset=utf-8','.woff2':'font/woff2','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png'};
@@ -79,7 +80,7 @@ export function createServer({auth,translations,library,root=ROOT,staticRoot=roo
           if(asrRoute&&!asrRoute[2]){
             json(res,202,{job:await asr.start(s.id,req,asrRoute[1])});return;
           }
-          body=await readJSON(req,pathname==='/api/learning/import/preview'?16*1024*1024+1024:2300000);
+          body=await readJSON(req,pathname==='/api/learning/import/preview'?MAX_BACKUP_BYTES+1024:2300000);
         }
         if(asrRoute&&req.method==='GET'&&!asrRoute[2]){json(res,200,{job:asr.status(s.id,asrRoute[1])});return;}
         if(asrRoute&&req.method==='POST'&&asrRoute[2]){json(res,200,{job:asr.cancel(s.id,asrRoute[1])});return;}

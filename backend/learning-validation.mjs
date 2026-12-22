@@ -1,5 +1,5 @@
 import {AppError} from './chatgpt-auth.mjs';
-import {validKey,MAX_LECTURE_SECONDS} from '../src/lecture-limits.mjs';
+import {validKey,MAX_LECTURE_SECONDS,MAX_BACKUP_BYTES} from '../src/lecture-limits.mjs';
 
 export const MAX_BYTES=16*1024*1024;
 export const TEXT_FIELDS=['title','question','explanation','observation','assumptions','alternative','prediction','result','revisionNote'];
@@ -30,6 +30,8 @@ export function date(value,nullable=false){if(nullable&&(value===null||value==='
 export function array(value,max=2000){if(!Array.isArray(value)||value.length>max)invalid();return value;}
 export function unique(rows,key){const seen=new Set();for(const row of rows){const value=key(row);if(seen.has(value))invalid('중복 식별자가 있습니다.');seen.add(value);}return rows;}
 export function bounded(value){if(Buffer.byteLength(JSON.stringify(value))>MAX_BYTES)throw new AppError('학습 백업은 16MB 이하로 나누어 보관하세요.','too_large',413);return value;}
+/** The learning state stays within MAX_BYTES; a full backup adds lectures and translations and has its own cap. */
+export function boundedBackup(value){if(Buffer.byteLength(JSON.stringify(value))>MAX_BACKUP_BYTES)throw new AppError('전체 백업이 128MB를 넘습니다. 번역은 「여러 PC에서 이어 공부하기」의 동기화 폴더로 옮기세요.','too_large',413);return value;}
 export function anchor(value){
   if(value===null||value===undefined)return null;
   keys(value,['lectureId','seconds','sourceText','translation','alignmentRevision','cueStart','cueEnd']);
@@ -54,7 +56,7 @@ export function storedRecord(value){
   const result={...recordInput({...snapshot(value),id:value.id}),schemaVersion:1,revision:integer(value.revision,1),createdAt:date(value.createdAt),updatedAt:date(value.updatedAt),originalExplanation:text(value.originalExplanation)};
   result.history=unique(array(value.history,500).map(entry=>{
     keys(entry,['revision','at','record','device']);
-    // device labels an edit made on another PC that a sync merge kept in history.
+    // device names the PC that wrote this edit when a sync merge moved it to history (it can be this PC).
     return {revision:integer(entry.revision,1,result.revision-1),at:date(entry.at),record:recordInput(entry.record),...(entry.device!==undefined&&{device:text(entry.device,80)})};
   }),row=>row.revision);
   result.reviews=unique(array(value.reviews,500).map(entry=>{

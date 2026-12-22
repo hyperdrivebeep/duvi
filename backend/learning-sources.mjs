@@ -33,7 +33,7 @@ export class LearningSources{
   }
   async get(){
     const repos=await this.list(),origin=await read(this.settingsFile)?'settings':repos.length?'env':'none';
-    return {origin,repos:await Promise.all(repos.map(async row=>({...row,available:await this.directory(row.path).then(()=>true,()=>false)}))),defaultTests:DEFAULT_TEST_PATTERNS,example:'glorious-purpose 로컬 클론 (예: C:\\Users\\<사용자>\\glorious-purpose)'};
+    return {origin,repos:await Promise.all(repos.map(async row=>({...row,available:await this.directory(row.path).then(()=>true,()=>false)}))),defaultTests:DEFAULT_TEST_PATTERNS};
   }
   async directory(value){
     let folder;try{folder=await realpath(value);if(!(await stat(folder)).isDirectory())throw new Error();}catch{throw new AppError('저장소 폴더를 찾을 수 없습니다.','source_missing',404);}

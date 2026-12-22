@@ -59,7 +59,7 @@ test('future timestamps cannot win on export or when read from another PC',async
   const {a,b,folder}=await pair(t),now=1700000000000;a.now=b.now=()=>now;
   const positions={1:{seconds:300,updatedAt:now+300000},2:{seconds:90,updatedAt:now+300001},
     3:{seconds:60,updatedAt:now+86400000},4:{seconds:Infinity,updatedAt:now+86400000}};
-  const warning='기기 시각보다 5분 넘게 앞선 이어보기 위치 2강을 건너뛰었습니다.';
+  const warning='기기 시각보다 5분 넘게 앞선 2개 강의의 이어보기 위치를 건너뛰었습니다.';
   const exported=await a.export({positions});assert.equal(exported.positionCount,1);assert.equal(exported.positionWarning,warning);
   const deviceId=(await a.get()).deviceId,file=path.join(folder,'positions',`${deviceId}.json`);
   const packet=JSON.parse(await readFile(file));packet.positions=positions;await writeFile(file,JSON.stringify(packet));

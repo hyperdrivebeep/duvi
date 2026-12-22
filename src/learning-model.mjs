@@ -85,7 +85,7 @@ function stamp(value){
 /** Edits and reviews as Markdown list lines; each saved text is a nested line under its entry. */
 function historyMarkdown(record){
   const e=markdownEscape,nested=(label,text)=>`  - ${label}: ${e(text).replace(/\n/g,'\n    ')}`;
-  const edits=(record.history||[]).map(entry=>[`- 수정 ${entry.revision} · ${stamp(entry.at)} · ${e(HELP[entry.record?.help]||'도움 미기록')}${entry.device?` · 다른 PC(${e(entry.device)})에서 수정`:''}`,
+  const edits=(record.history||[]).map(entry=>[`- 수정 ${entry.revision} · ${stamp(entry.at)} · ${e(HELP[entry.record?.help]||'도움 미기록')}${entry.device?` · ${e(entry.device)}에서 쓴 설명 (PC 기록을 합칠 때 이력으로 옮김)`:''}`,
     ...FIELD_LABELS.filter(([key])=>entry.record?.[key]?.trim()).map(([key,label])=>nested(label,entry.record[key]))].join('\n'));
   const reviews=(record.reviews||[]).map(entry=>[`- ${stamp(entry.at)} · ${e(HELP[entry.help]||'도움 미기록')} · 다음 복습 ${entry.intervalDays}일 뒤 (${stamp(entry.nextDueAt).slice(0,10)})`,nested('회상',entry.reflection)].join('\n'));
   return `### 수정 이력\n\n${edits.join('\n')||'수정 이력 없음'}\n\n### 복습 이력\n\n${reviews.join('\n')||'복습 이력 없음'}`;

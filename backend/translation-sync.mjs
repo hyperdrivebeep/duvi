@@ -78,7 +78,7 @@ export class TranslationSync {
         for await(const {name} of await opendir(remote)){
           if(!name.endsWith('.json')||!validKey(name.slice(0,-5)))continue;
           if(names.length===526){
-            summary.translationWarnings.push('한 기기의 번역은 한 번에 최대 526강까지만 확인합니다.');
+            summary.translationWarnings.push('한 기기의 번역은 한 번에 최대 526개 강의까지만 확인합니다.');
             break;
           }
           names.push(name);

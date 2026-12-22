@@ -46,10 +46,10 @@ export function cache(value,project=false){
   }));return result;
 }
 export function backup(value,{project=false}={}){
-  v.bounded(value);v.keys(value,['schemaVersion','exportedAt','learning','library','folders','translations']);if(value.schemaVersion!==1)v.invalid('지원하지 않는 백업 버전입니다.');
+  v.boundedBackup(value);v.keys(value,['schemaVersion','exportedAt','learning','library','folders','translations']);if(value.schemaVersion!==1)v.invalid('지원하지 않는 백업 버전입니다.');
   const result={schemaVersion:1,exportedAt:v.date(value.exportedAt),learning:v.state(value.learning),library:v.unique(v.array(value.library,526).map(row=>lecture(row,project)),row=>String(row.number)),folders:v.unique(v.array(value.folders,1000).map(row=>folder(row,project)),row=>row.id),translations:v.unique(v.array(value.translations,526).map(row=>cache(row,project)),row=>String(row.lecture))};
   const available=new Set(result.library.map(row=>String(row.number)));
   for(const row of result.folders)if(row.lectureIds.some(key=>!available.has(key)))v.invalid('백업에 폴더의 강의가 누락되었습니다.');
   for(const row of result.translations)if(!available.has(String(row.lecture)))v.invalid('백업에 번역의 강의가 누락되었습니다.');
-  return v.bounded(result);
+  return v.boundedBackup(result);
 }

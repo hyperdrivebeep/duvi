@@ -28,7 +28,7 @@ function resumePositions(value,now){
   }
   return {positions:Object.fromEntries(rows),future};
 }
-const futurePositionWarning=count=>count?`기기 시각보다 5분 넘게 앞선 이어보기 위치 ${count}강을 건너뛰었습니다.`:'';
+const futurePositionWarning=count=>count?`기기 시각보다 5분 넘게 앞선 ${count}개 강의의 이어보기 위치를 건너뛰었습니다.`:'';
 async function read(file,fallback){try{return JSON.parse(await readFile(file,'utf8'));}catch(error){if(error.code==='ENOENT')return fallback;throw error;}}
 async function exists(file){try{await stat(file);return true;}catch(error){if(error.code==='ENOENT')return false;throw error;}}
 
@@ -59,7 +59,8 @@ export function mergeRecord(local,incoming,{localDevice,incomingDevice}){
   const history=[...winner.history,{revision:top+1,at:loser.updatedAt,record:v.snapshot(loser),device:incomingWins?localDevice:incomingDevice}].slice(-500);
   const reviews=[...new Map([...local.reviews,...incoming.reviews].map(row=>[row.id,row])).values()].sort((a,b)=>time(a.at)-time(b.at)).slice(-500);
   const first=time(local.createdAt)<=time(incoming.createdAt)?local:incoming;
-  return {record:answered({...winner,revision:top+2,history,reviews,reviewDueAt:later(local.reviewDueAt,incoming.reviewDueAt),createdAt:first.createdAt,originalExplanation:first.originalExplanation},loser),result:'conflict'};
+  return {record:answered({...winner,revision:top+2,history,reviews,reviewDueAt:later(local.reviewDueAt,incoming.reviewDueAt),createdAt:first.createdAt,originalExplanation:first.originalExplanation},loser),result:'conflict',
+    stays:incomingWins?'incoming':'local',kept:winner.explanation,moved:loser.explanation};
 }
 /** Chat messages are never edited, so two copies of a thread merge into the union of their messages. */
 export function mergeThread(local,incoming){
@@ -100,8 +101,9 @@ export function mergeLearning(current,incoming,devices){
   const records=new Map(current.records.map(row=>[row.id,row]));
   for(const row of incoming.records){
     const local=records.get(row.id);if(!local){records.set(row.id,row);summary.added++;continue;}
-    const {record,result}=mergeRecord(local,row,devices);records.set(row.id,record);
-    if(result==='conflict')summary.conflicts.push({id:row.id,question:record.question||record.title||record.explanation.slice(0,80)});else summary[result]++;
+    const {record,result,stays,kept,moved}=mergeRecord(local,row,devices);records.set(row.id,record);
+    // stays names the side whose explanation becomes current; moved is the other side's, kept in the record's history.
+    if(result==='conflict')summary.conflicts.push({id:row.id,question:record.question||record.title||record.explanation.slice(0,80),stays,kept,moved});else summary[result]++;
   }
   const progress={...current.progress};
   for(const [key,row]of Object.entries(incoming.progress)){
@@ -183,7 +185,7 @@ export class LearningSync{
         }
       }catch{positionWarnings.push('이어보기 위치 파일을 쓰지 못했습니다.');}
       await this.writer(path.join(folder,name),{format:SYNC_FORMAT,schemaVersion:1,deviceId:settings.deviceId,deviceName:settings.deviceName,exportedAt,learning});
-      return {file:name,exportedAt,records:learning.records.length,progress:Object.keys(learning.progress).length,positionCount:written,positionWarning:positionWarnings.filter(Boolean).join(' '),...result};
+      return {file:name,exportedAt,records:learning.records.length,progress:Object.keys(learning.progress).length,chats:learning.chats.length,positionCount:written,positionWarning:positionWarnings.filter(Boolean).join(' '),...result};
     });
   }
   preview(body){
