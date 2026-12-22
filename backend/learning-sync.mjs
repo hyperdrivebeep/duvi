@@ -157,7 +157,7 @@ export class LearningSync{
       for(const name of names.sort()){
         const match=name.match(FILE);if(!match||match[1]===settings.deviceId)continue;
         try{const peer=this.parse(await read(path.join(settings.folder,name),null),match[1]);peers.push({deviceId:peer.deviceId,deviceName:peer.deviceName,exportedAt:peer.exportedAt,records:peer.learning.records.length});}
-        catch{peers.push({deviceId:match[1],error:'읽을 수 없는 동기화 파일입니다.'});}
+        catch{peers.push({deviceId:match[1],error:'읽을 수 없는 동기화 파일입니다. 그 PC가 더 새 Duvi를 쓰면 이 PC의 Duvi도 업데이트하세요.'});}
       }
     }
     return {...settings,peers};

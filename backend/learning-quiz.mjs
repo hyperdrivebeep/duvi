@@ -20,25 +20,34 @@ export const SEGMENT_SECONDS=600;
 export const QUIZ_MARKER='Duvi 확인 문제 자료(JSON)';
 export {RUNNER_LIMITS};
 export const QUIZ_LIMITS=Object.freeze({items:12,minQuote:8,payloadChars:40000,concepts:12,tokens:8,tokenMs:600000,timeoutMs:180000,recall:2});
-/**
- * Days until the next review (user decision 2026-12-22, "다 대안대로"). Consecutive right answers to one question climb the
- * ladder of the confidence given (low or medium 3, 7, 14, 21; high 7, 14, 21); a wrong answer goes back to 1 day. A right
- * answer that only matches an unverified AI answer (ai_unverified) or that the learner graded themselves waits at most 3
- * days. Attempts saved earlier keep their stored reviewDueAt.
- */
-export const REVIEW_LADDER=Object.freeze({low:[3,7,14,21],medium:[3,7,14,21],high:[7,14,21]});
+export const REVIEW_LADDER=Object.freeze([3,7,14,21]);
 export const REVIEW_WRONG_DAYS=1,REVIEW_CAP_DAYS=3;
-/** Right answers to the question in a row, ending with its latest attempt (oldest first by createdAt). */
-export function rightStreak(attempts,itemId){
-  const rows=attempts.filter(row=>row.itemId===itemId).sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt));
-  let streak=0;for(let i=rows.length-1;i>=0&&rows[i].result==='right';i--)streak++;return streak;
-}
-/** reason: wrong, ai (unverified AI answer), self (self-graded) or streak; limit is the longest wait that reason allows. */
-export function reviewPlan({result,confidence,evidence,grading,streak}){
-  if(result!=='right')return {days:REVIEW_WRONG_DAYS,streak:0,reason:'wrong',limit:REVIEW_WRONG_DAYS};
-  const ladder=REVIEW_LADDER[confidence],days=ladder[Math.min(Math.max(streak,1),ladder.length)-1];
-  const reason=evidence==='ai_unverified'?'ai':grading==='self'?'self':'streak';
-  return reason==='streak'?{days,streak,reason,limit:ladder.at(-1)}:{days:Math.min(days,REVIEW_CAP_DAYS),streak,reason,limit:REVIEW_CAP_DAYS};
+const DAY=86400000;
+// createdAt order, the attempt id breaking ties, so two PCs holding the same attempts replay them the same way.
+const byTime=(a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)||(a.id<b.id?-1:a.id>b.id?1:0);
+/**
+ * The next review of one question (user decision 2026-12-22, "다 대안대로", corrected after the PR #65 review). The question's
+ * attempts, original and review variant together, are replayed up to `attempt` to find the last earned rung of 3, 7, 14, 21:
+ * - wrong, at any time: the rung is lost and the review is 1 day after that answer;
+ * - right before the previous attempt's stored reviewDueAt (early, e.g. again right after seeing the answer, also right after a
+ *   wrong one): nothing changes, the attempt keeps that reviewDueAt;
+ * - right on or after that date, or a first answer: a capped answer (it only matches an unverified AI answer, or the learner
+ *   graded it) keeps the earned rung but is due in 3 days and never climbs; an uncapped one earns the next rung without
+ *   skipping: the first is 3 days (low or medium confidence) or 7 (high), after 3 comes 7 whatever the confidence, then 14, 21.
+ * Stored reviewDueAt values are only read, never rewritten. reason: wrong, early, ai, self or earned; days is null when early.
+ */
+export function reviewPlan(attempts,attempt){
+  const rows=[...attempts.filter(row=>row.itemId===attempt.itemId&&row.id!==attempt.id),attempt].sort(byTime);
+  let rung=0,previous=null,plan;
+  for(const row of rows.slice(0,rows.indexOf(attempt)+1)){
+    const at=Date.parse(row.createdAt),previousDue=previous?.reviewDueAt?Date.parse(previous.reviewDueAt):null;
+    if(row.result!=='right'){rung=0;plan={reason:'wrong',due:at+REVIEW_WRONG_DAYS*DAY};}
+    else if(previousDue!==null&&at<previousDue)plan={reason:'early',due:previousDue};
+    else if(row.evidence==='ai_unverified'||row.grading==='self')plan={reason:row.evidence==='ai_unverified'?'ai':'self',due:at+REVIEW_CAP_DAYS*DAY};
+    else{rung=rung?REVIEW_LADDER[Math.min(REVIEW_LADDER.indexOf(rung)+1,REVIEW_LADDER.length-1)]:row.confidence==='high'?7:3;plan={reason:'earned',due:at+rung*DAY};}
+    plan.days=plan.reason==='early'?null:Math.round((plan.due-at)/DAY);previous=row;
+  }
+  return {reason:plan.reason,days:plan.days,rung,limit:plan.reason==='earned'?REVIEW_LADDER.at(-1):plan.reason==='wrong'?REVIEW_WRONG_DAYS:REVIEW_CAP_DAYS,reviewDueAt:new Date(plan.due).toISOString()};
 }
 /** The fixed options of a warrant question ("may this conclusion be drawn?"); the answer varies between the three. */
 export const WARRANT_OPTIONS=Object.freeze(['내려도 된다','내리면 안 된다','더 알아야 한다']);
@@ -134,6 +143,9 @@ const plain=text=>normalize(text).toLowerCase();
 // Common Korean particles, so "저장을" and "저장" count as the same word.
 const PARTICLE=/(?:으로|에서|에게|까지|부터|처럼|보다|은|는|이|가|을|를|의|에|로|와|과|도|만)$/u;
 const words=text=>new Set((plain(text).match(/[\p{L}\p{N}_]+/gu)||[]).map(word=>/[가-힣]$/.test(word)&&word.length>2?word.replace(PARTICLE,''):word).filter(word=>word.length>=2));
+// Whole words, a number split from a Korean particle ("3을" → 3, 을) but not from Latin letters (p3, x2), plus each Korean
+// word without its particle.
+const tokens=text=>new Set((plain(text).replace(/(\p{N})([가-힣])/gu,'$1 $2').replace(/([가-힣])(\p{N})/gu,'$1 $2').match(/[\p{L}\p{N}_]+(?:\.\p{N}+)?/gu)||[]).flatMap(word=>/[가-힣]$/.test(word)&&word.length>1?[word,word.replace(PARTICLE,'')]:[word]));
 const bigrams=text=>{const s=plain(text).replace(/[^\p{L}\p{N}]/gu,''),grams=new Map();for(let i=0;i<s.length-1;i++){const g=s.slice(i,i+2);grams.set(g,(grams.get(g)||0)+1);}return grams;};
 const size=grams=>[...grams.values()].reduce((sum,n)=>sum+n,0);
 function dice(a,b){let both=0;for(const [g,n] of a)both+=Math.min(n,b.get(g)||0);const total=size(a)+size(b);return total?2*both/total:0;}
@@ -141,9 +153,10 @@ function dice(a,b){let both=0;for(const [g,n] of a)both+=Math.min(n,b.get(g)||0)
 const choosing=item=>!!item.options&&item.type!=='warrant';
 export const QUIZ_CHECKS={
   duplicateOptions:item=>!!item.options&&new Set(item.options.map(plain)).size!==item.options.length,
-  /** The key is the only longest option by a clear margin: at least 1.25 times and 5 characters longer than the next. */
+  /** The key is the only longest option by a clear margin: at least 1.25 times and 5 characters longer than the next. Not for
+   *  questions with code, whose options are program output (0.30000000000000004 or an error message is long by nature). */
   longestKey:item=>{
-    if(!choosing(item))return false;
+    if(!choosing(item)||item.code)return false;
     const key=plain(item.answer).length,next=Math.max(...item.options.filter(row=>row!==item.answer).map(row=>plain(row).length));
     return key>=next*1.25&&key-next>=5;
   },
@@ -153,6 +166,10 @@ export const QUIZ_CHECKS={
     const key=plain(item.answer),think=plain(item.think||'');
     if(item.type==='warrant')return think.includes(key);
     if(key.length>=4&&(plain(item.prompt).includes(key)||think.includes(key)))return true;
+    // A short key (3, x, 값) written as a whole word of the question or thinking question leaks it, unless another option is
+    // written there too. The item's code is a separate field, so numbers in it never count.
+    const said=tokens(`${item.prompt} ${item.think||''}`);
+    if(key.length<4&&said.has(key)&&!(item.options||[]).some(row=>row!==item.answer&&said.has(plain(row))))return true;
     if(!choosing(item))return false;
     const stem=words(item.prompt),others=new Set(item.options.filter(row=>row!==item.answer).flatMap(row=>[...words(row)]));
     return [...words(item.answer)].some(word=>stem.has(word)&&!others.has(word));
@@ -191,7 +208,7 @@ export function parseQuiz(text,rows=[]){
   catch{throw new AppError('AI 응답이 확인 문제 형식과 맞지 않습니다. 다시 시도하세요.','invalid_quiz',502);}
   const input=Array.isArray(value?.items)?value.items:[],lines=transcriptLines(rows),items=[];
   const checks=Object.fromEntries(CHECKS.map(name=>[name,0]));
-  checks.malformed=Math.max(0,input.length-QUIZ_LIMITS.items);
+  // Questions past the limit are left out unread: they are not malformed and are not counted.
   let recalls=0;
   for(const row of input.slice(0,QUIZ_LIMITS.items)){
     const {variant:twin,...base}=row&&typeof row==='object'&&!Array.isArray(row)?row:{};
@@ -204,8 +221,10 @@ export function parseQuiz(text,rows=[]){
     if(!variant)checks.variant++;
     if(variant){const {type,...rest}=variant;items.push({...item,variant:rest});}else items.push(item);
   }
-  if(!items.length)throw new AppError('쓸 수 있는 확인 문제가 없었습니다. 다시 시도하세요.','invalid_quiz',502);
-  return {items,dropped:Object.entries(checks).reduce((sum,[name,n])=>name==='variant'?sum:sum+n,0),checks};
+  const dropped=Object.entries(checks).reduce((sum,[name,n])=>name==='variant'?sum:sum+n,0);
+  // details carry the counts so the screen can say why; the saved set and the preview token are left as they were.
+  if(!items.length)throw new AppError('쓸 수 있는 확인 문제가 없었습니다. 다시 시도하세요.','invalid_quiz',502,{dropped,checks});
+  return {items,dropped,checks};
 }
 function execution(value){
   v.keys(value,['status','output','aiAnswer','mismatch','truncated','optionsDropped','reason']);
@@ -418,9 +437,8 @@ export class LearningQuiz{
     const row={id:randomUUID(),lectureId,segmentId:body.segmentId,itemId,item,...(variant&&{variant:true}),evidence,prediction,confidence,result,grading,explanation:v.text(body.explanation??'',v.ATTEMPT_LIMITS.explanation),createdAt:at,updatedAt:at,revision:1,reviewDueAt:null};
     const {state,result:review}=await this.store.write(current=>{
       if(current.attempts.length>=v.ATTEMPT_LIMITS.attempts)throw new AppError('푼 기록이 너무 많습니다. 백업한 뒤 정리하세요.','attempts_full',409);
-      // The streak is read inside the write, so attempts synced in meanwhile count too.
-      const plan=reviewPlan({result,confidence,evidence,grading,streak:rightStreak([...current.attempts,row],itemId)});
-      row.reviewDueAt=new Date(now+plan.days*86400000).toISOString();current.attempts.push(row);return plan;
+      // The ladder is replayed inside the write, so attempts synced in meanwhile count too.
+      const plan=reviewPlan(current.attempts,row);row.reviewDueAt=plan.reviewDueAt;current.attempts.push(row);return plan;
     });
     // review says why reviewDueAt is that far ahead; the screen words it.
     return {attempt:state.attempts.find(attempt=>attempt.id===row.id),revision:state.revision,review};

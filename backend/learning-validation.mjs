@@ -20,7 +20,7 @@ export const RESULTS=['right','wrong'];
 export function emptyState(){return {schemaVersion:SCHEMA_VERSION,revision:0,records:[],progress:{},settings:{},chats:[],attempts:[]};}
 export function invalid(message='학습 데이터 형식을 확인하세요.'){throw new AppError(message,'invalid_learning',400);}
 export function object(value){if(!value||Array.isArray(value)||typeof value!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(value)))invalid();return value;}
-export function keys(value,allowed){object(value);if(Object.keys(value).some(key=>!allowed.includes(key)))invalid('허용되지 않은 학습 데이터 필드가 있습니다.');return value;}
+export function keys(value,allowed){object(value);if(Object.keys(value).some(key=>!allowed.includes(key)))invalid('허용되지 않은 학습 데이터 필드가 있습니다. 다른 PC나 백업이 더 새 Duvi로 만든 것이면 이 PC의 Duvi를 업데이트하세요.');return value;}
 export function text(value,max=12000){if(typeof value!=='string'||value.length>max)invalid();return value;}
 export function id(value){if(typeof value!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(value)||['constructor','prototype','__proto__'].includes(value))invalid('식별자 형식을 확인하세요.');return value;}
 export function lectureId(value){if(!['string','number'].includes(typeof value)||!validKey(value))invalid('강의 식별자가 올바르지 않습니다.');return String(value);}

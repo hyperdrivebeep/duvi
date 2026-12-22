@@ -77,6 +77,15 @@ test('a due review shows the question\'s variant, alternating with the original;
   assert.deepEqual(due.api.calls.filter(call=>call[0]==='item').at(-1)[1],{lectureId:'1',segmentId:'s0',itemId:'v1',action:'confirm',variant:true});
 });
 
+test('when every generated question is dropped the screen names the checks and keeps the saved set and the preview for a retry',async()=>{
+  const failure=Object.assign(new Error('쓸 수 있는 확인 문제가 없었습니다. 다시 시도하세요.'),{code:'invalid_quiz',details:{dropped:3,checks:{malformed:1,duplicateOptions:0,longestKey:2,stemEcho:0,transcriptCopy:0,recallOver:0,variant:0}}});
+  const api=fakeApi({generate:()=>Promise.reject(failure)}),root=createRoot(),view=renderQuizScreen(root,api,{lectureId:'1',segmentId:'s600'});await view.ready;
+  byText(root,'보낼 자료 확인','button').click();await settle();byText(root,'보내고 만들기','button').click();await settle();
+  const lines=all(root,node=>node.className==='quiz-muted').map(node=>node.textContent);
+  assert.ok(lines.some(text=>text.includes(`${CHECK_LABEL.longestKey} 2`)&&text.includes(`${CHECK_LABEL.malformed} 1`)),'the reasons and counts are shown');
+  assert.ok(byText(root,'다시 시도','button'),'the preview token is kept for a retry');
+});
+
 test('the automatic checks say what they left out, and a saved withhold question still shows, grades and reads its date',async()=>{
   const withhold={id:'w1',type:'withhold',prompt:'이 구간만으로 알 수 있나요?',options:['알 수 있다','알 수 없음'],answer:'알 수 없음',source:{kind:'transcript',ref:'00:10'},quote:'',concepts:[],evidence:'ai_unverified'};
   const status=quizStatus({items:[withhold]});Object.assign(status.segments[0].set,{dropped:2,checks:{malformed:0,duplicateOptions:0,longestKey:1,stemEcho:1,transcriptCopy:0,recallOver:0,variant:1}});

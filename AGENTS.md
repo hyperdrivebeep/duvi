@@ -240,11 +240,16 @@ before answering; items go from predicting or completing to explaining or design
 segment that teaches no code, calculation or experiment gets fewer items. Deterministic checks then drop and count (never
 repair) items whose key alone is the longest option by a clear margin, whose question or thinking question holds the answer
 or repeats a word only the key has, that nearly copy a transcript sentence, or that have duplicate options; there is no
-second model call. Review interval (one rule, `reviewPlan` in backend/learning-quiz.mjs): consecutive right answers climb
-low/medium 3, 7, 14, 21 and high 7, 14, 21 days, a wrong answer resets to 1 day, a right answer that matches an unverified AI
-answer or that the learner graded waits at most 3 days, and saved attempts keep their reviewDueAt; the result says why in
-plain Korean. The same request asks for one review variant per item (changed numbers or situation, own answer and evidence,
+second model call. Review interval (one rule, `reviewPlan` in backend/learning-quiz.mjs; corrected after the PR #65 review):
+a right answer climbs one rung of 3, 7, 14, 21 days only when it is given on or after the previous attempt's reviewDueAt
+(original and variant share one ladder); the first earned rung is 3 (low or medium confidence) or 7 (high), after 3 comes 7
+whatever the confidence, and no rung is skipped. An early right answer (for example again right after seeing the answer,
+also right after a wrong one) changes nothing and keeps the previous reviewDueAt; a wrong answer resets to 1 day; a right
+answer that matches an unverified AI answer or that the learner graded keeps the earned rung but is due in 3 days and never
+climbs. Attempts are replayed in createdAt then id order, stored reviewDueAt values are never rewritten, and the result says
+why in plain Korean. The same request asks for one review variant per item (changed numbers or situation, own answer and evidence,
 same checks); a due review shows the variant, then the original, alternating, inside the 확인 문제 screen (check questions
 are still not merged into the record review list). The question kinds follow practice research whose evidence is mostly
 weak or expert opinion; nothing here claims they raise skill. Saved `duvi-quiz-v1` questions (withhold, predict) still load,
-grade, sync and restore.
+grade, sync and restore. Attempts with the new fields cannot be read by an older Duvi, so PCs that sync must be updated
+together; an already released version cannot be changed, and this version's own message for unknown fields says to update.

@@ -105,7 +105,7 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
   async function generate(){
     const gen=view.gen;gen.state='generating';gen.error='';render();
     try{view.status=await api.generate({token:gen.preview.token,model:gen.model});gen.state='idle';gen.preview=null;view.regenerate=false;view.index=0;resetQuestion();}
-    catch(error){if(error.code==='cancelled'){gen.state='preview';view.notice=error.message;}else{gen.state='failed';gen.error=errorText(error);}}
+    catch(error){if(error.code==='cancelled'){gen.state='preview';view.notice=error.message;}else{gen.state='failed';gen.error=errorText(error);gen.checked=error.details?.checks?checkSummary(error.details):'';}}
     render();
   }
   async function cancel(){try{await api.cancel(view.lectureId);}catch(error){view.gen.error=errorText(error);render();}}
@@ -117,6 +117,8 @@ export function renderQuizScreen(root,api,{lectureId,segmentId,lecturePicker}={}
     }
     if(gen.state==='failed'){
       anchor=el('p','quiz-state','✕ 만들지 못했습니다: '+gen.error);anchor.setAttribute('role','alert');box.append(anchor);
+      // Every generated question failed a check: say which, and that nothing saved was replaced.
+      if(gen.checked)box.append(el('p','quiz-muted',gen.checked),el('p','quiz-muted',`${segment()?.set?'이 구간의 기존 문제와 ':''}보낼 자료 미리보기는 그대로 있습니다. 같은 자료로 다시 시도할 수 있습니다.`));
       const actions=el('div','quiz-actions');if(gen.preview)actions.append(button('다시 시도',generate,'quiz-button primary'));actions.append(button('보낼 자료 다시 확인',makePreview,'quiz-button'));box.append(actions);
     }else{anchor=el('p','quiz-state',stale?'△ 이 구간의 자막이 바뀌었습니다. 문제를 다시 만들 수 있습니다.':'○ 이 구간에는 아직 확인 문제가 없습니다.');box.append(anchor);}
     box.append(el('h2','','보낼 자료'));

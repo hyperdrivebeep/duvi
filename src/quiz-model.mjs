@@ -64,10 +64,11 @@ export function reviewText(attempt,review){
   if(!review)return date;
   const why={
     wrong:'틀린 문제는 하루 뒤에 다시 풉니다.',
-    ai:`AI 제안 답과 같지만 그 답이 맞는지 확인되지 않아 ${review.days}일 뒤입니다(최대 ${review.limit}일).`,
-    self:`내가 채점한 답이라 ${review.days}일 뒤입니다(최대 ${review.limit}일).`,
-    streak:review.days>=review.limit?`${review.streak}번 연속 맞혀 가장 긴 간격인 ${review.days}일 뒤입니다.`
-      :`${review.streak>1?`${review.streak}번 연속 맞혀`:'맞혀서'} ${review.days}일 뒤입니다. 계속 맞히면 ${review.limit}일까지 늘어납니다.`,
+    early:'아직 복습일 전이라 복습일은 그대로입니다.',
+    ai:`AI 제안 답과 같지만 그 답이 맞는지 확인되지 않아 ${review.days}일 뒤입니다. 이런 맞음은 간격을 늘리지 않습니다.`,
+    self:`내가 채점한 답이라 ${review.days}일 뒤입니다. 이런 맞음은 간격을 늘리지 않습니다.`,
+    earned:review.days>=review.limit?`맞혀서 가장 긴 간격인 ${review.days}일 뒤입니다.`
+      :`맞혀서 ${review.days}일 뒤입니다. 복습일에 다시 맞힐 때마다 3, 7, 14, 21일로 늘어납니다.`,
   }[review.reason];
   return why?`${date} · ${why}`:date;
 }

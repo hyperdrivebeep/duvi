@@ -29,6 +29,8 @@ export function mockQuiz(payload){
     {type:'apply',prompt:`${tag} 값을 저장하라는 명령 다음에는 무슨 일이 일어날까요?`,options:['값이 메모리의 정해진 자리에 들어가 나중에 다시 쓸 수 있다','없어진다','화면'],reasons:['맞습니다.','틀립니다.','틀립니다.'],
       answer:'값이 메모리의 정해진 자리에 들어가 나중에 다시 쓸 수 있다',source:{kind:'transcript',ref:first.at},quote:'',concepts:[]},
   ];
+  // "#검사탈락" in the concepts keeps only the question the checks drop, to exercise the all-dropped screen.
+  if(payload.concepts.includes('#검사탈락'))return JSON.stringify({items:items.slice(-1)});
   const excerpt=payload.excerpts[0],line=excerpt?.text.split('\n').find(row=>row.trim().length>=8);
   if(excerpt&&line)items.push({type:'recall',prompt:`${tag} ${excerpt.ref}의 이 줄이 하는 일을 설명하세요.`,answer:'(모의) 저장소 줄의 역할',source:{kind:excerpt.kind,ref:excerpt.ref,repo:excerpt.repo},quote:line.trim(),concepts:[]});
   return JSON.stringify({items});

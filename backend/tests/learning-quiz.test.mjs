@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {LearningStore} from '../learning.mjs';
 import {LearningSources} from '../learning-sources.mjs';
-import {LearningQuiz,transcriptWindow,windowHash,verifyTranscriptQuote,verifyRepoQuote,parseQuiz,reviewPlan,rightStreak,segmentsFor,executeItem,WARRANT_OPTIONS,QUIZ_VERSION} from '../learning-quiz.mjs';
+import {LearningQuiz,transcriptWindow,windowHash,verifyTranscriptQuote,verifyRepoQuote,parseQuiz,reviewPlan,segmentsFor,executeItem,WARRANT_OPTIONS,QUIZ_VERSION} from '../learning-quiz.mjs';
 import {runPython,runnerArgs} from '../python-runner.mjs';
 import {createMockChatProvider} from '../chat-mock.mjs';
 import {createServer} from '../http-server.mjs';
@@ -25,7 +25,7 @@ const cues=[
 const translations={0:{ko:'오늘은 계산이 무엇인지 이야기하겠습니다.'},1:{ko:'컴퓨터는 두 가지를 합니다.'}};
 const segment={id:'s0',start:0,end:600};
 async function dir(t,prefix){const value=await mkdtemp(path.join(os.tmpdir(),prefix));t.after(()=>rm(value,{recursive:true,force:true,maxRetries:5,retryDelay:100}));return value;}
-async function fixture(t,{connected=true,fetcher,run,codeExecution=true}={}){
+async function fixture(t,{connected=true,fetcher,run,codeExecution=true,now}={}){
   const root=await dir(t,'duvi-quiz-'),repo=await dir(t,'duvi-quiz-repo-');
   await mkdir(path.join(repo,'src'),{recursive:true});await mkdir(path.join(repo,'PROJECT_WIKI'),{recursive:true});
   await writeFile(path.join(repo,'src','model.py'),'import math\n\ndef clamp_log_variance(value):\n    return max(-10.0, min(10.0, value))\n');
@@ -33,7 +33,7 @@ async function fixture(t,{connected=true,fetcher,run,codeExecution=true}={}){
   const store=new LearningStore({root}),sources=new LearningSources({root});await sources.set({repos:[{path:repo}]});
   const source={lecture:{number:1,title:'Lecture 1'},cues:structuredClone(cues),translations:structuredClone(translations),alignmentRevision:'align-1'};
   const provider=createMockChatProvider({delayMs:0});
-  const quiz=new LearningQuiz({root,store,sources,auth:connected?provider.auth:{state:{activeId:null}},fetcher:fetcher||provider.fetcher,source:async()=>source,mock:true,codeExecution,...(run&&{run})});
+  const quiz=new LearningQuiz({root,store,sources,auth:connected?provider.auth:{state:{activeId:null}},fetcher:fetcher||provider.fetcher,source:async()=>source,mock:true,codeExecution,...(run&&{run}),...(now&&{now})});
   return {root,repo,store,sources,quiz,source,label:path.basename(repo)};
 }
 
@@ -98,6 +98,23 @@ test('generated questions that leak their answer or copy the lecture are dropped
   // A warrant variant must reach another verdict; a variant that fails a check is dropped alone.
   const verdicts=parseQuiz(JSON.stringify({items:[{...warrant(WARRANT_OPTIONS[2]),variant:warrant(WARRANT_OPTIONS[2])},{...warrant(WARRANT_OPTIONS[0]),variant:warrant(WARRANT_OPTIONS[1])},{...ok,variant:{...twin,prompt:rows[0].en}}]}),rows);
   assert.deepEqual(verdicts.items.map(row=>row.variant?.answer??null),[null,WARRANT_OPTIONS[1],null]);assert.equal(verdicts.checks.variant,2);assert.equal(verdicts.dropped,0);
+});
+
+test('code output keeps its long key; a short key leaks only as a whole word with no other option beside it; extra items are not malformed',()=>{
+  const item=(prompt,options,answer,extra={})=>({type:'apply',prompt,options,reasons:options.map(()=>'이유'),answer,source:{kind:'transcript',ref:'00:00'},quote:'',concepts:[],...extra});
+  const kept=[
+    item('출력은?',['0.30000000000000004','0.3','0'],'0.30000000000000004',{code:'print(0.1 + 0.2)'}),
+    item('3과 5 중 큰 수에서 2를 빼면?',['3','5','1'],'3'),
+    item('출력은?',['3','x','0'],'3',{code:'x = 3\nprint(x)'}),
+    item('변수 p3에 들어 있는 값은?',['3','4'],'4'),
+  ];
+  const leaking=[item('x에 3을 넣으면 x는?',['3','4','0'],'3'),item('다음 출력을 예측하세요.',['값','키'],'값',{think:'값이 어디에 저장되나요?'})];
+  const {items,checks}=parseQuiz(JSON.stringify({items:[...kept,...leaking]}));
+  assert.deepEqual(items.map(row=>row.answer),['0.30000000000000004','3','3','4'],'0.30000000000000004 with code, a key beside another option, a number only in code and p3 stay');
+  assert.equal(checks.stemEcho,2);assert.equal(checks.longestKey,0);
+  const many=parseQuiz(JSON.stringify({items:Array.from({length:15},(_,i)=>item(`a = ${i}일 때 b는?`,['값이 늘어난다','값이 그대로다'],'값이 그대로다'))}));
+  assert.equal(many.items.length,12);assert.equal(many.checks.malformed,0,'items past the limit are left out, not counted as malformed');assert.equal(many.dropped,0);
+  assert.throws(()=>parseQuiz(JSON.stringify({items:leaking})),error=>error.code==='invalid_quiz'&&error.details.dropped===2&&error.details.checks.stemEcho===2,'when every item is dropped the counts travel with the error');
 });
 
 test('mock generation goes through preview and the Responses path; only verbatim quotes and real runs become verified',async t=>{
@@ -177,39 +194,66 @@ test('cancel during code execution stops it and saves nothing, even when the run
   }
 });
 
-test('the review interval climbs with consecutive right answers up to 21 days, resets on a wrong one, and caps unverified and self-graded answers at 3',()=>{
-  const days=(confidence,streak,extra={})=>reviewPlan({result:'right',confidence,streak,evidence:'executed',grading:'option',...extra}).days;
-  assert.deepEqual([1,2,3,4,5].map(n=>days('low',n)),[3,7,14,21,21]);assert.deepEqual([1,2,3,4,5].map(n=>days('medium',n)),[3,7,14,21,21]);
-  assert.deepEqual([1,2,3,4].map(n=>days('high',n)),[7,14,21,21]);
-  assert.deepEqual(reviewPlan({result:'wrong',confidence:'high',streak:0,evidence:'executed',grading:'option'}),{days:1,streak:0,reason:'wrong',limit:1});
-  assert.deepEqual([1,3,4].map(n=>days('high',n,{evidence:'ai_unverified'})),[3,3,3],'an unverified AI match waits at most 3 days');
-  assert.deepEqual([1,3,4].map(n=>days('high',n,{evidence:'source_quoted',grading:'self'})),[3,3,3],'a self-graded right answer waits at most 3 days');
-  assert.deepEqual(reviewPlan({result:'right',confidence:'high',streak:3,evidence:'learner_confirmed',grading:'self'}),{days:3,streak:3,reason:'self',limit:3});
-  const at=minute=>`2026-12-22T10:${String(minute).padStart(2,'0')}:00.000Z`,row=(minute,result,itemId='q')=>({itemId,result,createdAt:at(minute)});
-  assert.equal(rightStreak([row(4,'right'),row(1,'right'),row(2,'wrong'),row(3,'right'),row(5,'right','other')],'q'),2,'counted in createdAt order, per question');
+// Saves attempts one after another the way LearningQuiz.attempt does and returns [reason, reviewDueAt] per attempt.
+const T0=Date.parse('2026-12-01T00:00:00.000Z'),MIN=60000,DAY=86400000,iso=ms=>new Date(ms).toISOString();
+function play(steps,saved=[]){
+  return steps.map((step,i)=>{
+    const row={id:step.id||`a${saved.length+1}`,itemId:'q',result:'right',confidence:'medium',evidence:'executed',grading:'option',...step,createdAt:iso(step.at)};delete row.at;
+    const plan=reviewPlan(saved,row);row.reviewDueAt=plan.reviewDueAt;saved.push(row);return [plan.reason,plan.reviewDueAt];
+  });
+}
+
+test('a right answer climbs one rung of 3, 7, 14, 21 only when given on or after the previous review date',()=>{
+  assert.deepEqual(play([0,1,2,3].map(n=>({at:T0+n*MIN,variant:n%2===1}))),[['earned',iso(T0+3*DAY)],['early',iso(T0+3*DAY)],['early',iso(T0+3*DAY)],['early',iso(T0+3*DAY)]],
+    'four rights one minute apart (original and variant share the ladder): the first earns 3 days, the rest keep that date');
+  assert.deepEqual(play([{at:T0,result:'wrong'},{at:T0+MIN}]),[['wrong',iso(T0+DAY)],['early',iso(T0+DAY)]],'right just after a wrong answer stays due at the 1-day date');
+  assert.deepEqual(play([{at:T0},{at:T0+3*DAY},{at:T0+3*DAY+MIN}]),[['earned',iso(T0+3*DAY)],['earned',iso(T0+10*DAY)],['early',iso(T0+10*DAY)]],'exactly at the due time counts as on time');
+  assert.deepEqual(play([{at:T0},{at:T0+3*DAY-1}])[1],['early',iso(T0+3*DAY)],'one millisecond before does not');
+  assert.deepEqual(play([{at:T0,confidence:'low'},{at:T0+3*DAY,confidence:'high'},{at:T0+10*DAY,confidence:'low'},{at:T0+24*DAY,confidence:'medium'},{at:T0+45*DAY,confidence:'high'}]).map(([,due])=>(Date.parse(due)-T0)/DAY),
+    [3,10,24,45,66],'confidence only picks the first rung (3 or 7); later rungs never skip: 3, 7, 14, 21, 21');
+  assert.deepEqual(play([{at:T0,confidence:'high'}])[0],['earned',iso(T0+7*DAY)]);
+  assert.deepEqual(play([{at:T0,confidence:'high'},{at:T0+7*DAY},{at:T0+8*DAY,result:'wrong'},{at:T0+9*DAY,confidence:'high'}]).map(([reason,due])=>[reason,(Date.parse(due)-T0)/DAY]),
+    [['earned',7],['earned',21],['wrong',9],['earned',16]],'a wrong answer, even early, resets to 1 day; the next on-time right starts again');
+});
+
+test('capped right answers (unverified AI match or self-graded) are due in 3 days and never climb; an earned rung is kept',()=>{
+  const capped=play([{at:T0,evidence:'ai_unverified',confidence:'high'},{at:T0+3*DAY,evidence:'ai_unverified',confidence:'high'},{at:T0+6*DAY,grading:'self',evidence:'source_quoted',confidence:'high'},{at:T0+9*DAY,evidence:'learner_confirmed',confidence:'high'}]);
+  assert.deepEqual(capped.map(([reason,due])=>[reason,(Date.parse(due)-T0)/DAY]),[['ai',3],['ai',6],['self',9],['earned',16]],'three capped, then confirmed: the first earned right is 7 days (high), not 21');
+  const kept=play([{at:T0},{at:T0+3*DAY,evidence:'ai_unverified'},{at:T0+6*DAY}]);
+  assert.deepEqual(kept.map(([reason,due])=>[reason,(Date.parse(due)-T0)/DAY]),[['earned',3],['ai',6],['earned',13]],'a capped answer keeps the earned 3 and is due in 3 days; the next earned right is 7');
+});
+
+test('the ladder replays attempts in createdAt then id order, so attempts synced in any order give the same date',()=>{
+  const saved=[];play([{at:T0},{at:T0+3*DAY,id:'b'},{at:T0+3*DAY,id:'c',result:'wrong'}],saved);
+  const next={id:'z',itemId:'q',result:'right',confidence:'medium',evidence:'executed',grading:'option',createdAt:iso(T0+3*DAY+DAY)};
+  const results=[saved,[...saved].reverse(),[saved[2],saved[0],saved[1]]].map(order=>reviewPlan(structuredClone(order),next));
+  assert.deepEqual(results[1],results[0]);assert.deepEqual(results[2],results[0]);assert.equal(results[0].reason,'earned');assert.equal(results[0].reviewDueAt,iso(T0+7*DAY));
+  assert.deepEqual(saved.map(row=>row.reviewDueAt),[iso(T0+3*DAY),iso(T0+10*DAY),iso(T0+4*DAY)],'stored dates are read, never rewritten');
 });
 
 test('attempts snapshot the question, grade options automatically and schedule reviews on the ladder; earlier attempts keep their date',async t=>{
-  const {quiz,store}=await fixture(t);
+  let clock=T0;const {quiz,store}=await fixture(t,{now:()=>clock});
   const status=await quiz.generate({token:(await quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'});
   const [coded,recall,,warrant]=status.segments[0].set.items,day=86400000,wait=saved=>(Date.parse(saved.attempt.reviewDueAt)-Date.parse(saved.attempt.createdAt))/day;
   const answer=(item,prediction,confidence,extra={})=>quiz.attempt({lectureId:'1',segmentId:'s0',itemId:item.id,prediction,confidence,...extra});
   const confidentWrong=await answer(coded,'3\n3','high',{result:'right'});
   assert.equal(confidentWrong.attempt.result,'wrong','a learner-sent result never overrides option grading');assert.equal(confidentWrong.attempt.grading,'option');
-  assert.equal(wait(confidentWrong),1);assert.deepEqual(confidentWrong.review,{days:1,streak:0,reason:'wrong',limit:1});
-  const ladder=[];for(let i=0;i<4;i++)ladder.push(await answer(coded,'3.5\n3','high'));
-  assert.deepEqual(ladder.map(wait),[7,14,21,21]);assert.deepEqual(ladder.map(row=>row.review.streak),[1,2,3,4]);assert.equal(coded.evidence,'executed');
-  assert.equal(wait(await answer(coded,'3\n3','low')),1,'a wrong answer goes back to one day');assert.equal(wait(await answer(coded,'3.5\n3','medium')),3,'and the ladder starts again');
+  assert.equal(wait(confidentWrong),1);assert.deepEqual(confidentWrong.review,{reason:'wrong',days:1,rung:0,limit:1,reviewDueAt:iso(T0+DAY)});
+  // Seeing the answer and answering again at once (the review's repro): every repeat keeps the 1-day date.
+  const repeats=[];for(let i=1;i<=3;i++){clock=T0+i*MIN;repeats.push(await answer(coded,'3.5\n3','high'));}
+  assert.deepEqual(repeats.map(row=>[row.review.reason,row.attempt.reviewDueAt]),Array(3).fill(['early',iso(T0+DAY)]));assert.equal(coded.evidence,'executed');
+  clock=T0+DAY;const due=await answer(coded,'3.5\n3','high');assert.deepEqual([due.review.reason,due.review.days],['earned',7],'on the due date the first earned right is 7 days (high)');
+  clock=T0+DAY+MIN;assert.equal((await answer(coded,'3.5\n3','low')).attempt.reviewDueAt,iso(T0+8*DAY),'an early right keeps that date');
   const sure=await answer(warrant,WARRANT_OPTIONS[1],'high');
   assert.equal(sure.attempt.result,'right');assert.equal(sure.attempt.evidence,'ai_unverified');assert.equal(wait(sure),3,'sure but matching an unverified AI answer: 3 days');
-  assert.deepEqual(sure.review,{days:3,streak:1,reason:'ai',limit:3});
-  const self=[];for(let i=0;i<2;i++)self.push(await answer(recall,'계산이 무엇인지','high',{result:'right'}));
-  assert.deepEqual(self.map(row=>[row.attempt.grading,wait(row),row.review.reason]),[['self',3,'self'],['self',3,'self']],'a self-graded right answer waits at most 3 days');
+  assert.deepEqual(sure.review,{reason:'ai',days:3,rung:0,limit:3,reviewDueAt:iso(T0+DAY+MIN+3*DAY)});
+  const self=[await answer(recall,'계산이 무엇인지','high',{result:'right'})];clock+=3*DAY;self.push(await answer(recall,'계산이 무엇인지','high',{result:'right'}));
+  assert.deepEqual(self.map(row=>[row.attempt.grading,wait(row),row.review.reason]),[['self',3,'self'],['self',3,'self']],'a self-graded right answer waits at most 3 days and never climbs');
   assert.equal(self[0].attempt.evidence,'source_quoted');assert.equal(self[0].attempt.item.quote,recall.quote);assert.equal(self[0].attempt.item.think,recall.think);
   await assert.rejects(answer(recall,'x','low'),{code:'invalid_learning'},'a self-graded answer needs the learner result');
   const explained=await quiz.attempt({id:confidentWrong.attempt.id,explanation:'//는 몫만 남긴다'});
   assert.equal(explained.attempt.explanation,'//는 몫만 남긴다');assert.equal(explained.attempt.revision,2);assert.equal(explained.attempt.prediction,'3\n3');
-  const saved=(await store.get()).attempts;assert.equal(saved.length,10);
+  const saved=(await store.get()).attempts;assert.equal(saved.length,9);
   assert.equal(saved.find(row=>row.id===confidentWrong.attempt.id).reviewDueAt,confidentWrong.attempt.reviewDueAt,'later attempts never move an earlier review date');
 });
 
@@ -222,7 +266,9 @@ test('a due review is answered on the variant: the attempt keeps the variant sna
   const {evidence,execution,...shown}=coded.variant;assert.deepEqual(onVariant.attempt.item,{type:'apply',...shown});
   const onOriginal=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:coded.id,prediction:'2.25\n2',confidence:'medium'});
   assert.equal(onOriginal.attempt.variant,undefined);assert.equal(onOriginal.attempt.result,'wrong','the original is graded against its own answer');
-  assert.equal(rightStreak((await store.get()).attempts,coded.id),0,'the variant and the original share one streak');
+  assert.equal(onOriginal.review.reason,'wrong');
+  const again=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:coded.id,variant:true,prediction:'2.25\n2',confidence:'medium'});
+  assert.deepEqual([again.review.reason,again.attempt.reviewDueAt],['early',onOriginal.attempt.reviewDueAt],'the variant and the original share one ladder');
   await assert.rejects(quiz.attempt({lectureId:'1',segmentId:'s0',itemId:discriminate.id,variant:true,prediction:'x',confidence:'low',result:'right'}),{code:'not_found'});
   const confirmed=await quiz.item({lectureId:'1',segmentId:'s0',itemId:warrant.id,action:'confirm',variant:true}),item=confirmed.segments[0].set.items[3];
   assert.deepEqual([item.evidence,item.variant.evidence],['ai_unverified','learner_confirmed'],'confirming the variant leaves the question as it was');
