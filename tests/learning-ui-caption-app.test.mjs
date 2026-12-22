@@ -404,6 +404,24 @@ test('다시 plays the shown sentence once from its start: from a pause it plays
   assert.equal(a.media.currentTime,0.02,'in a gap it replays the sentence before the gap');
 });
 
+test('a stop at a sentence end keeps that sentence shown: 다시 replays it, not the next one, and play moves on (QA D3-1)',async t=>{
+  const a=await app(t,{lecture:ready(A,[{start:0,end:5,en:'First'},{start:5,end:10,en:'Second'},{start:10,end:15,en:'Third'}])});
+  await until(()=>!a.$('playToggle').disabled);
+  const play=seconds=>{a.media.currentTime=seconds;a.media.dispatchEvent(new Event('timeupdate'));};
+  play(2);a.$('repeat').click();assert.equal(a.media.currentTime,0.02);
+  play(4.8);play(5.2);
+  assert.equal(a.media.paused,true,'it stops at the end of the replayed sentence');
+  assert.equal(a.$('english').textContent,'First','the stopped sentence stays shown although the clock is in the next one');
+  a.media.dispatchEvent(new Event('timeupdate'));assert.equal(a.$('english').textContent,'First');
+  a.$('repeat').click();assert.equal(a.media.currentTime,0.02,'다시 again replays the same sentence');
+  play(4.8);play(5.2);assert.equal(a.media.paused,true);
+  a.media.play();play(5.3);assert.equal(a.media.paused,false,'pressing play does not stop again at the same end');
+  play(5.6);assert.equal(a.$('english').textContent,'Second','playback moves on to the next sentence');
+  a.$('autoPause').checked=true;play(9.8);play(10.2);
+  assert.equal(a.media.paused,true);assert.equal(a.$('english').textContent,'Second','auto pause keeps the finished sentence shown too');
+  a.$('next').click();assert.equal(a.media.currentTime,10.02,'다음 goes to the sentence after the finished one');
+});
+
 test('the 대본 list is one Tab stop on the playing line; ↑/↓ and Home/End move focus between lines, Enter is left to the line, which seeks',async t=>{
   const a=await app(t,{lecture:ready(A,[{start:0,end:5,en:'First'},{start:10,end:15,en:'Second'},{start:20,end:25,en:'Third'}])});
   await until(()=>!a.$('playToggle').disabled&&a.$('transcript').children.length===3);
