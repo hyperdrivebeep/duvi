@@ -108,9 +108,10 @@ test('code output keeps its long key; a short key leaks only as a whole word wit
     item('출력은?',['3','x','0'],'3',{code:'x = 3\nprint(x)'}),
     item('변수 p3에 들어 있는 값은?',['3','4'],'4'),
   ];
-  const leaking=[item('x에 3을 넣으면 x는?',['3','4','0'],'3'),item('다음 출력을 예측하세요.',['값','키'],'값',{think:'값이 어디에 저장되나요?'})];
+  kept.push(item('a = 9, b = 3일 때 a // b는?',['3','2','27'],'3'),item('9를 3으로 나눈 몫은?',['3','2','27'],'3'),item('10 // 3의 값은?',['3','3.33','1'],'3'),item('4 // 2의 값은?',['2','2.0','8'],'2'));
+  const leaking=[item('10 // 3의 값은?',['3','3.33','1'],'3',{think:'몫이 3이 되는 이유를 생각해 보세요.'}),item('다음 출력을 예측하세요.',['값','키'],'값',{think:'값이 어디에 저장되나요?'})];
   const {items,checks}=parseQuiz(JSON.stringify({items:[...kept,...leaking]}));
-  assert.deepEqual(items.map(row=>row.answer),['0.30000000000000004','3','3','4'],'0.30000000000000004 with code, a key beside another option, a number only in code and p3 stay');
+  assert.deepEqual(items.map(row=>row.answer),['0.30000000000000004','3','3','4','3','3','3','2'],'0.30000000000000004 with code, a key beside another option, a number only in code, p3 and calculations whose operands hold the key stay');
   assert.equal(checks.stemEcho,2);assert.equal(checks.longestKey,0);
   const many=parseQuiz(JSON.stringify({items:Array.from({length:15},(_,i)=>item(`a = ${i}일 때 b는?`,['값이 늘어난다','값이 그대로다'],'값이 그대로다'))}));
   assert.equal(many.items.length,12);assert.equal(many.checks.malformed,0,'items past the limit are left out, not counted as malformed');assert.equal(many.dropped,0);

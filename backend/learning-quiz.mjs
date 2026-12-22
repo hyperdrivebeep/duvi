@@ -167,8 +167,9 @@ export const QUIZ_CHECKS={
     if(item.type==='warrant')return think.includes(key);
     if(key.length>=4&&(plain(item.prompt).includes(key)||think.includes(key)))return true;
     // A short key (3, x, 값) written as a whole word of the question or thinking question leaks it, unless another option is
-    // written there too. The item's code is a separate field, so numbers in it never count.
-    const said=tokens(`${item.prompt} ${item.think||''}`);
+    // written there too. A numeric key is looked for in the thinking question only: a calculation states its operands in the
+    // question ("a = 9, b = 3" for 3). The item's code is a separate field, so numbers in it never count.
+    const said=tokens(/^\p{N}+(?:\.\p{N}+)?$/u.test(key)?item.think||'':`${item.prompt} ${item.think||''}`);
     if(key.length<4&&said.has(key)&&!(item.options||[]).some(row=>row!==item.answer&&said.has(plain(row))))return true;
     if(!choosing(item))return false;
     const stem=words(item.prompt),others=new Set(item.options.filter(row=>row!==item.answer).flatMap(row=>[...words(row)]));
