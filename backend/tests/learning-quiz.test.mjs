@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {LearningStore} from '../learning.mjs';
 import {LearningSources} from '../learning-sources.mjs';
-import {LearningQuiz,transcriptWindow,windowHash,verifyTranscriptQuote,verifyRepoQuote,parseQuiz,reviewDays,segmentsFor,executeItem} from '../learning-quiz.mjs';
+import {LearningQuiz,transcriptWindow,windowHash,verifyTranscriptQuote,verifyRepoQuote,parseQuiz,reviewPlan,rightStreak,segmentsFor,executeItem,WARRANT_OPTIONS,QUIZ_VERSION} from '../learning-quiz.mjs';
 import {runPython,runnerArgs} from '../python-runner.mjs';
 import {createMockChatProvider} from '../chat-mock.mjs';
 import {createServer} from '../http-server.mjs';
@@ -60,16 +60,44 @@ test('a repository quote verifies against the cited lines as read from the file,
 });
 
 test('model output is validated: malformed items and option answers outside the options are dropped, never repaired',()=>{
-  const good={type:'predict',prompt:'p',options:['a','b'],answer:'a',source:{kind:'transcript',ref:'00:01'},quote:'',concepts:[]};
-  const {items,dropped}=parseQuiz('```json\n'+JSON.stringify({items:[good,{...good,answer:'c'},{...good,type:'execute'},{...good,extra:1}]})+'\n```');
-  assert.deepEqual(items,[good]);assert.equal(dropped,3);
+  const good={type:'apply',prompt:'p',options:['a','b'],reasons:['맞음','착각'],answer:'a',source:{kind:'transcript',ref:'00:01'},quote:'',concepts:[]};
+  const {items,dropped,checks}=parseQuiz('```json\n'+JSON.stringify({items:[good,{...good,answer:'c'},{...good,type:'execute'},{...good,extra:1}]})+'\n```');
+  assert.deepEqual(items,[good]);assert.equal(dropped,3);assert.equal(checks.malformed,3);assert.equal(checks.variant,1,'a question without a review variant is counted');
   assert.throws(()=>parseQuiz('not json'),{code:'invalid_quiz'});assert.throws(()=>parseQuiz('{"items":[]}'),{code:'invalid_quiz'});
   // Unescaped LaTeX in a prompt stays literal; a real \n in code stays a newline.
-  const latex=parseQuiz(String.raw`{"items":[{"type":"predict","prompt":"\(x^2\)는?","code":"print(1)\nprint(2)","answer":"1","source":{"kind":"transcript","ref":"00:01"},"quote":"","concepts":[]}]}`).items[0];
+  const latex=parseQuiz(String.raw`{"items":[{"type":"apply","prompt":"\(x^2\)는?","code":"print(1)\nprint(2)","answer":"1","source":{"kind":"transcript","ref":"00:01"},"quote":"","concepts":[]}]}`).items[0];
   assert.equal(latex.prompt,String.raw`\(x^2\)는?`);assert.equal(latex.code,'print(1)\nprint(2)');
   // \times outside code parses into a tab: that item is dropped, while a tab inside code stays exact.
-  const tabbed=parseQuiz(String.raw`{"items":[{"type":"recall","prompt":"\(2\times5\)의 값은?","answer":"10","source":{"kind":"transcript","ref":"00:01"},"quote":"","concepts":[]},{"type":"predict","prompt":"출력은?","code":"print('a\tb')","answer":"a b","source":{"kind":"transcript","ref":"00:01"},"quote":"","concepts":[]}]}`);
+  const tabbed=parseQuiz(String.raw`{"items":[{"type":"recall","prompt":"\(2\times5\)의 값은?","answer":"10","source":{"kind":"transcript","ref":"00:01"},"quote":"","concepts":[]},{"type":"apply","prompt":"출력은?","code":"print('a\tb')","answer":"a b","source":{"kind":"transcript","ref":"00:01"},"quote":"","concepts":[]}]}`);
   assert.equal(tabbed.dropped,1);assert.equal(tabbed.items[0].code,"print('a\tb')");
+});
+
+test('generated questions that leak their answer or copy the lecture are dropped and counted by check, never repaired',()=>{
+  const rows=[{at:'00:00',en:'A computer does two things: it calculates and it remembers.',ko:'컴퓨터는 계산하고 기억하는 두 가지 일을 합니다.'}];
+  const base={type:'apply',options:['값이 두 배가 된다','값이 그대로다','오류가 난다'],reasons:['맞음','착각 1','착각 2'],answer:'값이 그대로다',source:{kind:'transcript',ref:'00:00'},quote:'',concepts:[]};
+  const ok={...base,prompt:'x = 4일 때 y = x를 실행하고 x에 1을 더하면 y는?'};
+  const twin={...ok,prompt:'n = 9일 때 m = n을 실행하고 n에 2를 더하면 m은?'};
+  const recall=n=>({type:'recall',prompt:`강의가 말한 것 ${n}을 내 말로 적어 보세요.`,answer:'모범 답',source:{kind:'transcript',ref:'00:00'},quote:'',concepts:[]});
+  const warrant=answer=>({type:'warrant',prompt:'세 번 모두 3.5가 나왔습니다. 이 결론을 내려도 될까요?',options:[...WARRANT_OPTIONS],reasons:['a','b','c'],answer,source:{kind:'transcript',ref:'00:00'},quote:'',concepts:[]});
+  const input=[
+    {...ok,variant:{...twin,type:'recall'}},
+    {...base,prompt:'값을 저장하면 어떻게 될까요?',options:['값이 메모리의 정해진 자리에 들어가 나중에 다시 쓸 수 있다','없어진다','화면'],answer:'값이 메모리의 정해진 자리에 들어가 나중에 다시 쓸 수 있다'},
+    {...base,prompt:'7을 3458번에 저장하라는 명령 다음에는?',options:['3458번에 7이 들어간다','아무 일도 일어나지 않는다','화면에 숫자가 출력된다'],answer:'3458번에 7이 들어간다'},
+    {...ok,think:'값이 그대로다고 생각하나요?'},
+    {...base,prompt:'A computer does two things: it calculates and it remembers.'},
+    {...ok,options:['값이 그대로다','값이 그대로다 ','오류가 난다']},
+    recall(1),recall(2),recall(3),
+    {...ok,reasons:undefined},
+    {...ok,type:'withhold'},
+    {...warrant('더 알아야 한다'),options:['알 수 있다','알 수 없다']},
+  ];
+  const {items,dropped,checks}=parseQuiz(JSON.stringify({items:input}),rows);
+  assert.deepEqual(checks,{malformed:3,duplicateOptions:1,longestKey:1,stemEcho:2,transcriptCopy:1,recallOver:1,variant:2});
+  assert.equal(dropped,9);assert.deepEqual(items.map(row=>row.type),['apply','recall','recall']);
+  const {type,...variant}=twin;assert.deepEqual(items[0].variant,variant,'a variant takes its question\'s type and passes the same checks');
+  // A warrant variant must reach another verdict; a variant that fails a check is dropped alone.
+  const verdicts=parseQuiz(JSON.stringify({items:[{...warrant(WARRANT_OPTIONS[2]),variant:warrant(WARRANT_OPTIONS[2])},{...warrant(WARRANT_OPTIONS[0]),variant:warrant(WARRANT_OPTIONS[1])},{...ok,variant:{...twin,prompt:rows[0].en}}]}),rows);
+  assert.deepEqual(verdicts.items.map(row=>row.variant?.answer??null),[null,WARRANT_OPTIONS[1],null]);assert.equal(verdicts.checks.variant,2);assert.equal(verdicts.dropped,0);
 });
 
 test('mock generation goes through preview and the Responses path; only verbatim quotes and real runs become verified',async t=>{
@@ -78,11 +106,13 @@ test('mock generation goes through preview and the Responses path; only verbatim
   assert.deepEqual(preview.payload.transcript.map(row=>row.at),['00:00','00:06']);assert.equal(preview.payload.transcript[0].ko,translations[0].ko);
   assert.equal(preview.payload.excerpts[0].ref,'src/model.py:3-4');
   const status=await quiz.generate({token:preview.token,model:'duvi-mock-tutor'}),set=status.segments[0].set;
-  assert.deepEqual(set.items.map(row=>[row.type,row.evidence]),[['recall','source_quoted'],['predict','ai_unverified'],['discriminate','source_quoted'],['predict','executed'],['withhold','ai_unverified'],['recall','source_quoted']]);
+  assert.deepEqual(set.items.map(row=>[row.type,row.evidence,row.variant?.evidence??null]),[['apply','executed','executed'],['recall','source_quoted','source_quoted'],['discriminate','source_quoted',null],['warrant','ai_unverified','ai_unverified'],['find_error','ai_unverified',null],['recall','source_quoted',null]]);
   assert.equal(set.stale,false);assert.equal(set.mock,true);assert.deepEqual(set.counts,{executed:1,source_quoted:3,learner_confirmed:0,ai_unverified:2,retired:0});
-  const executed=set.items[3];
-  assert.equal(executed.answer,'3.5\n3','the real output replaces the AI expected answer');
-  assert.deepEqual(executed.execution,{status:'executed',output:'3.5\n3',aiAnswer:'3.5\n3.5',mismatch:true,truncated:false});
+  assert.equal(set.dropped,1);assert.deepEqual(set.checks,{malformed:0,duplicateOptions:0,longestKey:1,stemEcho:0,transcriptCopy:0,recallOver:0,variant:3});
+  const executed=set.items[0];
+  assert.deepEqual(executed.execution,{status:'executed',output:'3.5\n3',aiAnswer:'3.5\n3',mismatch:false,truncated:false});
+  assert.deepEqual([executed.variant.answer,executed.variant.execution.output],['2.25\n2','2.25\n2'],'the review variant\'s code runs the same way');
+  assert.equal(executed.think,'실행 전에 예상값을 적었나요?');assert.equal(executed.reasons.length,executed.options.length);
   assert.equal(status.segments[1].set,undefined);
   await assert.rejects(quiz.generate({token:preview.token,model:'duvi-mock-tutor'}),{code:'invalid_preview'},'a used token cannot generate twice');
 });
@@ -113,12 +143,13 @@ test('code execution is off by default: nothing runs and coded questions stay un
   const store=new LearningStore({root}),sources=new LearningSources({root});
   const source={lecture:{number:1,title:'Lecture 1'},cues:structuredClone(cues),translations:structuredClone(translations),alignmentRevision:'align-1'};
   const quiz=new LearningQuiz({root,store,sources,auth:provider.auth,fetcher:provider.fetcher,source:async()=>source,mock:true,run:async code=>{runs.push(code);return {status:'executed',output:'3.5\n3\n',error:null,truncated:false};}});
-  const status=await quiz.generate({token:(await quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'}),coded=status.segments[0].set.items[3];
+  const status=await quiz.generate({token:(await quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'}),coded=status.segments[0].set.items[0];
   assert.equal(status.codeExecution,false);assert.deepEqual(runs,[],'nothing is spawned');
-  assert.deepEqual([coded.evidence,coded.execution,coded.answer],['ai_unverified',{status:'disabled',reason:'코드 실행 꺼짐'},'3.5\n3.5']);
+  assert.deepEqual([coded.evidence,coded.execution,coded.answer],['ai_unverified',{status:'disabled',reason:'코드 실행 꺼짐'},'3.5\n3']);
+  assert.deepEqual([coded.variant.evidence,coded.variant.execution],['ai_unverified',{status:'disabled',reason:'코드 실행 꺼짐'}]);
   const on=await fixture(t,{run:async code=>{runs.push(code);return {status:'executed',output:'3.5\n3\n',error:null,truncated:false};}});
   const onStatus=await on.quiz.generate({token:(await on.quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'});
-  assert.equal(onStatus.codeExecution,true);assert.deepEqual(runs,['print(7 / 2)\nprint(7 // 2)']);assert.equal(onStatus.segments[0].set.items[3].evidence,'executed');
+  assert.equal(onStatus.codeExecution,true);assert.deepEqual(runs,['print(7 / 2)\nprint(7 // 2)','print(9 / 4)\nprint(9 // 4)']);assert.equal(onStatus.segments[0].set.items[0].evidence,'executed');
 });
 
 test('cancel aborts an in-flight generation and the input stays usable',async t=>{
@@ -146,37 +177,84 @@ test('cancel during code execution stops it and saves nothing, even when the run
   }
 });
 
-test('attempts snapshot the question, grade options automatically and schedule review 1/3/7 days',async t=>{
+test('the review interval climbs with consecutive right answers up to 21 days, resets on a wrong one, and caps unverified and self-graded answers at 3',()=>{
+  const days=(confidence,streak,extra={})=>reviewPlan({result:'right',confidence,streak,evidence:'executed',grading:'option',...extra}).days;
+  assert.deepEqual([1,2,3,4,5].map(n=>days('low',n)),[3,7,14,21,21]);assert.deepEqual([1,2,3,4,5].map(n=>days('medium',n)),[3,7,14,21,21]);
+  assert.deepEqual([1,2,3,4].map(n=>days('high',n)),[7,14,21,21]);
+  assert.deepEqual(reviewPlan({result:'wrong',confidence:'high',streak:0,evidence:'executed',grading:'option'}),{days:1,streak:0,reason:'wrong',limit:1});
+  assert.deepEqual([1,3,4].map(n=>days('high',n,{evidence:'ai_unverified'})),[3,3,3],'an unverified AI match waits at most 3 days');
+  assert.deepEqual([1,3,4].map(n=>days('high',n,{evidence:'source_quoted',grading:'self'})),[3,3,3],'a self-graded right answer waits at most 3 days');
+  assert.deepEqual(reviewPlan({result:'right',confidence:'high',streak:3,evidence:'learner_confirmed',grading:'self'}),{days:3,streak:3,reason:'self',limit:3});
+  const at=minute=>`2026-12-22T10:${String(minute).padStart(2,'0')}:00.000Z`,row=(minute,result,itemId='q')=>({itemId,result,createdAt:at(minute)});
+  assert.equal(rightStreak([row(4,'right'),row(1,'right'),row(2,'wrong'),row(3,'right'),row(5,'right','other')],'q'),2,'counted in createdAt order, per question');
+});
+
+test('attempts snapshot the question, grade options automatically and schedule reviews on the ladder; earlier attempts keep their date',async t=>{
   const {quiz,store}=await fixture(t);
   const status=await quiz.generate({token:(await quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'});
-  const [recall,predict]=status.segments[0].set.items,day=86400000;
-  assert.deepEqual([reviewDays('wrong','high'),reviewDays('wrong','low'),reviewDays('right','low'),reviewDays('right','medium'),reviewDays('right','high')],[1,1,3,3,7]);
-  assert.deepEqual(['executed','source_quoted','learner_confirmed','ai_unverified'].map(evidence=>reviewDays('right','high',evidence)),[7,7,7,3],'an unverified AI match waits at most 3 days');
-  assert.equal(reviewDays('wrong','high','ai_unverified'),1);
-  const confidentWrong=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:predict.id,prediction:'앞의 정의를 반복한다',confidence:'high',result:'right'});
+  const [coded,recall,,warrant]=status.segments[0].set.items,day=86400000,wait=saved=>(Date.parse(saved.attempt.reviewDueAt)-Date.parse(saved.attempt.createdAt))/day;
+  const answer=(item,prediction,confidence,extra={})=>quiz.attempt({lectureId:'1',segmentId:'s0',itemId:item.id,prediction,confidence,...extra});
+  const confidentWrong=await answer(coded,'3\n3','high',{result:'right'});
   assert.equal(confidentWrong.attempt.result,'wrong','a learner-sent result never overrides option grading');assert.equal(confidentWrong.attempt.grading,'option');
-  assert.equal(Date.parse(confidentWrong.attempt.reviewDueAt)-Date.parse(confidentWrong.attempt.createdAt),day);
-  const sure=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:predict.id,prediction:'예시를 든다',confidence:'high'});
-  assert.equal(sure.attempt.result,'right');assert.equal(sure.attempt.evidence,'ai_unverified');
-  assert.equal(Date.parse(sure.attempt.reviewDueAt)-Date.parse(sure.attempt.createdAt),3*day,'sure but matching an unverified AI answer: 3 days, not 7');
-  const unsure=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:recall.id,prediction:'계산이 무엇인지',confidence:'low',result:'right'});
-  assert.equal(unsure.attempt.grading,'self');assert.equal(Date.parse(unsure.attempt.reviewDueAt)-Date.parse(unsure.attempt.createdAt),3*day);
-  assert.equal(unsure.attempt.evidence,'source_quoted');assert.equal(unsure.attempt.item.quote,recall.quote);
-  await assert.rejects(quiz.attempt({lectureId:'1',segmentId:'s0',itemId:recall.id,prediction:'x',confidence:'low'}),{code:'invalid_learning'},'a self-graded answer needs the learner result');
+  assert.equal(wait(confidentWrong),1);assert.deepEqual(confidentWrong.review,{days:1,streak:0,reason:'wrong',limit:1});
+  const ladder=[];for(let i=0;i<4;i++)ladder.push(await answer(coded,'3.5\n3','high'));
+  assert.deepEqual(ladder.map(wait),[7,14,21,21]);assert.deepEqual(ladder.map(row=>row.review.streak),[1,2,3,4]);assert.equal(coded.evidence,'executed');
+  assert.equal(wait(await answer(coded,'3\n3','low')),1,'a wrong answer goes back to one day');assert.equal(wait(await answer(coded,'3.5\n3','medium')),3,'and the ladder starts again');
+  const sure=await answer(warrant,WARRANT_OPTIONS[1],'high');
+  assert.equal(sure.attempt.result,'right');assert.equal(sure.attempt.evidence,'ai_unverified');assert.equal(wait(sure),3,'sure but matching an unverified AI answer: 3 days');
+  assert.deepEqual(sure.review,{days:3,streak:1,reason:'ai',limit:3});
+  const self=[];for(let i=0;i<2;i++)self.push(await answer(recall,'계산이 무엇인지','high',{result:'right'}));
+  assert.deepEqual(self.map(row=>[row.attempt.grading,wait(row),row.review.reason]),[['self',3,'self'],['self',3,'self']],'a self-graded right answer waits at most 3 days');
+  assert.equal(self[0].attempt.evidence,'source_quoted');assert.equal(self[0].attempt.item.quote,recall.quote);assert.equal(self[0].attempt.item.think,recall.think);
+  await assert.rejects(answer(recall,'x','low'),{code:'invalid_learning'},'a self-graded answer needs the learner result');
   const explained=await quiz.attempt({id:confidentWrong.attempt.id,explanation:'//는 몫만 남긴다'});
-  assert.equal(explained.attempt.explanation,'//는 몫만 남긴다');assert.equal(explained.attempt.revision,2);assert.equal(explained.attempt.prediction,'앞의 정의를 반복한다');
-  assert.equal((await store.get()).attempts.length,3);
+  assert.equal(explained.attempt.explanation,'//는 몫만 남긴다');assert.equal(explained.attempt.revision,2);assert.equal(explained.attempt.prediction,'3\n3');
+  const saved=(await store.get()).attempts;assert.equal(saved.length,10);
+  assert.equal(saved.find(row=>row.id===confidentWrong.attempt.id).reviewDueAt,confidentWrong.attempt.reviewDueAt,'later attempts never move an earlier review date');
+});
+
+test('a due review is answered on the variant: the attempt keeps the variant snapshot and its own evidence, and the variant can be confirmed',async t=>{
+  const {quiz,store}=await fixture(t);
+  const status=await quiz.generate({token:(await quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'});
+  const [coded,,discriminate,warrant]=status.segments[0].set.items;
+  const onVariant=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:coded.id,variant:true,prediction:'2.25\n2',confidence:'medium'});
+  assert.equal(onVariant.attempt.variant,true);assert.equal(onVariant.attempt.result,'right');assert.equal(onVariant.attempt.evidence,'executed');
+  const {evidence,execution,...shown}=coded.variant;assert.deepEqual(onVariant.attempt.item,{type:'apply',...shown});
+  const onOriginal=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:coded.id,prediction:'2.25\n2',confidence:'medium'});
+  assert.equal(onOriginal.attempt.variant,undefined);assert.equal(onOriginal.attempt.result,'wrong','the original is graded against its own answer');
+  assert.equal(rightStreak((await store.get()).attempts,coded.id),0,'the variant and the original share one streak');
+  await assert.rejects(quiz.attempt({lectureId:'1',segmentId:'s0',itemId:discriminate.id,variant:true,prediction:'x',confidence:'low',result:'right'}),{code:'not_found'});
+  const confirmed=await quiz.item({lectureId:'1',segmentId:'s0',itemId:warrant.id,action:'confirm',variant:true}),item=confirmed.segments[0].set.items[3];
+  assert.deepEqual([item.evidence,item.variant.evidence],['ai_unverified','learner_confirmed'],'confirming the variant leaves the question as it was');
+  await assert.rejects(async()=>quiz.item({lectureId:'1',segmentId:'s0',itemId:warrant.id,action:'retire',variant:true}),{code:'invalid_learning'});
+});
+
+test('a saved duvi-quiz-v1 set with withhold and predict questions still loads, grades and confirms',async t=>{
+  const {quiz,root}=await fixture(t);
+  const legacy={id:'s0',start:0,end:600,sourceHash:windowHash(transcriptWindow(cues,translations,segment)),alignmentRevision:'align-1',generatedAt:'2026-11-24T09:00:00.000Z',model:'gpt-old',promptVersion:'duvi-quiz-v1',mock:false,dropped:0,items:[
+    {id:'w1',type:'withhold',prompt:'이 구간만으로 알 수 있나요?',options:['알 수 있다','알 수 없음'],answer:'알 수 없음',source:{kind:'transcript',ref:'00:00'},quote:'',concepts:[],evidence:'ai_unverified'},
+    {id:'p1',type:'predict',prompt:'출력은?',code:'print(7 // 2)',options:['3','3.5'],answer:'3',source:{kind:'transcript',ref:'00:06'},quote:'',concepts:[],evidence:'executed',execution:{status:'executed',output:'3',aiAnswer:'3',mismatch:false,truncated:false}},
+  ]};
+  await atomicJSON(path.join(root,'quizzes','1.json'),{version:QUIZ_VERSION,lecture:'1',segments:[legacy]});
+  const set=(await quiz.status('1')).segments[0].set;
+  assert.deepEqual(set.items.map(row=>[row.type,row.evidence,'variant' in row,'reasons' in row,'think' in row]),[['withhold','ai_unverified',false,false,false],['predict','executed',false,false,false]]);
+  assert.equal(set.stale,false);assert.equal('checks' in set,false);
+  const graded=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:'w1',prediction:'알 수 없음',confidence:'high'});
+  assert.deepEqual([graded.attempt.result,graded.attempt.item.type,graded.review.reason],['right','withhold','ai']);
+  const after=await quiz.item({lectureId:'1',segmentId:'s0',itemId:'w1',action:'confirm'});assert.equal(after.segments[0].set.items[0].evidence,'learner_confirmed');
+  await assert.rejects(quiz.attempt({lectureId:'1',segmentId:'s0',itemId:'p1',variant:true,prediction:'3',confidence:'low'}),{code:'not_found'},'an old question has no variant to answer');
 });
 
 test('confirm, retire and restore change only the evidence label; AI answers are never marked verified by the AI',async t=>{
   const {quiz}=await fixture(t);
   const status=await quiz.generate({token:(await quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'});
-  const [recall,predict]=status.segments[0].set.items,act=(item,action)=>quiz.item({lectureId:'1',segmentId:'s0',itemId:item.id,action});
+  const [,recall,,predict]=status.segments[0].set.items,act=(item,action)=>quiz.item({lectureId:'1',segmentId:'s0',itemId:item.id,action});
   await assert.rejects(act(recall,'confirm'),{code:'invalid_learning'});
-  let after=await act(predict,'confirm');assert.equal(after.segments[0].set.items[1].evidence,'learner_confirmed');
-  after=await act(recall,'retire');assert.equal(after.segments[0].set.items[0].evidence,'retired');
+  let after=await act(predict,'confirm');assert.equal(after.segments[0].set.items[3].evidence,'learner_confirmed');
+  after=await act(recall,'retire');assert.equal(after.segments[0].set.items[1].evidence,'retired');
   await assert.rejects(quiz.attempt({lectureId:'1',segmentId:'s0',itemId:recall.id,prediction:'x',confidence:'low',result:'right'}),{code:'invalid_learning'});
-  after=await act(recall,'restore');assert.equal(after.segments[0].set.items[0].evidence,'source_quoted');
+  await assert.rejects(quiz.attempt({lectureId:'1',segmentId:'s0',itemId:recall.id,variant:true,prediction:'x',confidence:'low',result:'right'}),{code:'invalid_learning'},'a retired question\'s variant cannot be answered either');
+  after=await act(recall,'restore');assert.equal(after.segments[0].set.items[1].evidence,'source_quoted');
 });
 
 test('fixed code runs once in Pyodide: bridges to JavaScript are blocked, output is capped and runaway code is killed',async()=>{
@@ -492,9 +570,9 @@ print(json.dumps({'classes': [n for n, _ in found], 'results': results}))`;
 test('problem code that reaches into the interpreter is not run and its answer stays unverified',async t=>{
   const runs=[],quoted={source:{kind:'transcript',ref:'00:06'},quote:'it calculates and it remembers.',concepts:[]};
   const items=[
-    {type:'predict',prompt:'p1',code:'import gc\\nprint(len(gc.get_objects()) > 0)',answer:'True',...quoted},
-    {type:'predict',prompt:'p2',code:'import importlib._bootstrap as b\\nprint(b._builtin_from_name("posix"))',answer:'x',...quoted},
-    {type:'predict',prompt:'p3',code:'print(7 // 2)',answer:'3',...quoted},
+    {type:'apply',prompt:'p1',code:'import gc\\nprint(len(gc.get_objects()) > 0)',answer:'True',...quoted},
+    {type:'apply',prompt:'p2',code:'import importlib._bootstrap as b\\nprint(b._builtin_from_name("posix"))',answer:'x',...quoted},
+    {type:'apply',prompt:'p3',code:'print(7 // 2)',answer:'3',...quoted},
   ];
   const fetcher=async()=>new Response(`event: response.completed\ndata: ${JSON.stringify({type:'response.completed',response:{status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({items})}]}]}})}\n\n`,{headers:{'Content-Type':'text/event-stream'}});
   const {quiz}=await fixture(t,{fetcher,run:async code=>{runs.push(code);return {status:'executed',output:'3\n',error:null,truncated:false};}});
@@ -537,24 +615,28 @@ test('the runner process flags grant no file write, process, worker or read outs
 
 test('a run that does not match any option keeps the real output; a failed run leaves the answer unverified with its reason',async t=>{
   const item={type:'predict',prompt:'p',code:'print(2 ** 3)',options:['6','9'],answer:'6',source:{kind:'transcript',ref:'00:01'},quote:'',concepts:[]};
-  const ran=await executeItem(item,async()=>({status:'executed',output:'8\n',error:null,truncated:false}));
-  assert.equal(ran.item.answer,'8');assert.equal(ran.item.options,undefined);assert.equal(ran.execution.optionsDropped,true);assert.equal(ran.execution.mismatch,true);
+  const ran=await executeItem({...item,reasons:['a','b']},async()=>({status:'executed',output:'8\n',error:null,truncated:false}));
+  assert.equal(ran.item.answer,'8');assert.equal(ran.item.options,undefined);assert.equal(ran.item.reasons,undefined);assert.equal(ran.execution.optionsDropped,true);assert.equal(ran.execution.mismatch,true);
+  // The real output names the other option: the AI's reasons were written for its own key and are dropped.
+  const other=await executeItem({...item,reasons:['a','b']},async()=>({status:'executed',output:'9\n',error:null,truncated:false}));
+  assert.deepEqual([other.item.answer,other.item.reasons],['9',undefined]);
+  const same=await executeItem({...item,reasons:['a','b']},async()=>({status:'executed',output:'6\n',error:null,truncated:false}));assert.deepEqual(same.item.reasons,['a','b']);
   for(const failure of [{status:'timeout',reason:'3초 안에 끝나지 않아 멈췄습니다.'},{status:'unavailable',reason:'Python 실행 환경(Pyodide)을 불러오지 못했습니다: test'}]){
     const {quiz}=await fixture(t,{run:async()=>failure});
-    const set=(await quiz.generate({token:(await quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'})).segments[0].set,coded=set.items[3];
-    assert.equal(coded.evidence,'ai_unverified');assert.equal(coded.answer,'3.5\n3.5');assert.deepEqual(coded.execution,failure);
+    const set=(await quiz.generate({token:(await quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'})).segments[0].set,coded=set.items[0];
+    assert.equal(coded.evidence,'ai_unverified');assert.equal(coded.answer,'3.5\n3');assert.deepEqual(coded.execution,failure);
   }
 });
 
 test('learner answers never reach the runner: only the generated question code runs, once, at generation',async t=>{
   const runs=[],{quiz}=await fixture(t,{run:async code=>{runs.push(code);return {status:'executed',output:'3.5\n3\n',error:null,truncated:false};}});
   const set=(await quiz.generate({token:(await quiz.preview({lectureId:'1',segmentId:'s0'})).token,model:'duvi-mock-tutor'})).segments[0].set;
-  assert.deepEqual(runs,['print(7 / 2)\nprint(7 // 2)']);
-  const recall=set.items[0],coded=set.items[3];
+  const generated=['print(7 / 2)\nprint(7 // 2)','print(9 / 4)\nprint(9 // 4)'];assert.deepEqual(runs,generated);
+  const [coded,recall]=set.items;
   await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:recall.id,prediction:'import os\nprint(os.listdir("/"))',confidence:'low',result:'wrong'});
   const saved=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:coded.id,prediction:'3.5\n3',confidence:'high'});
   await quiz.attempt({id:saved.attempt.id,explanation:'print("learner code")'});
-  assert.deepEqual(runs,['print(7 / 2)\nprint(7 // 2)']);assert.equal(saved.attempt.result,'right');assert.equal(saved.attempt.evidence,'executed');assert.equal(saved.attempt.item.code,coded.code);
+  assert.deepEqual(runs,generated);assert.equal(saved.attempt.result,'right');assert.equal(saved.attempt.evidence,'executed');assert.equal(saved.attempt.item.code,coded.code);
 });
 
 test('segments are ten-minute windows and the quiz routes are registered behind the CSRF gate',async t=>{
@@ -571,7 +653,7 @@ test('segments are ten-minute windows and the quiz routes are registered behind 
   const generated=await post('/api/learning/quiz/generate',{token:preview.token,model:'duvi-mock-tutor'});assert.equal(generated.status,200);
   const status=await (await fetch(base+'/api/learning/quizzes/1',{headers})).json();assert.equal(status.mock,true);assert.equal(status.segments[0].set.items.length,5);
   const list=await (await fetch(base+'/api/learning/quizzes',{headers})).json();assert.deepEqual(list.sets.map(row=>[row.lectureId,row.items]),[['1',5]]);
-  const item=status.segments[0].set.items[1],attempt=await post('/api/learning/quiz/attempt',{lectureId:'1',segmentId:'s0',itemId:item.id,prediction:item.answer,confidence:'medium'});
+  const item=status.segments[0].set.items[0],attempt=await post('/api/learning/quiz/attempt',{lectureId:'1',segmentId:'s0',itemId:item.id,prediction:item.answer,confidence:'medium'});
   assert.equal((await attempt.json()).attempt.result,'right');
   assert.equal((await fetch(base+'/api/learning/evidence',{headers}).then(res=>res.json())).message,'설정된 저장소 없음');
   assert.equal((await fetch(base+'/quizzes/1.json')).status,404);

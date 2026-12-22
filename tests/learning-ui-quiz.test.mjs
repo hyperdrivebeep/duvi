@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {installDom,createRoot,all,byTag,byText,settle} from './fake-dom.mjs';
 import {fakeApi,quizStatus,ITEMS,LEARNING,EVIDENCE,attemptOf} from './quiz-fixtures.mjs';
-import {markOf,countMarks,markRows} from '../src/quiz-model.mjs';
+import {markOf,countMarks,markRows,shownForm,CHECK_LABEL,TYPE_LABEL} from '../src/quiz-model.mjs';
 import {renderQuizScreen,renderLectureQuizTab} from '../src/quiz-view.mjs';
 import {renderReviewScreen,SELF_MARK_NOTE} from '../src/review-view.mjs';
 import {createLearningViewApi} from '../src/quiz-api.mjs';
@@ -50,6 +50,44 @@ test('a free-text AI question is self-graded after revealing the unverified answ
   byText(root,'맞았음','button').click();await settle();
   assert.equal(api.calls.find(call=>call[0]==='attempt')[1].result,'right');
   byText(root,'내가 확인 (답이 맞다)','button').click();await settle();assert.deepEqual(api.calls.filter(call=>call[0]==='item').at(-1)[1],{lectureId:'1',segmentId:'s0',itemId:'q2',action:'confirm'});
+});
+
+test('a due review shows the question\'s variant, alternating with the original; the answer, its reasons and a confirmation go to the form shown',async()=>{
+  const reasons=['/와 헷갈린 착각','//는 몫만 남긴다'];
+  const item={id:'v1',type:'apply',prompt:'7 // 2 는?',think:'실행 전에 예상값을 적었나요?',options:['3.5','3'],reasons,answer:'3',source:{kind:'transcript',ref:'08:41'},quote:'',concepts:[],evidence:'executed',execution:{status:'executed',output:'3',aiAnswer:'3',mismatch:false,truncated:false},
+    variant:{prompt:'9 // 4 는?',options:['2.25','2'],reasons,answer:'2',source:{kind:'transcript',ref:'08:41'},quote:'',concepts:[],evidence:'ai_unverified'}};
+  const past='2026-01-01T00:00:00.000Z',future='2999-01-01T00:00:00.000Z',latest=extra=>new Map([['v1',attemptOf(item,extra)]]);
+  assert.deepEqual([shownForm(item,new Map()),shownForm(item,latest({reviewDueAt:past})),shownForm(item,latest({reviewDueAt:future})),shownForm(item,latest({variant:true,reviewDueAt:past})),shownForm({...item,variant:undefined},latest({reviewDueAt:past}))],
+    ['original','variant','original','original','original']);
+  const open=async extra=>{
+    const sent=[],api=fakeApi({quiz:()=>Promise.resolve(quizStatus({items:[structuredClone(item)]})),learning:()=>Promise.resolve({...LEARNING,attempts:extra?[attemptOf(item,extra)]:[]}),
+      attempt:body=>sent.push(body)&&Promise.resolve({attempt:attemptOf(item,{...(body.variant&&{variant:true}),prediction:body.prediction,confidence:body.confidence,createdAt:new Date().toISOString(),reviewDueAt:'2027-01-05T00:00:00.000Z'}),revision:5,review:{days:3,streak:1,reason:'ai',limit:3}})});
+    const root=createRoot(),view=renderQuizScreen(root,api,{lectureId:'1'});await view.ready;return {root,api,sent,prompt:()=>all(root,node=>node.className==='quiz-prompt')[0].textContent};
+  };
+  const first=await open();assert.equal(first.prompt(),'7 // 2 는?');assert.ok(all(first.root,node=>node.className==='quiz-think')[0].textContent.includes(item.think),'the thinking question shows before answering');
+  assert.equal(all(first.root,node=>node.className==='quiz-reason').length,0,'option reasons stay hidden until answered');
+  assert.equal((await open({variant:true,reviewDueAt:past})).prompt(),'7 // 2 는?');
+  const due=await open({reviewDueAt:past});assert.equal(due.prompt(),'9 // 4 는?');assert.equal(all(due.root,node=>node.className==='quiz-think').length,0);
+  choose(due.root,'prediction','2');choose(due.root,'confidence','medium');byText(due.root,'확인','button').click();await settle();
+  assert.deepEqual(due.sent,[{lectureId:'1',segmentId:'s0',itemId:'v1',variant:true,prediction:'2',confidence:'medium'}]);
+  assert.equal(due.prompt(),'9 // 4 는?','the result stays on the form that was answered');
+  assert.deepEqual(all(due.root,node=>node.className==='quiz-reason').map(node=>node.textContent),reasons);
+  assert.match(all(due.root,node=>node.className==='quiz-muted'&&node.textContent.startsWith('다음 복습:'))[0].textContent,/ · .*3일/,'the next review date says why');
+  byText(due.root,'내가 확인 (답이 맞다)','button').click();await settle();
+  assert.deepEqual(due.api.calls.filter(call=>call[0]==='item').at(-1)[1],{lectureId:'1',segmentId:'s0',itemId:'v1',action:'confirm',variant:true});
+});
+
+test('the automatic checks say what they left out, and a saved withhold question still shows, grades and reads its date',async()=>{
+  const withhold={id:'w1',type:'withhold',prompt:'이 구간만으로 알 수 있나요?',options:['알 수 있다','알 수 없음'],answer:'알 수 없음',source:{kind:'transcript',ref:'00:10'},quote:'',concepts:[],evidence:'ai_unverified'};
+  const status=quizStatus({items:[withhold]});Object.assign(status.segments[0].set,{dropped:2,checks:{malformed:0,duplicateOptions:0,longestKey:1,stemEcho:1,transcriptCopy:0,recallOver:0,variant:1}});
+  const api=fakeApi({quiz:()=>Promise.resolve(structuredClone(status)),learning:()=>Promise.resolve({...LEARNING,attempts:[]}),attempt:body=>Promise.resolve({attempt:attemptOf(withhold,{prediction:body.prediction,result:'right'}),revision:5})});
+  const root=createRoot(),view=renderQuizScreen(root,api,{lectureId:'1'});await view.ready;
+  const summary=all(root,node=>node.className==='quiz-muted'&&node.textContent.includes(CHECK_LABEL.longestKey))[0].textContent;
+  assert.ok(summary.includes(`${CHECK_LABEL.longestKey} 1`)&&summary.includes(`${CHECK_LABEL.stemEcho} 1`)&&summary.includes('2'));
+  assert.ok(byText(root,`확인 문제 1/1 · ${TYPE_LABEL.withhold}`));
+  choose(root,'prediction','알 수 없음');choose(root,'confidence','high');byText(root,'확인','button').click();await settle();
+  assert.ok(byText(root,/^△ AI 제안 답과 같음/));assert.equal(all(root,node=>node.className==='quiz-reason').length,0,'an old question has no option reasons');
+  assert.match(all(root,node=>node.className==='quiz-muted'&&node.textContent.startsWith('다음 복습:'))[0].textContent,/^다음 복습: [^·]+$/,'without a saved plan only the date is shown');
 });
 
 test('each result is marked by what it rests on; marks are display only and never change result or grading',()=>{

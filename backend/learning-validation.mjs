@@ -13,7 +13,8 @@ export const ATTEMPT_LIMITS=Object.freeze({attempts:5000,prediction:4000,explana
 // Answer evidence: the real output of the question's fixed code (run once at generation), a verified verbatim quote,
 // the learner's own confirmation, or an unverified AI suggestion. Learner-written answers are never executed.
 export const EVIDENCE=['executed','source_quoted','learner_confirmed','ai_unverified','retired'];
-export const QUIZ_TYPES=['predict','recall','discriminate','withhold'];
+// predict and withhold are no longer generated (2026-12-22) but stay valid so saved questions and attempts still load.
+export const QUIZ_TYPES=['predict','recall','discriminate','withhold','apply','find_error','warrant'];
 export const CONFIDENCE=['low','medium','high'];
 export const RESULTS=['right','wrong'];
 export function emptyState(){return {schemaVersion:SCHEMA_VERSION,revision:0,records:[],progress:{},settings:{},chats:[],attempts:[]};}
@@ -83,15 +84,20 @@ export function quizSource(value){
 }
 /** A check question as generated; attempts keep this snapshot so a regenerated set never rewrites what the learner answered. */
 export function quizItem(value){
-  keys(value,['type','prompt','code','options','answer','source','quote','concepts']);
+  keys(value,['type','prompt','think','code','options','reasons','answer','source','quote','concepts']);
   const result={type:choice(value.type,QUIZ_TYPES),prompt:text(value.prompt,ATTEMPT_LIMITS.prompt),answer:text(value.answer,ATTEMPT_LIMITS.answer),source:quizSource(value.source),quote:text(value.quote??'',ATTEMPT_LIMITS.quote),concepts:array(value.concepts??[],ATTEMPT_LIMITS.concepts).map(row=>text(row,120))};
   if(value.options!==undefined)result.options=array(value.options,ATTEMPT_LIMITS.options).map(row=>text(row,500));
+  // reasons: one line per option, in the options' order (why it is right, or which mistake it is). Older questions have none.
+  if(value.reasons!==undefined){result.reasons=array(value.reasons,ATTEMPT_LIMITS.options).map(row=>text(row,500));if(result.reasons.length!==result.options?.length)invalid();}
   if(value.code!==undefined)result.code=text(value.code,ATTEMPT_LIMITS.code);
+  // think: a short question shown before answering ("실행 전에 예상값을 적었나요?"); optional, older questions have none.
+  if(value.think!==undefined)result.think=text(value.think,300);
   return result;
 }
 export function attempt(value){
-  keys(value,['id','lectureId','segmentId','itemId','item','evidence','prediction','confidence','result','grading','explanation','createdAt','updatedAt','revision','reviewDueAt']);
-  return {id:id(value.id),lectureId:lectureId(value.lectureId),segmentId:id(value.segmentId),itemId:id(value.itemId),item:quizItem(value.item),evidence:choice(value.evidence,EVIDENCE),
+  keys(value,['id','lectureId','segmentId','itemId','item','variant','evidence','prediction','confidence','result','grading','explanation','createdAt','updatedAt','revision','reviewDueAt']);
+  // variant: the answer was to the question's review variant (changed numbers or situation); item is then that variant.
+  return {id:id(value.id),...(value.variant!==undefined&&{variant:choice(value.variant,[true])}),lectureId:lectureId(value.lectureId),segmentId:id(value.segmentId),itemId:id(value.itemId),item:quizItem(value.item),evidence:choice(value.evidence,EVIDENCE),
     prediction:text(value.prediction,ATTEMPT_LIMITS.prediction),confidence:choice(value.confidence,CONFIDENCE),result:choice(value.result,RESULTS),grading:choice(value.grading,['option','self']),
     explanation:text(value.explanation??'',ATTEMPT_LIMITS.explanation),createdAt:date(value.createdAt),updatedAt:date(value.updatedAt),revision:integer(value.revision,1),reviewDueAt:date(value.reviewDueAt??null,true)};
 }

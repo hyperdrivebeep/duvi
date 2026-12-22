@@ -1,17 +1,33 @@
 // Test-only stand-in for the ChatGPT account and Responses stream, used by the side chat when
 // server.mjs runs with DUVI_CHAT_MOCK=1. It never runs by default and never contacts OpenAI.
 // Its answers only echo the context the server assembled; they say nothing about real answer quality.
-import {QUIZ_MARKER} from './learning-quiz.mjs';
+import {QUIZ_MARKER,WARRANT_OPTIONS} from './learning-quiz.mjs';
 export const MOCK_MODEL={id:'duvi-mock-tutor',name:'모의 튜터 · QA 전용 (실제 ChatGPT 아님)'};
-/** Deterministic check questions from the payload: verbatim quotes (verifiable), an unquoted prediction and a quote that is not in the transcript. */
+/**
+ * Deterministic check questions from the payload, in the duvi-quiz-v2 shape: verbatim quotes (verifiable), a coded
+ * prediction, a warrant question whose variant reaches another verdict, an unchecked quote, review variants, per-option
+ * reasons and thinking questions, plus one question the checks drop (only its key is long).
+ */
 export function mockQuiz(payload){
   const rows=payload.transcript,first=rows.find(row=>row.en.length>=20)||rows[0],last=rows.at(-1),tag='[모의 문제 · 실제 ChatGPT 아님]';
+  const quoted=(row,extra)=>({source:{kind:'transcript',ref:row.at},quote:row.en,concepts:[],...extra});
+  const verdicts=['근거가 결론을 뒷받침한다.','근거가 결론과 반대다.','한 번의 관찰로는 일반화할 수 없다.'];
   const items=[
-    {type:'recall',prompt:`${tag} [${first.at}]에서 강의가 한 말을 내 말로 적어 보세요.`,answer:first.ko||first.en,source:{kind:'transcript',ref:first.at},quote:first.en,concepts:payload.concepts.slice(0,1)},
-    {type:'predict',prompt:`${tag} [${first.at}] 다음에 강의는 무엇을 할까요? 먼저 예측하세요.`,options:['예시를 든다','앞의 정의를 반복한다','알 수 없음 (더 필요한 정보가 있다)'],answer:'예시를 든다',source:{kind:'transcript',ref:first.at},quote:'',concepts:[]},
-    {type:'discriminate',prompt:`${tag} [${last.at}] 문장이 말하는 것과 다른 설명을 가르려면 무엇을 보면 될까요?`,answer:'두 설명의 예측이 달라지는 입력을 하나 골라 결과를 본다.',source:{kind:'transcript',ref:last.at},quote:last.en,concepts:[]},
-    {type:'predict',prompt:`${tag} 아래 코드는 무엇을 출력할까요? 먼저 예측하세요.`,code:'print(7 / 2)\nprint(7 // 2)',options:['3.5\n3.5','3.5\n3','3\n3'],answer:'3.5\n3.5',source:{kind:'transcript',ref:first.at},quote:'',concepts:[]},
-    {type:'withhold',prompt:`${tag} 이 구간만으로 강사가 다음 강의에서 무엇을 할지 알 수 있나요?`,options:['알 수 있다','알 수 없음 (더 필요한 정보가 있다)'],answer:'알 수 없음 (더 필요한 정보가 있다)',source:{kind:'transcript',ref:first.at},quote:'This sentence is not in the transcript at all.',concepts:[]},
+    {type:'apply',prompt:`${tag} 아래 코드는 무엇을 출력할까요? 먼저 예측하세요.`,think:'실행 전에 예상값을 적었나요?',code:'print(7 / 2)\nprint(7 // 2)',options:['3.5\n3.5','3.5\n3','3\n3'],
+      reasons:['//도 /처럼 나눈다고 본 착각입니다.','/는 실수 나눗셈, //는 몫만 남깁니다.','/도 정수만 낸다고 본 착각입니다.'],answer:'3.5\n3',source:{kind:'transcript',ref:first.at},quote:'',concepts:[],
+      variant:{prompt:`${tag} 숫자를 바꿨습니다. 아래 코드는 무엇을 출력할까요?`,think:'두 연산자의 차이를 한 줄로 말해 보세요.',code:'print(9 / 4)\nprint(9 // 4)',options:['2.25\n2.25','2.25\n2','2\n2'],
+        reasons:['//도 /처럼 나눈다고 본 착각입니다.','/는 실수 나눗셈, //는 몫만 남깁니다.','/도 정수만 낸다고 본 착각입니다.'],answer:'2.25\n2',source:{kind:'transcript',ref:first.at},quote:'',concepts:[]}},
+    {type:'recall',prompt:`${tag} [${first.at}]에서 강의가 한 말을 내 말로 적어 보세요.`,think:'그 말이 왜 필요했는지도 떠올려 보세요.',answer:first.ko||first.en,...quoted(first,{concepts:payload.concepts.slice(0,1)}),
+      variant:{prompt:`${tag} [${first.at}]의 요점을 다른 예를 들어 설명해 보세요.`,answer:first.ko||first.en,...quoted(first)}},
+    {type:'discriminate',prompt:`${tag} [${last.at}] 문장이 말하는 것과 다른 설명을 가르려면 무엇을 보면 될까요?`,think:'두 설명이 맞다면 각각 무엇이 보여야 하나요?',answer:'두 설명의 예측이 달라지는 입력을 하나 골라 결과를 본다.',...quoted(last)},
+    {type:'warrant',prompt:`${tag} 7 / 2를 한 번 실행해 3.5가 나왔습니다. "모든 나눗셈은 소수점 아래가 .5다"라는 결론을 내려도 될까요?`,think:'내 결론이 틀렸다면 데이터가 어떻게 보였을까?',options:[...WARRANT_OPTIONS],reasons:verdicts,answer:WARRANT_OPTIONS[1],
+      source:{kind:'transcript',ref:first.at},quote:'This sentence is not in the transcript at all.',concepts:[],
+      variant:{prompt:`${tag} 7 / 2, 9 / 4, 1 / 8을 실행해 3.5, 2.25, 0.125가 나왔습니다. "/는 실수 결과를 낸다"라는 결론을 내려도 될까요?`,options:[...WARRANT_OPTIONS],reasons:verdicts,answer:WARRANT_OPTIONS[0],source:{kind:'transcript',ref:first.at},quote:'',concepts:[]}},
+    {type:'find_error',prompt:`${tag} 다음 중 [${first.at}] 근처 설명을 잘못 옮긴 문장은?`,think:'각 문장이 맞다면 강의에서 무엇이 들렸어야 하나요?',options:['컴퓨터는 계산한 결과를 기억한다','컴퓨터는 스스로 무엇을 할지 정한다','컴퓨터는 명령을 순서대로 따른다'],
+      reasons:['강의가 말한 대로입니다.','컴퓨터는 받은 명령만 합니다. 이 문장이 잘못 옮긴 것입니다.','강의가 말한 대로입니다.'],answer:'컴퓨터는 스스로 무엇을 할지 정한다',source:{kind:'transcript',ref:first.at},quote:'',concepts:[]},
+    // Dropped by the longest-key check: the key alone is much longer than the other options.
+    {type:'apply',prompt:`${tag} 값을 저장하라는 명령 다음에는 무슨 일이 일어날까요?`,options:['값이 메모리의 정해진 자리에 들어가 나중에 다시 쓸 수 있다','없어진다','화면'],reasons:['맞습니다.','틀립니다.','틀립니다.'],
+      answer:'값이 메모리의 정해진 자리에 들어가 나중에 다시 쓸 수 있다',source:{kind:'transcript',ref:first.at},quote:'',concepts:[]},
   ];
   const excerpt=payload.excerpts[0],line=excerpt?.text.split('\n').find(row=>row.trim().length>=8);
   if(excerpt&&line)items.push({type:'recall',prompt:`${tag} ${excerpt.ref}의 이 줄이 하는 일을 설명하세요.`,answer:'(모의) 저장소 줄의 역할',source:{kind:excerpt.kind,ref:excerpt.ref,repo:excerpt.repo},quote:line.trim(),concepts:[]});
