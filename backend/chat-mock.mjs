@@ -11,7 +11,7 @@ export const MOCK_MODEL={id:'duvi-mock-tutor',name:'모의 튜터 · QA 전용 (
 export function mockQuiz(payload){
   const rows=payload.transcript,first=rows.find(row=>row.en.length>=20)||rows[0],last=rows.at(-1),tag='[모의 문제 · 실제 ChatGPT 아님]';
   const quoted=(row,extra)=>({source:{kind:'transcript',ref:row.at},quote:row.en,concepts:[],...extra});
-  const verdicts=['근거가 결론을 뒷받침한다.','근거가 결론과 반대다.','한 번의 관찰로는 일반화할 수 없다.'];
+  const verdicts=['결론의 모든 부분을 주어진 근거가 뒷받침한다.','주어진 사실 하나가 결론과 맞지 않는다.','결론의 일부는 근거가 뒷받침하지도 반박하지도 않는다.'];
   const items=[
     {type:'apply',prompt:`${tag} 아래 코드는 무엇을 출력할까요? 먼저 예측하세요.`,think:'실행 전에 예상값을 적었나요?',code:'print(7 / 2)\nprint(7 // 2)',options:['3.5\n3.5','3.5\n3','3\n3'],
       reasons:['//도 /처럼 나눈다고 본 착각입니다.','/는 실수 나눗셈, //는 몫만 남깁니다.','/도 정수만 낸다고 본 착각입니다.'],answer:'3.5\n3',source:{kind:'transcript',ref:first.at},quote:'',concepts:[],
@@ -20,9 +20,9 @@ export function mockQuiz(payload){
     {type:'recall',prompt:`${tag} [${first.at}]에서 강의가 한 말을 내 말로 적어 보세요.`,think:'그 말이 왜 필요했는지도 떠올려 보세요.',answer:first.ko||first.en,...quoted(first,{concepts:payload.concepts.slice(0,1)}),
       variant:{prompt:`${tag} [${first.at}]의 요점을 다른 예를 들어 설명해 보세요.`,answer:first.ko||first.en,...quoted(first)}},
     {type:'discriminate',prompt:`${tag} [${last.at}] 문장이 말하는 것과 다른 설명을 가르려면 무엇을 보면 될까요?`,think:'두 설명이 맞다면 각각 무엇이 보여야 하나요?',answer:'두 설명의 예측이 달라지는 입력을 하나 골라 결과를 본다.',...quoted(last)},
-    {type:'warrant',prompt:`${tag} 7 / 2를 한 번 실행해 3.5가 나왔습니다. "모든 나눗셈은 소수점 아래가 .5다"라는 결론을 내려도 될까요?`,think:'내 결론이 틀렸다면 데이터가 어떻게 보였을까?',options:[...WARRANT_OPTIONS],reasons:verdicts,answer:WARRANT_OPTIONS[1],
+    {type:'warrant',prompt:`${tag} 7 / 2를 실행해 3.5가 나왔습니다. "7 / 2의 결과는 3.5이고 7 // 2보다 빨리 계산된다"는 결론과 주어진 근거는 어떤 관계인가요?`,think:'내 결론이 틀렸다면 데이터가 어떻게 보였을까?',options:[...WARRANT_OPTIONS],reasons:verdicts,answer:WARRANT_OPTIONS[2],
       source:{kind:'transcript',ref:first.at},quote:'This sentence is not in the transcript at all.',concepts:[],
-      variant:{prompt:`${tag} 7 / 2, 9 / 4, 1 / 8을 실행해 3.5, 2.25, 0.125가 나왔습니다. "/는 실수 결과를 낸다"라는 결론을 내려도 될까요?`,options:[...WARRANT_OPTIONS],reasons:verdicts,answer:WARRANT_OPTIONS[0],source:{kind:'transcript',ref:first.at},quote:'',concepts:[]}},
+      variant:{prompt:`${tag} 7 / 2, 9 / 4, 1 / 8을 실행해 3.5, 2.25, 0.125가 나왔습니다. "/는 언제나 정수를 낸다"는 결론과 주어진 근거는 어떤 관계인가요?`,options:[...WARRANT_OPTIONS],reasons:verdicts,answer:WARRANT_OPTIONS[1],source:{kind:'transcript',ref:first.at},quote:'',concepts:[]}},
     {type:'find_error',prompt:`${tag} 다음 중 [${first.at}] 근처 설명을 잘못 옮긴 문장은?`,think:'각 문장이 맞다면 강의에서 무엇이 들렸어야 하나요?',options:['컴퓨터는 계산한 결과를 기억한다','컴퓨터는 스스로 무엇을 할지 정한다','컴퓨터는 명령을 순서대로 따른다'],
       reasons:['강의가 말한 대로입니다.','컴퓨터는 받은 명령만 합니다. 이 문장이 잘못 옮긴 것입니다.','강의가 말한 대로입니다.'],answer:'컴퓨터는 스스로 무엇을 할지 정한다',source:{kind:'transcript',ref:first.at},quote:'',concepts:[]},
     // Dropped by the longest-key check: the key alone is much longer than the other options.

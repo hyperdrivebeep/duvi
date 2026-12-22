@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,mkdir,writeFile,readdir} from 'node:fs/promises';
+import {mkdtemp,rm,mkdir,writeFile,readdir,readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {spawn,spawnSync} from 'node:child_process';
 import net from 'node:net';
@@ -89,7 +89,7 @@ test('generated questions that leak their answer or copy the lecture are dropped
     recall(1),recall(2),recall(3),
     {...ok,reasons:undefined},
     {...ok,type:'withhold'},
-    {...warrant('더 알아야 한다'),options:['알 수 있다','알 수 없다']},
+    {...warrant('더 알아야 한다'),options:['내려도 된다','내리면 안 된다','더 알아야 한다']},
   ];
   const {items,dropped,checks}=parseQuiz(JSON.stringify({items:input}),rows);
   assert.deepEqual(checks,{malformed:3,duplicateOptions:1,longestKey:1,stemEcho:2,transcriptCopy:1,recallOver:1,variant:2});
@@ -245,7 +245,7 @@ test('attempts snapshot the question, grade options automatically and schedule r
   assert.deepEqual(repeats.map(row=>[row.review.reason,row.attempt.reviewDueAt]),Array(3).fill(['early',iso(T0+DAY)]));assert.equal(coded.evidence,'executed');
   clock=T0+DAY;const due=await answer(coded,'3.5\n3','high');assert.deepEqual([due.review.reason,due.review.days],['earned',7],'on the due date the first earned right is 7 days (high)');
   clock=T0+DAY+MIN;assert.equal((await answer(coded,'3.5\n3','low')).attempt.reviewDueAt,iso(T0+8*DAY),'an early right keeps that date');
-  const sure=await answer(warrant,WARRANT_OPTIONS[1],'high');
+  const sure=await answer(warrant,WARRANT_OPTIONS[2],'high');
   assert.equal(sure.attempt.result,'right');assert.equal(sure.attempt.evidence,'ai_unverified');assert.equal(wait(sure),3,'sure but matching an unverified AI answer: 3 days');
   assert.deepEqual(sure.review,{reason:'ai',days:3,rung:0,limit:3,reviewDueAt:iso(T0+DAY+MIN+3*DAY)});
   const self=[await answer(recall,'계산이 무엇인지','high',{result:'right'})];clock+=3*DAY;self.push(await answer(recall,'계산이 무엇인지','high',{result:'right'}));
@@ -290,6 +290,21 @@ test('a saved duvi-quiz-v1 set with withhold and predict questions still loads, 
   assert.deepEqual([graded.attempt.result,graded.attempt.item.type,graded.review.reason],['right','withhold','ai']);
   const after=await quiz.item({lectureId:'1',segmentId:'s0',itemId:'w1',action:'confirm'});assert.equal(after.segments[0].set.items[0].evidence,'learner_confirmed');
   await assert.rejects(quiz.attempt({lectureId:'1',segmentId:'s0',itemId:'p1',variant:true,prediction:'3',confidence:'low'}),{code:'not_found'},'an old question has no variant to answer');
+});
+
+test('a duvi-quiz-v2 set with the old warrant labels still loads, grades both forms and keeps its labels',async t=>{
+  const {quiz,root,store}=await fixture(t),old=['내려도 된다','내리면 안 된다','더 알아야 한다'];
+  const twin={prompt:'세 번 모두 3.5였다. 이 결론을 내려도 될까?',options:[...old],reasons:['a','b','c'],answer:old[0],source:{kind:'transcript',ref:'00:00'},quote:'',concepts:[],evidence:'ai_unverified'};
+  const saved={id:'s0',start:0,end:600,sourceHash:windowHash(transcriptWindow(cues,translations,segment)),alignmentRevision:'align-1',generatedAt:'2026-12-22T09:00:00.000Z',model:'gpt-old',promptVersion:'duvi-quiz-v2',mock:false,dropped:0,checks:{malformed:0,duplicateOptions:0,longestKey:0,stemEcho:0,transcriptCopy:0,recallOver:0,variant:0},items:[
+    {id:'r1',type:'warrant',prompt:'한 번 3.5였다. 이 결론을 내려도 될까?',options:[...old],reasons:['a','b','c'],answer:old[2],source:{kind:'transcript',ref:'00:00'},quote:'',concepts:[],evidence:'ai_unverified',variant:twin},
+  ]};
+  await atomicJSON(path.join(root,'quizzes','1.json'),{version:QUIZ_VERSION,lecture:'1',segments:[saved]});
+  const item=(await quiz.status('1')).segments[0].set.items[0];assert.deepEqual([item.options,item.variant.options],[old,old],'saved labels are shown as they were');
+  const original=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:'r1',prediction:old[2],confidence:'medium'});
+  const variant=await quiz.attempt({lectureId:'1',segmentId:'s0',itemId:'r1',variant:true,prediction:old[1],confidence:'medium'});
+  assert.deepEqual([original.attempt.result,original.review.reason,variant.attempt.result,variant.review.reason],['right','ai','wrong','wrong']);
+  assert.deepEqual((await store.get()).attempts.map(row=>row.item.options),[old,old],'the attempts keep the old labels through the state validator used by sync and restore');
+  assert.deepEqual(JSON.parse(await readFile(path.join(root,'quizzes','1.json'),'utf8')).segments[0].items[0].options,old,'the saved set is not rewritten');
 });
 
 test('confirm, retire and restore change only the evidence label; AI answers are never marked verified by the AI',async t=>{
