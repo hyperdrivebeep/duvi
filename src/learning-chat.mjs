@@ -24,9 +24,8 @@ export class ChatPanel{
       saveReview,reload,loaded,returning,nextTask,connection,openLecture,lectureName});
     this.threadId=null;this.lectureId=undefined;this.streaming=null;this.models=null;this.filter='all';this.anchor=null;
     this.nodes=new Map();this.editing=new Set();this.clock='';this.questions=new Map();
-    // Per visit: lectures played (the return line and 이어 보기 leave), answers opened, recall text typed. `seen` holds the
-    // questions whose AI answer arrived here or was opened with AI 제안 보기: only then does 내 설명 start at 전체 설명 사용.
-    this.played=new Set();this.expanded=new Set();this.seen=new Set();this.recalls=new Map();this.todaySig='';
+    // Per visit: lectures played (the return line and 이어 보기 leave), answers opened, recall text typed.
+    this.played=new Set();this.expanded=new Set();this.recalls=new Map();this.todaySig='';
     // Unsent questions per lecture survive a reload (like explanation drafts), with their time and id.
     try{for(const [id,draft] of Object.entries(JSON.parse(localStorage.getItem(QUESTIONS_KEY)||'{}')||{}))this.questions.set(id,draft);}catch{}
     this.drafts={};
@@ -298,7 +297,7 @@ export class ChatPanel{
         const fix=button('고치기',()=>this.edit(item),'chat-link');fix.setAttribute('aria-label',`내 설명 고치기 · ${at} 질문`);links.append(fix);
       }
       if(!this.inline(item)&&item.answers?.length){
-        const open=this.expanded.has(item.key),toggle=button(open?'AI 제안 접기':'AI 제안 보기',()=>{if(open)this.expanded.delete(item.key);else{this.expanded.add(item.key);this.seen.add(item.question?.id);}this.renderLog();this.focusMine(item.key,open?'AI 제안 보기':'AI 제안 접기');},'chat-link');
+        const open=this.expanded.has(item.key),toggle=button(open?'AI 제안 접기':'AI 제안 보기',()=>{if(open)this.expanded.delete(item.key);else this.expanded.add(item.key);this.renderLog();this.focusMine(item.key,open?'AI 제안 보기':'AI 제안 접기');},'chat-link');
         toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',`${open?'AI 제안 접기':'AI 제안 보기'} · ${at} 질문`);links.append(toggle);
       }
       if(record){const details=button('자세히',()=>this.openDetails(record),'chat-link');details.setAttribute('aria-label',`자세히 · ${at} 질문 기록 (근거·이력·Markdown)`);links.append(details);}
@@ -310,7 +309,10 @@ export class ChatPanel{
     label.htmlFor=id;label.append('내 설명 ',el('span','muted','AI 답과 따로 저장돼요'));
     const draft=this.readDrafts()[item.key],text=el('textarea');text.id=id;text.rows=3;text.maxLength=12000;text.value=(typeof draft==='string'?draft:draft?.text)??record?.explanation??'';text.placeholder='내 말로 한두 문장';
     let base=record,revision=draft===undefined||typeof draft==='string'?record?.revision:draft.revision;
-    const help=el('select');help.setAttribute('aria-label','이 설명의 AI 도움 정도');for(const [value,name] of Object.entries(HELP))help.append(new Option(name,value));help.value=draft?.help||(record?.explanation?record.help:item.answers?.length&&this.seen.has(item.question?.id)?'full':record?.help||'none');
+    // A first explanation starts with no help level chosen: only the learner knows how much of the AI answer they used
+    // (H8). Fixing an explanation keeps its stored level.
+    const help=el('select'),unchosen=new Option('도움 정도 고르기','');unchosen.disabled=true;help.setAttribute('aria-label','이 설명의 AI 도움 정도');
+    help.append(unchosen);for(const [value,name] of Object.entries(HELP))help.append(new Option(name,value));help.value=draft?.help||(record?.explanation?record.help:'');
     // This is the draft the form currently represents, whether restored or typed here.
     let expected=JSON.stringify(draft);
     const draftNotice=el('p','notice chat-mine-notice');draftNotice.setAttribute('role','status');
@@ -323,11 +325,12 @@ export class ChatPanel{
       }
     };
     text.addEventListener('input',stash);help.addEventListener('change',stash);
-    const notice=el('p','notice chat-mine-notice');notice.setAttribute('role','status');
+    const notice=el('p','notice chat-mine-notice');notice.setAttribute('role','status');notice.id=`${id}-notice`;help.setAttribute('aria-describedby',notice.id);
     const row=el('div','chat-mine-row'),save=button('저장',null,'primary');save.type='submit';
     row.append(help,el('span','muted',record?.reviewDueAt?`복습 ${dayText(record.reviewDueAt)}`:'저장하면 내일 복습에 나와요'),button('닫기',()=>{this.editing.delete(item.key);this.renderLog();this.focusMine(item.key);}),save);
     form.append(label,text,row,notice,draftNotice);
     form.addEventListener('submit',event=>{event.preventDefault();if(!text.value.trim()){notice.textContent='한 문장이라도 내 말로 적어 주세요.';return;}
+      if(!help.value){notice.textContent='이 설명에 AI 답을 얼마나 참고했는지 먼저 골라 주세요.';help.focus();return;}
       void busy(save,async()=>{text.readOnly=true;help.disabled=true;try{await this.saveExplanation({...item,record:base},text.value,help.value,revision);if(expected!==undefined)this.saveDraft(item.key,undefined,expected);this.editing.delete(item.key);this.render();this.focusMine(item.key);this.notice.textContent='내 설명을 저장했습니다. AI 답과 따로 보관하고 복습에 나옵니다.';}
         catch(error){notice.textContent=apiErrorMessage(error);
           if(error.status===409){const compare=button('최신 저장본 확인',async()=>{try{
@@ -448,7 +451,7 @@ export class ChatPanel{
   onEvent(event,data){
     const live=this.streaming;if(!live)return;
     if(event==='start'){
-      this.applyThread(data.thread,data.revision,data.record);live.started=true;live.threadId=data.thread.id;live.messageId=data.questionId;this.seen.add(data.questionId);
+      this.applyThread(data.thread,data.revision,data.record);live.started=true;live.threadId=data.thread.id;live.messageId=data.questionId;
       if(this.lectureId===data.thread.lectureId){this.threadId=data.thread.id;this.startNew=false;}this.render();if(!this.writing())this.reveal(this.liveNode());
     }
     if(event==='delta'){
