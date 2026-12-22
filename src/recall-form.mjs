@@ -1,5 +1,5 @@
 import {HELP} from './learning-model.mjs';
-import {el,button,busy} from './learning-dom.mjs';
+import {el,button,busy,tell} from './learning-dom.mjs';
 const INTERVALS=['1','3','7'],DEFAULT_INTERVAL='3';
 let forms=0;
 /**
@@ -38,7 +38,7 @@ export function recallForm(record,{onReview,onReload,draft='',onDraft=()=>{},hid
     const intervalDays=Number(radios.find(input=>input.checked).value);
     void busy(submit,async()=>{
       notice.textContent='';
-      try{await onReview({id:record.id,reflection:text.value,help:help.value,intervalDays});notice.textContent='회상을 저장했습니다.';}
+      try{await onReview({id:record.id,reflection:text.value,help:help.value,intervalDays});tell(notice,'회상을 저장했습니다.',{done:true});}
       catch(error){
         notice.textContent=error.message+' 입력은 유지됩니다.';
         if(error.status===409)notice.append(' ',button('최신 기록 확인 · 입력 유지',async()=>{try{await onReload();notice.textContent='최신 상태를 확인했습니다. 입력을 검토하고 다시 저장하세요.';}catch(error){notice.textContent=error.message;}}));
