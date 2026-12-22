@@ -1,4 +1,4 @@
-import {el,button,busy} from './learning-dom.mjs';
+import {el,button,busy,tell} from './learning-dom.mjs';
 import {formatTime,HELP,apiErrorMessage} from './learning-model.mjs';
 import {CHAT_AUTOPAUSE_KEY,CHAT_MODEL_KEY,CHAT_CONTEXT_KEY,chatAutoPause,chatContextChoice,textSegments,composerAction,lectureThreads,typingAnchor,questionSeconds,contextRange,lectureNoteCount,sendSettingsSummary} from './learning-chat-model.mjs';
 import {lectureStream,filterStream,streamCounts,nowIndex,unanswered,todayScope,UNTITLED} from './learning-stream-model.mjs';
@@ -331,7 +331,7 @@ export class ChatPanel{
     form.append(label,text,row,notice,draftNotice);
     form.addEventListener('submit',event=>{event.preventDefault();if(!text.value.trim()){notice.textContent='한 문장이라도 내 말로 적어 주세요.';return;}
       if(!help.value){notice.textContent='이 설명에 AI 답을 얼마나 참고했는지 먼저 골라 주세요.';this.reveal(notice);help.focus({preventScroll:true});return;}
-      void busy(save,async()=>{text.readOnly=true;help.disabled=true;try{await this.saveExplanation({...item,record:base},text.value,help.value,revision);if(expected!==undefined)this.saveDraft(item.key,undefined,expected);this.editing.delete(item.key);this.render();this.focusMine(item.key);this.notice.textContent='내 설명을 저장했습니다. AI 답과 따로 보관하고 복습에 나옵니다.';}
+      void busy(save,async()=>{text.readOnly=true;help.disabled=true;try{await this.saveExplanation({...item,record:base},text.value,help.value,revision);if(expected!==undefined)this.saveDraft(item.key,undefined,expected);this.editing.delete(item.key);this.render();this.focusMine(item.key);tell(this.notice,'내 설명을 저장했습니다. AI 답과 따로 보관하고 복습에 나옵니다.',{done:true});}
         catch(error){notice.textContent=apiErrorMessage(error);
           if(error.status===409){const compare=button('최신 저장본 확인',async()=>{try{
             const latest=await this.latestExplanation(item.key);if(!latest)throw new Error('기록을 찾을 수 없습니다. 초안은 유지했습니다.');
@@ -347,7 +347,7 @@ export class ChatPanel{
       onReview:async body=>{
         const state=await this.saveReview(body);this.recalls.delete(id);
         const record=state.records.find(row=>row.id===id);
-        this.saved=`회상을 저장했습니다${record?.reviewDueAt?` · 다음 복습 ${dayText(record.reviewDueAt)}`:''}.`;this.savedPaused=!this.isPlaying();this.notice.textContent=this.saved;this.focusMine(item.key);
+        tell(this.notice,`회상을 저장했습니다${record?.reviewDueAt?` · 다음 복습 ${dayText(record.reviewDueAt)}`:''}.`,{done:true});this.saved=this.notice.textContent;this.savedPaused=!this.isPlaying();this.focusMine(item.key);
       }}));
     const quote=!this.untitled(item)&&this.quote(item);if(quote)node.append(quote);
     return node;

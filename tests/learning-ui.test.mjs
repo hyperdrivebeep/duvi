@@ -116,6 +116,27 @@ function editorHarness(saved){
   editor.inputs=Object.fromEntries(['title','question','explanation','observation','assumptions','alternative','prediction','result','revisionNote'].map(key=>[key,{value:saved[key]||'',focus(){}}]));editor.inputs.help={value:saved.help};editor.inputs.reviewDays={value:saved.id?'keep':'1'};
   for(const key of ['notice','anchorSummary','anchorText','aiAnswerText','tutorAnswer','tutorPreview','preview'])editor[key]={textContent:''};for(const key of ['conflictButton','reconcileButton','tutorSend','aiAnswer'])editor[key]={hidden:true};editor.showHistory=()=>{};editor.lectureName=id=>`강의 ${id}`;return editor;
 }
+test('the record editor never preselects the help level of a first explanation; saving asks for it, editing keeps the stored one',async()=>{
+  const previous=globalThis.localStorage;globalThis.localStorage=storageHarness();
+  try{
+    const asked={...record,id:'auto',revision:1,explanation:'',help:'none'},editor=editorHarness(asked);let focused=0,sent=[];
+    editor.inputs.help.focus=()=>{focused++;};editor.onSave=async value=>{sent.push(value);return {...value,revision:2};};editor.writeDraft=()=>{};
+    editor.open(asked);
+    assert.equal(editor.inputs.help.value,'','an automatically recorded question (stored none) starts unchosen');
+    assert.equal(editor.isDirty(),false,'opening alone is not an edit');
+    assert.doesNotThrow(()=>prepareTutorContext(editor.tutorDraft(),editor.savedRecord,'hint'),'an unchosen help level is not an unsaved change for the tutor');
+    editor.inputs.explanation.value='내 말로 쓴 설명';await editor.save();
+    assert.equal(sent.length,0);assert.equal(focused,1);assert.match(editor.notice.textContent,/먼저 골라/);
+    editor.inputs.help.value='partial';await editor.save();
+    assert.equal(sent.length,1);assert.equal(sent[0].help,'partial');
+    const questionOnly=editorHarness({...asked,id:'q-only'});questionOnly.inputs.help.focus=()=>{};questionOnly.writeDraft=()=>{};questionOnly.onSave=async value=>{sent.push(value);return {...value,revision:2};};
+    questionOnly.open({...asked,id:'q-only'});questionOnly.inputs.question.value='질문만 고침';await questionOnly.save();
+    assert.equal(sent.at(-1).help,'none','a record without an explanation keeps its stored level');
+    const explained=editorHarness({...asked,id:'done',explanation:'이미 쓴 설명',help:'hint'});explained.open({...asked,id:'done',explanation:'이미 쓴 설명',help:'hint'});
+    assert.equal(explained.inputs.help.value,'hint','editing an existing explanation keeps its stored level');
+  }finally{globalThis.localStorage=previous;}
+});
+
 test('record editor shows the saved Korean snapshot without LaTeX delimiters and keeps the record as stored',()=>{
   const previous=globalThis.localStorage;globalThis.localStorage=storageHarness();
   try{

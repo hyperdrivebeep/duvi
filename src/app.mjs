@@ -35,7 +35,7 @@ let announcedEnglish='',announcedTranslation='',announcedError='',chromePhase=''
 function readStored(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
 const playPositions=readStored('study-positions',{});
 const positionState=new LearningPlaybackState(playPositions,localStorage);
-let lecture,translator,generation=0,current=-1,stopCue=null,working=false,repeat=false,replayOnce=-1,chromeTranslations={},aiTranslations={},nodes=[],savedAt=0,lastTime=0,translationError='';
+let lecture,translator,generation=0,current=-1,stopCue=null,heldCue=-1,heldAt=0,working=false,repeat=false,replayOnce=-1,chromeTranslations={},aiTranslations={},nodes=[],savedAt=0,lastTime=0,translationError='';
 let session,modelKey='',polling=false,job=null,lastJobVersion='',accountBusy=false,aiNotice='',connectError='';
 const fmt=seconds=>{seconds=Math.max(0,Math.floor(seconds||0));return `${Math.floor(seconds/60).toString().padStart(2,'0')}:${(seconds%60).toString().padStart(2,'0')}`;};
 const chromeMode=()=>$('provider').value==='chrome';
@@ -116,7 +116,7 @@ async function loadAICache(number=lecture?.number){
 }
 function paintTranslations(){nodes.forEach((node,i)=>node.querySelector('.ko').textContent=shownKorean(i));update();progress();}
 async function load(number){
-  savePosition();save();lectureReady=false;resumeAt=null;positionState.beginLecture();const requestGeneration=++generation;video.pause();lecture=null;current=-1;repeat=false;replayOnce=-1;$('sentenceLoop').checked=false;follow=true;translationError='';
+  savePosition();save();lectureReady=false;resumeAt=null;positionState.beginLecture();const requestGeneration=++generation;video.pause();lecture=null;current=-1;heldCue=-1;repeat=false;replayOnce=-1;$('sentenceLoop').checked=false;follow=true;translationError='';
   timeline.setMarkers([]);
   renderPlayback();
   $('status').textContent='강의와 자막을 불러오는 중…';$('captionNotice').hidden=true;$('localASRLabel').hidden=true;captionCheckError='';aiCacheCountState=null;sectionError='';
@@ -138,7 +138,7 @@ async function load(number){
 }
 function renderTranscript(){
   $('transcript').replaceChildren();nodes=lecture.cues.map((cue,i)=>{const b=document.createElement('button');b.className='cue';const t=document.createElement('time');t.textContent=fmt(cue.start);const e=document.createElement('span');e.className='en';e.textContent=cue.en;const k=document.createElement('span');k.className='ko';k.textContent=shownKorean(i);b.append(t,e,k);b.onclick=()=>seek(i);$('transcript').append(b);return b;});
-  transcriptKeys.rebuilt();stopCue=null;
+  transcriptKeys.rebuilt();stopCue=null;heldCue=-1;
 }
 function renderCaptionNotice(){
   const missing=lecture&&!lecture.cues.length,busy=String(lecture?.number)===captionLoadingKey;
@@ -184,19 +184,22 @@ $('captionFile').onchange=async()=>{
 };
 // Going back within the shown sentence (다시, 이전 on the first sentence, its own 대본 line, J, the timeline) restarts its
 // captions like the repeat loop: rows to the top and a manual-scroll hold released.
-function seekTime(seconds){if(!lecture)return;positionState.allowWrite(lecture.number);const restart=current>=0&&seconds<video.currentTime&&cueAt(lecture.cues,seconds)===current;lastTime=seconds;video.currentTime=seconds;if(restart)studyView.startSentence();update();}
-function seek(i){if(!lecture?.cues.length)return;positionState.allowWrite(lecture.number);i=Math.max(0,Math.min(i,lecture.cues.length-1));lastTime=lecture.cues[i].start+0.02;video.currentTime=lastTime;if(i===current)studyView.startSentence();update();void translateAhead();}
+function seekTime(seconds){if(!lecture)return;positionState.allowWrite(lecture.number);heldCue=-1;const restart=current>=0&&seconds<video.currentTime&&cueAt(lecture.cues,seconds)===current;lastTime=seconds;video.currentTime=seconds;if(restart)studyView.startSentence();update();}
+function seek(i){if(!lecture?.cues.length)return;positionState.allowWrite(lecture.number);heldCue=-1;i=Math.max(0,Math.min(i,lecture.cues.length-1));lastTime=lecture.cues[i].start+0.02;video.currentTime=lastTime;if(i===current)studyView.startSentence();update();void translateAhead();}
 function update(){
   if(!lecture)return;
   learningUI.tick(video.currentTime);
   positionState.observePlayback(lecture.number,video.paused);
   if(!lecture.cues.length){if(Date.now()-resumeSaved>4000)savePosition();return;}
-  const t=video.currentTime,next=t<lecture.cues[0].start?0:cueAt(lecture.cues,t),old=current;
-  if(!video.seeking&&current>=0&&t>=lecture.cues[current].end&&t-lastTime<1&&t>=lastTime){
+  const t=video.currentTime,old=current;let next=t<lecture.cues[0].start?0:cueAt(lecture.cues,t);
+  if(!video.seeking&&current>=0&&current!==heldCue&&t>=lecture.cues[current].end&&t-lastTime<1&&t>=lastTime){
     if(repeat){video.currentTime=lecture.cues[current].start+0.02;lastTime=video.currentTime;studyView.startSentence();return;}
-    if(replayOnce===current){replayOnce=-1;video.pause();}
-    else if($('autoPause').checked&&!video.paused)video.pause();
+    if(replayOnce===current){replayOnce=-1;video.pause();heldCue=current;heldAt=t;}
+    else if($('autoPause').checked&&!video.paused){video.pause();heldCue=current;heldAt=t;}
   }
+  // A stop at a sentence end lands a moment past it, often inside the next sentence: until playback moves on, the stopped
+  // sentence stays the shown one, so its captions stay up and 다시 replays it rather than the next one.
+  if(heldCue>=0){if(t>=lecture.cues[heldCue].start&&t<=heldAt+0.25)next=heldCue;else heldCue=-1;}
   lastTime=t;
   if(next!==current){nodes[current]?.classList.remove('active');current=next;if(current>=0){nodes[current].classList.add('active');if(follow&&!$('transcriptPanel').hidden)scrollToCue();}}
   // The 대본 Tab stop is the playing sentence, or in a gap the sentence before it; it is tracked on its own because moving

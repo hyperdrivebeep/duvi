@@ -6,6 +6,7 @@ import {recordInput} from '../src/learning-ui.mjs';
 import {recordMarkdown} from '../src/learning-model.mjs';
 import {ChatPanel} from '../src/learning-chat.mjs';
 import {cueAt,citedCue} from '../src/core.mjs';
+import {tell} from '../src/learning-dom.mjs';
 import {installDom,createRoot,byTag,byText,settle} from './fake-dom.mjs';
 
 /** Text a learner can see: hidden subtrees left out. */
@@ -41,7 +42,21 @@ test('recall saves through the review route: empty input says why and keeps it, 
     fail=null;form.dispatch('submit');await settle();
     assert.deepEqual(calls.at(-1),{id:'d1',reflection:'떠올린 내용',help:'none',intervalDays:7});
     assert.match(panel.notice.textContent,/회상을 저장했습니다/);assert.equal(one.checked,false);
+    assert.match(panel.notice.className,/\bnotice-done\b/,'a saved recall reads as done, not in the error colour (QA D3-2)');
   }finally{restore();}
+});
+
+test('a done notice keeps the node\'s classes and loses the done look when something else is written there later',()=>{
+  const watchers=[],saved=globalThis.MutationObserver;
+  globalThis.MutationObserver=class{constructor(callback){this.callback=callback;watchers.push(this);}observe(){}};
+  try{
+    const node={textContent:'',className:'notice chat-notice'};node.classList={remove:name=>{node.className=node.className.split(' ').filter(c=>c!==name).join(' ');}};
+    tell(node,'저장했습니다.',{done:true});
+    assert.equal(node.textContent,'✓ 저장했습니다.');assert.deepEqual(node.className.split(' ').sort(),['chat-notice','notice','notice-done']);
+    node.textContent='네트워크가 끊겼습니다.';watchers[0].callback();
+    assert.deepEqual(node.className.split(' ').sort(),['chat-notice','notice'],'a later error is shown in the notice colour again');
+    tell(node,'다시 저장했습니다.',{done:true});assert.equal(watchers.length,1,'one watcher per node');
+  }finally{globalThis.MutationObserver=saved;}
 });
 
 test('a saved recall notice leaves once another recall is typed or the video plays, not on later screens',async()=>{

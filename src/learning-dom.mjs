@@ -8,8 +8,19 @@ export function field(label,name,{value,options,rows=3,required=false}={}){
   input.value=value??(options?Object.keys(options)[0]:'');wrap.append(title,input);return {wrap,input};
 }
 export function download(name,text,type='text/plain;charset=utf-8'){const url=URL.createObjectURL(new Blob([text],{type})),a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-/** A status notice: a finished action reads as done (✓, body ink); anything else keeps the notice colour errors use. */
-export function tell(node,text,{done=false}={}){node.textContent=done?`✓ ${text}`:text;node.className=done?'notice notice-done':'notice';}
+/**
+ * A status notice: a finished action reads as done (✓, body ink); anything else keeps the notice colour errors use. The
+ * node's other classes stay. A notice written later without tell (an error, a hint) drops the done look by itself.
+ */
+export function tell(node,text,{done=false}={}){
+  node.textContent=done?`✓ ${text}`:text;
+  const rest=String(node.className||'').split(/\s+/).filter(name=>name&&name!=='notice'&&name!=='notice-done');
+  node.className=['notice',...(done?['notice-done']:[]),...rest].join(' ');
+  if(done&&typeof MutationObserver==='function'&&!node.doneWatch){
+    node.doneWatch=new MutationObserver(()=>{if(!node.textContent.startsWith('✓ '))node.classList.remove('notice-done');});
+    node.doneWatch.observe(node,{childList:true,characterData:true,subtree:true});
+  }
+}
 export function describe(value){return typeof value==='string'?value:JSON.stringify(value,null,2);}
 const CONTROL=/^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/;
 const focusKey=node=>[node.tagName,node.name||'',node.type==='radio'?node.value:'',node.textContent.trim()].join('|');
