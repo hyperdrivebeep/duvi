@@ -43,7 +43,6 @@
 .study-focus .toolbar button:hover,.study-focus .study-controls-handle:hover{background:#34445d}
 .study-focus .sentence-controls{gap:6px}
 .study-focus .sentence-controls button{padding:8px 10px;font-size:14px;min-height:44px}
-.study-focus .sentence-controls button[aria-pressed=true]{background:#194989;color:#fff;border-color:#75a6f0;box-shadow:none}
 .study-focus .view-controls{margin:0 0 0 auto;gap:8px;flex-wrap:wrap}
 .study-focus .fullscreen-caption-size{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
 .study-focus #captionPlacement{width:140px}
