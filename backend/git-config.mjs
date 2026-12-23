@@ -8,15 +8,22 @@ const ALLOWED = [/^credential\.(?:.+\.)?[a-z0-9]+$/,
 const FORCED = new Set(['credential.interactive']);
 /** A password in a URL (user:password@), an assignment of a secret, or a GitHub token. */
 const SECRET = /:\/\/[^/\s@]*:[^/\s@]*@|(?:password|passwd|token|secret)\s*[=:]|\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{10,}/i;
-// What a credential helper command (inline or a program with arguments) may carry a password in. Kept broad: a helper left out
-// only needs a login another way.
+// What a credential helper's arguments may carry a password in. Only the arguments are checked, not the program name, so helpers
+// such as libsecret or keepassxc travel. Kept broad: a helper left out only needs a login another way.
 const HELPER_SECRET = /pass|token|secret|bearer|authorization|(?:^|\s)-p(?:\s|=|$)/i;
 /**
  * Conservative, without parsing URLs: any key with user info ('@' in its URL part), any proxy value with '@', any credential helper
  * that may hold a password, or any value that looks like a secret is left out.
  */
+/** A helper's arguments: what follows its program name (quoted or not), for an inline '!' helper what follows its first word. */
+function helperArguments(value) {
+  const command = value.replace(/^!/, '').trim(), quote = command[0];
+  if (quote === '"' || quote === "'") {const end = command.indexOf(quote, 1); return end < 0 ? '' : command.slice(end+1);}
+  const space = command.search(/\s/);
+  return space < 0 ? '' : command.slice(space);
+}
 function withheld(key, name, value) {
-  return key.includes('@') || (name === 'proxy' && value.includes('@')) || (name === 'helper' && HELPER_SECRET.test(value)) || SECRET.test(value);
+  return key.includes('@') || (name === 'proxy' && value.includes('@')) || (name === 'helper' && HELPER_SECRET.test(helperArguments(value))) || SECRET.test(value);
 }
 
 /** This PC's settings from its system and global files (includes followed), in Git's order: [name, value] pairs. */

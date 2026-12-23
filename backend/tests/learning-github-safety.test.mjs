@@ -237,7 +237,8 @@ test('no secret reaches the generated config or any answer: proxies with user in
     ['credential.helper', '!tool --password PWSENTINEL8'], ['credential.helper', '!tool -p PWSENTINEL9'],
     ['credential.helper', '!curl -H "Authorization: Bearer PWSENTINELA"'], ['credential.helper', '!env PASS=PWSENTINELB tool'],
     ['credential.helper', 'C:/tools/cred.exe --password PWSENTINELC'], ['credential.https://example.com.helper', 'C:/tools/cred.exe -p PWSENTINELD'],
-    ['credential.helper', 'store --file=~/.git-credentials'], ['credential.https://github.com.helper', '!gh auth git-credential']];
+    ['credential.helper', 'store --file=~/.git-credentials'], ['credential.https://github.com.helper', '!gh auth git-credential'],
+    ['credential.helper', 'libsecret'], ['credential.helper', '"C:/Program Files/KeePassXC/git-credential-keepassxc.exe" --unlock 0'], ['credential.helper', '/usr/lib/git-core/git-credential-libsecret']];
   const pc = await makePc(t, 'home-pc', {remote, settings});
   const answers = [await pc.github.connect({repository:REPOSITORY})];
   await add(pc, '기록');
@@ -246,7 +247,8 @@ test('no secret reaches the generated config or any answer: proxies with user in
   for (const text of [generated, JSON.stringify(answers)]) {assert.ok(!text.includes('PWSENTINEL'), text); assert.ok(!text.includes('@'), text);}
   assert.deepEqual(answers.at(-1).unsupportedSettings, ['http.proxy', 'credential.helper']);
   // Ordinary helpers still travel: the credential manager, the store helper and gh's.
-  for (const line of ['\thelper = "manager"', '\tsslbackend = "schannel"', '\thelper = "store --file=~/.git-credentials"', '\thelper = "!gh auth git-credential"']) assert.ok(generated.split('\n').includes(line), line);
+  for (const line of ['\thelper = "manager"', '\tsslbackend = "schannel"', '\thelper = "store --file=~/.git-credentials"', '\thelper = "!gh auth git-credential"', '\thelper = "libsecret"',
+    '\thelper = "\\"C:/Program Files/KeePassXC/git-credential-keepassxc.exe\\" --unlock 0"', '\thelper = "/usr/lib/git-core/git-credential-libsecret"']) assert.ok(generated.split('\n').includes(line), line);
 });
 
 test('an unknown upload whose commit is gone from the managed copy and absent from the repository is cleared, not retried forever', async t => {

@@ -78,6 +78,16 @@ export class LectureLibrary{
       await atomicJSON(path.join(this.root,'data',key+'.json'),saved);
     });
   }
+  /**
+   * Lecture files left on this PC without a lecture list (MIT lectures and saved translations): a missing list is then not an
+   * empty PC. 0 when the list exists.
+   */
+  async leftovers(){
+    const names=async folder=>{try{return await readdir(path.join(this.root,folder));}catch(error){if(error.code==='ENOENT')return [];throw error;}};
+    if((await names('data')).includes('catalog.json'))return 0;
+    const lectures=(await names('data')).filter(name=>/\.json$/.test(name)&&validKey(name.slice(0,-5))),translations=(await names('translations')).filter(name=>/\.json$/.test(name)&&validKey(name.slice(0,-5)));
+    return lectures.length+translations.length;
+  }
   async list(){
     // A PC without any lectures yet has no lecture list file: that is an empty library, not a failure. Other read or parse errors
     // still fail, so a damaged list is never shown as an empty one.

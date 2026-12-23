@@ -64,7 +64,7 @@ async function app(t,{lecture=ready(A),chrome,fetchOverride,loadMedia,markers=[]
   const stubModules={
     './media.mjs':{MediaPlayer:class {constructor(){return media;}},youtubeStallURL},
     './local-asr-ui.mjs':{setupLocalASR:options=>{learning.asr=options;return setupLocalASR(options);}},
-    './library-ui.mjs':{LibraryUI:class {refresh(id){$('lecture').value=id;}render(){}}},
+    './library-ui.mjs':{LibraryUI:class {empty=false;refresh(id){$('lecture').value=id;}refreshOpening(id){$('lecture').value=id;}render(){}}},
     './study-view.mjs':{setupStudyView:()=>({openPanel(){},setMedia(){},startSentence:()=>followed.push('start'),followCaptions:progress=>followed.push(progress),selectedTab:()=> 'chat'})},
     './app-shell.mjs':{setupShell:()=>({}),installLectureKeys(){},setupWelcome:()=>({update(){}}),accountStatusText:()=>''},
     './learning-ui.mjs':{LearningUI:class {

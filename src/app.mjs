@@ -456,19 +456,19 @@ video.addEventListener('error',()=>{$('status').textContent=video.lastError||'�
 window.addEventListener('beforeunload',()=>{save();savePosition();});
 window.addEventListener('pagehide',event=>{if(!event.persisted)video.destroy();});
 // A PC without lectures (a second PC before its first restore) says so and offers the restore, instead of waiting on a lecture.
-let libraryEmpty=false;
-function showEmptyLibrary(empty){
-  libraryEmpty=empty;$('emptyLibrary').hidden=!empty;
-  if(empty){$('lectureTitle').textContent='아직 강의가 없습니다';$('courseLabel').textContent='';$('status').textContent='';}
+// Lecture files left without their lecture list are named as such: the restore's default choice keeps them.
+const emptyText={title:$('emptyLibraryTitle').textContent,body:$('emptyLibraryText').textContent};
+function showEmptyLibrary(empty,leftovers=0){
+  $('emptyLibrary').hidden=!empty;
+  if(!empty)return;
+  $('emptyLibraryTitle').textContent=leftovers?'강의 목록 파일이 없습니다':emptyText.title;
+  $('emptyLibraryText').textContent=leftovers?`이 PC에 강의·자막 파일 ${leftovers}개가 남아 있지만 강의 목록 파일이 없어 보여 줄 수 없습니다. 다른 PC의 전체 백업을 복원하면 목록이 다시 생깁니다. 기본 선택(현재 기록 유지 · 없는 항목만 추가)으로 복원하면 이 PC에 있는 파일은 그대로 둡니다.`:emptyText.body;
+  $('lectureTitle').textContent=leftovers?'강의 목록 파일이 없습니다':'아직 강의가 없습니다';$('courseLabel').textContent='';$('status').textContent='';
+  for(const id of ['english','korean','translationSummary'])$(id).textContent='';
 }
 $('emptyRestore').onclick=()=>learningUI.open('backup');
 $('emptyAddLecture').onclick=()=>libraryUI.openImport('video');
-async function refreshLibrary(selected){
-  const wasEmpty=libraryEmpty,rows=await libraryUI.refresh(selected);
-  // A restore that brought the first lectures opens one without a reload.
-  if(wasEmpty&&rows.length)await load($('lecture').value);
-  return rows;
-}
+async function refreshLibrary(selected){return libraryUI.refreshOpening(selected);}
 function savePosition(){if(!lecture||!lectureReady||video.lastError||!Number.isFinite(video.currentTime))return;try{positionState.save(lecture.number,video.currentTime);}catch{}resumeSaved=Date.now();}
 function renderLibrary(){libraryUI.render();}
 const dialogOpeners=new Map();
@@ -500,7 +500,7 @@ const letterKeys=$('lectureLetterKeys');
 letterKeys.checked=readStored('duvi-lecture-letter-keys',true)!==false;
 letterKeys.onchange=()=>{try{localStorage.setItem('duvi-lecture-letter-keys',JSON.stringify(letterKeys.checked));}catch{}};
 installLectureKeys(window,{active:()=>shell.current()==='lecture'&&!document.querySelector('dialog[open]'),press:id=>$(id).click(),letterKeys:()=>letterKeys.checked});
-const libraryUI=new LibraryUI({api,load,openDialog,closeDialog,closeLibrary:()=>shell.closeLibrary(),onEmpty:showEmptyLibrary,playPositions,format:fmt});
+const libraryUI=new LibraryUI({api,load,openDialog,closeDialog,closeLibrary:()=>shell.closeLibrary(),onEmpty:showEmptyLibrary,lastOpened:()=>localStorage.getItem('mit6100-lecture'),playPositions,format:fmt});
 /** Screens that redraw whenever the learning state changes (the 오늘 hub); fed by LearningUI.sync after every save. */
 const learningListeners=new Set();
 const learningUI=new LearningUI({api,stream:streamApi,onChatCount:count=>tabLabel('stageChatTab','질문',count),player:{time:()=>video.currentTime,seek:seekTime,focusPlay:()=>$('playToggle').focus({preventScroll:true,focusVisible:true}),pause:()=>video.pause(),play:()=>void video.play(),isPlaying:()=>!video.paused,resumeTime:()=>resumeAt,duration:()=>video.duration||lecture?.duration||lecture?.cues.at(-1)?.end||0,openSettings:async()=>{await studyView.exit();openDialog('settingsDialog',$('openQuestion'));}},openPanel:name=>studyView.openPanel(name),closeLibrary:()=>shell.closeLibrary(),showView:view=>shell.show(view),getModel:()=>$('model').value,
@@ -635,7 +635,7 @@ async function openTarget(target){
 // The learning state loads beside the lecture, so the 오늘 block and records show while the media still loads.
 void learningUI.init();
 try{
-  await refreshSession();const wanted=new URLSearchParams(location.search).get('lecture')||localStorage.getItem('mit6100-lecture')||'1';await refreshLibrary(wanted);if(!libraryEmpty)await load($('lecture').value);
-}catch(error){$('aiStatus').textContent=error.message;$('status').textContent=error.message;if(!lecture&&!libraryEmpty){$('lectureTitle').textContent='강의를 불러오지 못했습니다';$('courseLabel').textContent='';}}
+  await refreshSession();const wanted=new URLSearchParams(location.search).get('lecture')||localStorage.getItem('mit6100-lecture')||'1';await refreshLibrary(wanted);if(!libraryUI.empty)await load($('lecture').value);
+}catch(error){$('aiStatus').textContent=error.message;$('status').textContent=error.message;if(!lecture&&!libraryUI.empty){$('lectureTitle').textContent='강의를 불러오지 못했습니다';$('courseLabel').textContent='';}}
 studyView.openPanel('chat',{focus:false});
 setInterval(async()=>{if(polling||accountBusy)return;polling=true;try{await refreshSession();}catch(error){$('aiStatus').textContent=error.message;}finally{polling=false;}},3000);

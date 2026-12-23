@@ -9,10 +9,13 @@ function iconButton(name,label,action){const node=element('button','icon-button'
 function paintIcons(){createIcons({icons:{Folder,FolderPlus,ListVideo,ChevronRight,ChevronDown,Ellipsis,FolderInput,Plus},attrs:{'aria-hidden':'true'}});}
 
 export class LibraryUI{
-  /** onEmpty(empty) follows each successful refresh: true when this PC has no lectures. A failed refresh throws instead. */
-  constructor({api,load,openDialog,closeDialog,closeLibrary=()=>{},onEmpty=()=>{},playPositions,format}){
-    Object.assign(this,{api,load,openDialog,closeDialog,closeLibrary,onEmpty,playPositions,format});
-    this.rows=[];this.folders=[];this.mode='video';this.busy=false;this.refreshVersion=0;
+  /**
+   * onEmpty(empty, leftovers) follows each successful refresh: empty when this PC shows no lectures, leftovers the lecture files
+   * still here without a lecture list. A failed refresh throws instead. lastOpened() is the lecture last opened on this browser.
+   */
+  constructor({api,load,openDialog,closeDialog,closeLibrary=()=>{},onEmpty=()=>{},lastOpened=()=>null,playPositions,format}){
+    Object.assign(this,{api,load,openDialog,closeDialog,closeLibrary,onEmpty,lastOpened,playPositions,format});
+    this.rows=[];this.empty=false;this.folders=[];this.mode='video';this.busy=false;this.refreshVersion=0;
     try{this.collapsed=new Set(JSON.parse(localStorage.getItem('duvi-collapsed-folders')||'[]'));}catch{this.collapsed=new Set();}
     $('librarySearch').oninput=()=>this.render();
     $('addLecture').onclick=()=>this.openImport('video');
@@ -38,7 +41,17 @@ export class LibraryUI{
     this.rows=rows;this.folders=state.folders;
     $('lecture').replaceChildren(...rows.map(row=>new Option(row.title,String(row.number))));
     $('lecture').value=rows.some(row=>String(row.number)===String(wanted))?String(wanted):String(rows[0]?.number||'');
-    this.render();this.onEmpty(!rows.length);return rows;
+    this.render();this.empty=!rows.length;
+    this.onEmpty(this.empty,this.empty?(await this.api('/api/library/leftovers')).files:0);return rows;
+  }
+  /**
+   * A refresh that may bring the first lectures (a restore into an empty app): then the lecture the backup marks as last opened
+   * opens, else the first, without a reload. The stored value is only read.
+   */
+  async refreshOpening(selected){
+    const wasEmpty=this.empty,rows=await this.refresh(wasEmpty?this.lastOpened()??selected:selected);
+    if(wasEmpty&&rows.length)await this.load($('lecture').value);
+    return rows;
   }
   setLearning(learning){this.learning=learning;this.render();}
   rememberCollapsed(){try{localStorage.setItem('duvi-collapsed-folders',JSON.stringify([...this.collapsed]));}catch{}}
