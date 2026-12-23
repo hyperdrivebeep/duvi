@@ -235,7 +235,9 @@ test('no secret reaches the generated config or any answer: proxies with user in
     ['http.https://user:PWSENTINEL3@github.com.proxy', 'http://a:PWSENTINEL4@proxy.example'], ['http.https://github.com.proxy', 'http://tok_PWSENTINEL5@proxy.example:1'],
     ['http.proxy', 'http://u:pw/PWSENTINEL6@proxy.example:1'], ['credential.helper', '!f() { echo username=x; echo password=PWSENTINEL7; }; f'],
     ['credential.helper', '!tool --password PWSENTINEL8'], ['credential.helper', '!tool -p PWSENTINEL9'],
-    ['credential.helper', '!curl -H "Authorization: Bearer PWSENTINELA"'], ['credential.helper', '!env PASS=PWSENTINELB tool']];
+    ['credential.helper', '!curl -H "Authorization: Bearer PWSENTINELA"'], ['credential.helper', '!env PASS=PWSENTINELB tool'],
+    ['credential.helper', 'C:/tools/cred.exe --password PWSENTINELC'], ['credential.https://example.com.helper', 'C:/tools/cred.exe -p PWSENTINELD'],
+    ['credential.helper', 'store --file=~/.git-credentials'], ['credential.https://github.com.helper', '!gh auth git-credential']];
   const pc = await makePc(t, 'home-pc', {remote, settings});
   const answers = [await pc.github.connect({repository:REPOSITORY})];
   await add(pc, '기록');
@@ -243,7 +245,8 @@ test('no secret reaches the generated config or any answer: proxies with user in
   const generated = await readFile(pc.github.copy.globalFile, 'utf8');
   for (const text of [generated, JSON.stringify(answers)]) {assert.ok(!text.includes('PWSENTINEL'), text); assert.ok(!text.includes('@'), text);}
   assert.deepEqual(answers.at(-1).unsupportedSettings, ['http.proxy', 'credential.helper']);
-  for (const line of ['\thelper = "manager"', '\tsslbackend = "schannel"']) assert.ok(generated.split('\n').includes(line), line);
+  // Ordinary helpers still travel: the credential manager, the store helper and gh's.
+  for (const line of ['\thelper = "manager"', '\tsslbackend = "schannel"', '\thelper = "store --file=~/.git-credentials"', '\thelper = "!gh auth git-credential"']) assert.ok(generated.split('\n').includes(line), line);
 });
 
 test('an unknown upload whose commit is gone from the managed copy and absent from the repository is cleared, not retried forever', async t => {

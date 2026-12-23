@@ -42,9 +42,9 @@ export class LearningSyncUI{
     const notice=el('p','notice'),help=el('p','learning-sync-help');notice.setAttribute('role','status');this.githubNotice=notice;
     // An error that comes with a command (the GitHub login line) shows it on its own line, ready to copy.
     const say=(text,options)=>{help.replaceChildren();tell(notice,text,options);};
-    // A pressed button is disabled while it works, so the browser drops focus; it comes back to the button unless the redraw moved
-    // it on (a successful connect focuses the next step).
-    const act=(node,action)=>busy(node,action).then(()=>{if(part.contains(node)&&!part.contains(document.activeElement))node.focus();});
+    // A pressed button is disabled while it works, so the browser drops focus to the page; only then does it come back to the button.
+    // A learner who moved to another field meanwhile keeps that field, and a redraw that moved focus on (a successful connect) wins.
+    const act=(node,action)=>busy(node,action).then(()=>{const now=document.activeElement;if(part.contains(node)&&(!now||now===document.body))node.focus();});
     const fail=error=>{say(error.message);if(error.details?.command)help.append(el('span','','명령 창(PowerShell)에 붙여 넣을 한 줄: '),el('code','',error.details.command));};
     if(!github?.available){part.append(el('p','notice','이 실행 방식에서는 GitHub 동기화를 쓸 수 없습니다. 아래 클라우드 폴더 방법을 쓰세요.'));return;}
     const wrap=el('label','learning-field'),input=el('input');input.type='text';input.name='githubRepository';input.className='learning-text-input';input.placeholder='예: my-name/duvi-data';input.value=github.repository||'';input.autocomplete='off';input.spellcheck=false;
@@ -61,7 +61,7 @@ export class LearningSyncUI{
       actions.append(disconnect);
     }
     part.append(wrap,actions);
-    if(github.unsupportedSettings?.length)part.append(el('p','notice',`이 PC의 Git 설정 중 ${github.unsupportedSettings.join(', ')}에는 비밀번호가 들어 있어 Duvi가 쓰지 않습니다. 이 설정이 GitHub 로그인이나 프록시에 필요하면 올리기·받기가 실패할 수 있습니다.`));
+    if(github.unsupportedSettings?.length)part.append(el('p','notice',`이 PC의 Git 설정 중 ${github.unsupportedSettings.join(', ')}에는 비밀번호가 들어 있을 수 있어 Duvi가 쓰지 않습니다. 이 설정이 GitHub 로그인이나 프록시에 필요하면 올리기·받기가 실패할 수 있습니다.`));
     this.githubNext=input;
     if(!github.repository){part.append(notice,help);return;}
     const lastText=state=>`연결됨: ${state.repository} · ${state.lastUploadAt?`이 PC에서 마지막으로 올린 시각 ${dateText(state.lastUploadAt)}`:'이 PC에서는 아직 올리지 않았습니다'}${state.pending?' · 지난번 올리기가 들어갔는지 아직 확인하지 못했습니다. 다시 올리면 먼저 확인합니다':''}`;

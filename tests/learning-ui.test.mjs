@@ -401,6 +401,10 @@ test('GitHub sync: connect, upload, then download lists the other PC and its pre
     assert.ok(byText(root,/마지막으로 올린 시각/,'p'));
     changed='fail';document.activeElement=null;byText(root,'이 PC 기록 올리기','button').click();await settle();
     assert.equal(document.activeElement,byText(root,'이 PC 기록 올리기','button'),'focus stays on the upload button after a failed upload');
+    // A learner who moved to another field while the upload ran keeps that field.
+    const elsewhere=byTag(root,'input').find(node=>node.name==='syncFolder');
+    changed='fail';document.activeElement=null;byText(root,'이 PC 기록 올리기','button').click();document.activeElement=elsewhere;await settle();
+    assert.equal(document.activeElement,elsewhere,'focus is not pulled back from another field');
     changed=false;byText(root,'이 PC 기록 올리기','button').click();await settle();
     assert.match(ui.githubNotice.textContent,/바뀐 내용이 없어/);
     byText(root,'다른 PC 기록 받기','button').click();await settle();
