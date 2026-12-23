@@ -370,7 +370,11 @@ test('GitHub sync: connect, upload, then download lists the other PC and its pre
       calls.push([route,body]);
       if(route==='/api/learning/sync')return {deviceId:'local-1',deviceName:'사무실 PC',folder:null,peers:[]};
       if(route==='/api/learning/sync/github')return github;
-      if(route==='/api/learning/sync/github/connect'){if(body.repository==='me/public')throw new Error('공개(Public) 상태라 연결하지 않았습니다.');github={...github,repository:body.repository||null};return github;}
+      if(route==='/api/learning/sync/github/connect'){
+        if(body.repository==='me/public')throw new Error('공개(Public) 상태라 연결하지 않았습니다.');
+        if(body.repository==='me/new-pc')throw Object.assign(new Error('이 PC의 Git이 GitHub에 로그인되어 있지 않습니다.'),{code:'github_login',details:{command:'git ls-remote https://github.com/me/new-pc.git'}});
+        github={...github,repository:body.repository||null};return github;
+      }
       if(route==='/api/learning/sync/github/upload')return {changed,repository:'me/duvi-data',lastUploadAt:'2026-12-24T01:00:00Z',records:1,chats:0,progress:0,attempts:1,positionCount:0,translationsWritten:0,quizzesWritten:1,translationWarnings:[],quizWarnings:[]};
       if(route==='/api/learning/sync/github/download')return {...github,peers:[{deviceId:'peer-1',deviceName:'집 PC',exportedAt:'2026-12-24T00:00:00Z',records:1}]};
       if(route==='/api/learning/sync/github/preview')return {token:'t',revision:2,deviceName:'집 PC',summary};
@@ -382,8 +386,13 @@ test('GitHub sync: connect, upload, then download lists the other PC and its pre
     const input=byTag(root,'input').find(node=>node.name==='githubRepository');
     input.value='me/public';byText(root,'연결','button').click();await settle();
     assert.match(ui.githubNotice.textContent,/공개/);assert.doesNotMatch(ui.githubNotice.className,/notice-done/);
+    byTag(root,'input').find(node=>node.name==='githubRepository').value='me/new-pc';byText(root,'연결','button').click();await settle();
+    assert.ok(byTag(root,'code').some(node=>node.textContent==='git ls-remote https://github.com/me/new-pc.git'),'the login line for this repository');
     byTag(root,'input').find(node=>node.name==='githubRepository').value=' me/duvi-data ';byText(root,'연결','button').click();await settle();
     assert.deepEqual(calls.filter(([route])=>route.endsWith('/connect')).at(-1)[1],{repository:'me/duvi-data'});
+    assert.ok(!byTag(root,'code').length,'the login line goes with the error');
+    assert.equal(document.activeElement,byText(root,'이 PC 기록 올리기','button'),'focus moves to the next step after connecting');
+    assert.ok(byTag(root,'li').some(node=>node.textContent.includes('사무실 PC')&&node.textContent.includes('local-1')),'the sent list names the PC and its device ID');
     assert.ok(byText(root,/아직 올리지 않았습니다/,'p'));
     byText(root,'이 PC 기록 올리기','button').click();await settle();
     assert.match(ui.githubNotice.className,/notice-done/);assert.match(ui.githubNotice.textContent,/확인 문제 1개 강의/);

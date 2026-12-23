@@ -39,47 +39,56 @@ export class LearningSyncUI{
   renderGitHub(github){
     const part=this.github;part.replaceChildren(el('h4','','GitHub 비공개 저장소로 주고받기'),
       el('p','muted','GitHub에 비공개(Private) 저장소를 하나 만들고(예: duvi-data) 두 PC에서 같은 저장소를 연결하세요. 이 PC의 Git에 이미 저장된 GitHub 로그인을 그대로 씁니다. Duvi는 토큰이나 비밀번호를 묻거나 저장하지 않습니다.'));
-    const notice=el('p','notice');notice.setAttribute('role','status');this.githubNotice=notice;
+    const notice=el('p','notice'),help=el('p','learning-sync-help');notice.setAttribute('role','status');this.githubNotice=notice;
+    // An error that comes with a command (the GitHub login line) shows it on its own line, ready to copy.
+    const say=(text,options)=>{help.replaceChildren();tell(notice,text,options);};
+    const fail=error=>{say(error.message);if(error.details?.command)help.append(el('span','','명령 창(PowerShell)에 붙여 넣을 한 줄: '),el('code','',error.details.command));};
     if(!github?.available){part.append(el('p','notice','이 실행 방식에서는 GitHub 동기화를 쓸 수 없습니다. 아래 클라우드 폴더 방법을 쓰세요.'));return;}
     const wrap=el('label','learning-field'),input=el('input');input.type='text';input.name='githubRepository';input.className='learning-text-input';input.placeholder='예: my-name/duvi-data';input.value=github.repository||'';input.autocomplete='off';input.spellcheck=false;
     wrap.append(el('span','','저장소 (사용자이름/저장소이름)'),input);
+    // Connecting or disconnecting redraws this part; focus moves to the next thing to do instead of falling to the page.
+    const change=async(repository,done)=>{this.renderGitHub(await this.api('/api/learning/sync/github/connect',{repository}));tell(this.githubNotice,done,{done:true});this.githubNext.focus();};
     const connect=button(github.repository?'저장소 바꾸기':'연결',()=>busy(connect,async()=>{
-      tell(notice,'저장소가 비공개인지, 이 PC에서 접근할 수 있는지 확인하는 중입니다.');
-      try{this.renderGitHub(await this.api('/api/learning/sync/github/connect',{repository:input.value.trim()}));tell(this.githubNotice,'연결했습니다. 비공개 저장소이고 이 PC의 GitHub 로그인으로 접근할 수 있습니다.',{done:true});}
-      catch(error){tell(notice,error.message);}
+      say('저장소가 비공개인지, 이 PC에서 접근할 수 있는지 확인하는 중입니다.');
+      try{await change(input.value.trim(),'연결했습니다. 비공개 저장소이고 이 PC의 GitHub 로그인으로 접근할 수 있습니다.');}catch(error){fail(error);}
     }),github.repository?'':'primary');
     const actions=el('div','learning-actions');actions.append(connect);
     if(github.repository){
-      const disconnect=button('연결 끊기',()=>busy(disconnect,async()=>{try{this.renderGitHub(await this.api('/api/learning/sync/github/connect',{repository:''}));tell(this.githubNotice,'연결을 끊고 이 PC에 받아 둔 복사본을 지웠습니다. GitHub 저장소는 그대로입니다.',{done:true});}catch(error){tell(notice,error.message);}}));
+      const disconnect=button('연결 끊기',()=>busy(disconnect,async()=>{try{await change('','연결을 끊고 이 PC에 받아 둔 복사본을 지웠습니다. GitHub 저장소는 그대로입니다.');}catch(error){fail(error);}}));
       actions.append(disconnect);
     }
     part.append(wrap,actions);
-    if(!github.repository){part.append(notice);return;}
-    const last=el('p','',`연결됨: ${github.repository} · ${github.lastUploadAt?`이 PC에서 마지막으로 올린 시각 ${dateText(github.lastUploadAt)}`:'이 PC에서는 아직 올리지 않았습니다'}`);
+    if(github.unsupportedSettings?.length)part.append(el('p','notice',`이 PC의 Git 설정 중 ${github.unsupportedSettings.join(', ')}에는 비밀번호가 들어 있어 Duvi가 쓰지 않습니다. 이 설정이 GitHub 로그인이나 프록시에 필요하면 올리기·받기가 실패할 수 있습니다.`));
+    this.githubNext=input;
+    if(!github.repository){part.append(notice,help);return;}
+    const lastText=state=>`연결됨: ${state.repository} · ${state.lastUploadAt?`이 PC에서 마지막으로 올린 시각 ${dateText(state.lastUploadAt)}`:'이 PC에서는 아직 올리지 않았습니다'}${state.pending?' · 지난번 올리기가 들어갔는지 아직 확인하지 못했습니다. 다시 올리면 먼저 확인합니다':''}`;
+    let state=github;const last=el('p','',lastText(state));
+    const previous={landed:'지난번 올리기는 저장소에 들어가 있었습니다. ',not_landed:'지난번 올리기는 들어가지 않았습니다. '};
     const upload=button('이 PC 기록 올리기',()=>busy(upload,async()=>{
-      tell(notice,'올리는 중입니다. 저장소가 비공개인지 먼저 확인합니다.');
+      say('올리는 중입니다. 저장소가 비공개인지 먼저 확인합니다.');
       try{
         const result=await this.api('/api/learning/sync/github/upload',{positions:this.resumeSync.snapshot()});
-        last.textContent=`연결됨: ${result.repository} · 이 PC에서 마지막으로 올린 시각 ${dateText(result.lastUploadAt)}`;
-        tell(notice,`${result.changed?`올렸습니다: ${exported(result)}. 다른 PC에서 "다른 PC 기록 받기"를 누르세요.`:'지난번에 올린 뒤 바뀐 내용이 없어 새로 올리지 않았습니다. 저장소에는 이 PC의 최신 기록이 있습니다.'} ${warnings(result)}`.trim(),{done:true});
-      }catch(error){tell(notice,error.message);}
+        state=result;last.textContent=lastText(state);
+        say(`${previous[result.previousUpload]??''}${result.changed?`올렸습니다: ${exported(result)}. 다른 PC에서 "다른 PC 기록 받기"를 누르세요.`:'지난번에 올린 뒤 바뀐 내용이 없어 새로 올리지 않았습니다. 저장소에는 이 PC의 최신 기록이 있습니다.'} ${warnings(result)}`.trim(),{done:true});
+      }catch(error){if(error.code==='upload_unknown'){state={...state,pending:true};last.textContent=lastText(state);}fail(error);}
     }),'primary');
+    this.githubNext=upload;
     const download=button('다른 PC 기록 받기',()=>busy(download,async()=>{
-      tell(notice,'저장소에서 받는 중입니다.');
+      say('저장소에서 받는 중입니다.');
       try{
         const result=await this.api('/api/learning/sync/github/download',{});
         this.peerList(peers,result.peers,{verb:'올림',onPreview:peer=>this.preview(peer,{route:'/api/learning/sync/github/preview',box:this.githubPreview,notice})});
-        tell(notice,result.peers.length?'받았습니다. 아직 아무것도 합치지 않았습니다. 아래에서 미리보기로 확인한 뒤 합치세요.':'저장소에 아직 다른 PC의 기록이 없습니다. 다른 PC에서 먼저 "이 PC 기록 올리기"를 누르세요.',{done:true});
-      }catch(error){tell(notice,error.message);}
+        say(result.peers.length?'받았습니다. 아직 아무것도 합치지 않았습니다. 아래에서 미리보기로 확인한 뒤 합치세요.':'저장소에 아직 다른 PC의 기록이 없습니다. 다른 PC에서 먼저 "이 PC 기록 올리기"를 누르세요.',{done:true});
+      }catch(error){fail(error);}
     }));
     const sent=el('details','learning-sync-scope'),list=el('ul');sent.append(el('summary','','보내는 것과 보내지 않는 것'),list);
-    for(const line of ['보냄: 질문·설명·수정 이력, 복습, 완료 표시, 질문하기 대화, 확인 문제와 푼 기록, 이어보기 위치, 이미 만든 한국어 번역',
+    for(const line of [`보냄: 이 PC 이름(${this.status.deviceName})과 기기 ID(${this.status.deviceId}), 질문·설명·수정 이력, 복습, 완료 표시, 질문하기 대화, 확인 문제와 푼 기록, 이어보기 위치, 이미 만든 한국어 번역`,
       '보내지 않음: 영상, 강의 목록, ChatGPT 로그인 정보, 저장하지 않은 초안, 로그',
-      '저장소에서 나중에 지운 기록도 GitHub의 커밋 기록에는 남습니다. 저장소는 꼭 비공개로 두세요. 공개 저장소에는 올리지 않습니다.',
+      '저장소에서 나중에 지운 기록도 GitHub의 커밋 기록에는 남습니다. 저장소를 나중에 공개로 바꾸면 이미 올린 기록도 모두 공개됩니다. 공개 저장소에는 올리지 않습니다.',
       '자동으로 올리거나 받지 않습니다. 누를 때만 주고받습니다.'])list.append(el('li','',line));
     const peers=el('div');this.githubPreview=el('section','learning-backup-preview');
     const buttons=el('div','learning-actions');buttons.append(upload,download);
-    part.append(last,buttons,notice,sent,peers,this.githubPreview);
+    part.append(last,buttons,notice,help,sent,peers,this.githubPreview);
   }
   renderFolder(status){
     const part=this.folder;part.replaceChildren(el('h4','','클라우드 폴더로 주고받기'),

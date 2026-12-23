@@ -57,7 +57,10 @@ Keep backend/learning/, local lecture/translation data, browser drafts and downl
 On 2026-12-24 the user asked "깃허브에서 처리하게 하면 안되나" and approved the proposal with "ㄱㄱ": learning data may sync through the learner's own **private**
 GitHub repository (for example duvi-data, never the Duvi code repository); this replaced only the former "out of Git" wording
 above with "out of the Duvi code repository". Upload happens only on the learner's 올리기 click and is refused unless the repository is confirmed private right
-before every push (unauthenticated API 404 plus an authenticated ls-remote; public or unconfirmed stops, no override); a public
+before every push (GitHub's JSON 404 to an unauthenticated API request plus an authenticated ls-remote; public or unconfirmed
+stops, no override). Duvi's Git never uses the PC's Git config as is: it runs with its own generated config (credential helpers
+and proxy/certificate settings only, never a secret) and checks that Git resolves the push URL to exactly
+https://github.com/<owner>/<name>.git right before the push (review of PR #68, 2026-12-24); a public
 repository stays forbidden. Download is previewed and merged only on confirmation, as before. Quiz sets sync too; ChatGPT
 login, credentials and videos are never uploaded; Duvi never reads, stores or shows a GitHub token. The cloud-folder method stays.
 See docs/MULTI_DEVICE_SYNC.md.
