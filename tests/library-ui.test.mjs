@@ -9,9 +9,35 @@ function harness(t){
   globalThis.document={getElementById:()=>select};
   globalThis.Option=class{constructor(label,value){this.label=label;this.value=value;}};
   t.after(()=>{globalThis.document=originalDocument;globalThis.Option=originalOption;});
-  const ui=Object.create(LibraryUI.prototype);Object.assign(ui,{rows:[],folders:[],refreshVersion:0,render(){}});
-  return {ui,select};
+  const empty=[];
+  const ui=Object.create(LibraryUI.prototype);Object.assign(ui,{rows:[],folders:[],refreshVersion:0,empty:false,render(){},onEmpty:(value,leftovers)=>{empty.push(value);ui.leftovers=leftovers;},lastOpened:()=>null});
+  return {ui,select,empty};
 }
+test('lecture files left without a lecture list are reported with the empty state, not as a truly empty PC',async t=>{
+  const {ui,empty}=harness(t);
+  ui.api=async route=>route==='/api/library'?[]:route==='/api/library/leftovers'?{files:2}:{folders:[]};
+  await ui.refresh();assert.deepEqual([empty,ui.leftovers],[[true],2]);
+});
+test('after a restore into an empty app the lecture marked as last opened opens, else the first; a normal refresh opens nothing',async t=>{
+  const {ui,select}=harness(t),opened=[];
+  ui.load=async key=>{opened.push(key);};
+  const rows=[{number:'A',title:'A'},{number:'B',title:'B'}];
+  ui.api=async route=>route==='/api/library'?rows:{folders:[]};
+  ui.empty=true;ui.lastOpened=()=>'B';await ui.refreshOpening('');
+  assert.deepEqual([opened,select.value],[['B'],'B']);
+  ui.empty=true;ui.lastOpened=()=>'gone';await ui.refreshOpening('');
+  assert.deepEqual(opened,['B','A']);
+  await ui.refreshOpening('A');assert.deepEqual(opened,['B','A'],'nothing opens when the library was not empty');
+});
+test('an empty library is reported as empty; a failed load is an error, never an empty library',async t=>{
+  const {ui,empty}=harness(t);
+  ui.api=async route=>route==='/api/library'?[]:route==='/api/library/leftovers'?{files:0}:{folders:[]};
+  assert.deepEqual(await ui.refresh(),[]);assert.deepEqual(empty,[true]);
+  ui.api=async route=>{if(route==='/api/library')throw Object.assign(new Error('처리 중 오류가 발생했습니다.'),{status:500});return {folders:[]};};
+  await assert.rejects(ui.refresh(),{status:500});assert.deepEqual(empty,[true],'no empty state from a failure');
+  ui.api=async route=>route==='/api/library'?[{number:'1',title:'A'}]:{folders:[]};
+  await ui.refresh();assert.deepEqual(empty,[true,false]);
+});
 test('background refresh keeps a lecture selected while library requests were in flight',async t=>{
   const {ui,select}=harness(t);let release;
   const gate=new Promise(resolve=>release=resolve);

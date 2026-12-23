@@ -114,6 +114,7 @@ export function createServer({auth,translations,library,root=ROOT,staticRoot=roo
           if(pathname==='/api/learning/evidence'){json(res,200,await learning.evidence.get());return;}
           if(pathname==='/api/learning/roadmap'){const {ROADMAP}=await import('../src/learning-roadmap.mjs');json(res,200,ROADMAP);return;}
           if(pathname==='/api/library'){json(res,200,await library.list());return;}
+          if(pathname==='/api/library/leftovers'){json(res,200,{files:await library.leftovers()});return;}
           if(pathname==='/api/folders'){json(res,200,await library.folders.list());return;}
           if(pathname.startsWith('/api/lectures/')){json(res,200,await library.get(pathname.split('/').at(-1)));return;}
           if(pathname.startsWith('/api/translations/')){json(res,200,await translations.cache(pathname.split('/').at(-1)));return;}

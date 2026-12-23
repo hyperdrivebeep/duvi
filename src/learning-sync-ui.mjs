@@ -3,6 +3,12 @@ const dateText=value=>value?new Date(value).toLocaleString('ko-KR'):'';
 // Counts of lectures read as "n개 강의", never "n강" (which reads as lecture number n).
 const lectures=count=>`${count??0}개 강의`;
 const excerpt=text=>text?`“${text.length>120?`${text.slice(0,120)}…`:text}”`:'설명 없음 (질문만)';
+/** Skipped translations grouped by reason, in first-seen order: one line per reason with the lecture names behind 자세히. */
+export function skippedGroups(skipped=[]){
+  const groups=new Map();for(const {name,reason} of skipped){if(!groups.has(reason))groups.set(reason,[]);groups.get(reason).push(name);}
+  return [...groups].map(([reason,names])=>({reason,names}));
+}
+const skippedText=group=>`강의 ${group.names.length}개의 번역을 건너뜁니다. ${group.reason}`;
 export function syncSummaryLines(summary){
   return [
     `새로 들어오는 기록 ${summary.added}개`,
@@ -42,9 +48,9 @@ export class LearningSyncUI{
     const notice=el('p','notice'),help=el('p','learning-sync-help');notice.setAttribute('role','status');this.githubNotice=notice;
     // An error that comes with a command (the GitHub login line) shows it on its own line, ready to copy.
     const say=(text,options)=>{help.replaceChildren();tell(notice,text,options);};
-    // A pressed button is disabled while it works, so the browser drops focus; it comes back to the button unless the redraw moved
-    // it on (a successful connect focuses the next step).
-    const act=(node,action)=>busy(node,action).then(()=>{if(part.contains(node)&&!part.contains(document.activeElement))node.focus();});
+    // A pressed button is disabled while it works, so the browser drops focus to the page; only then does it come back to the button.
+    // A learner who moved to another field meanwhile keeps that field, and a redraw that moved focus on (a successful connect) wins.
+    const act=(node,action)=>busy(node,action).then(()=>{const now=document.activeElement;if(part.contains(node)&&(!now||now===document.body))node.focus();});
     const fail=error=>{say(error.message);if(error.details?.command)help.append(el('span','','명령 창(PowerShell)에 붙여 넣을 한 줄: '),el('code','',error.details.command));};
     if(!github?.available){part.append(el('p','notice','이 실행 방식에서는 GitHub 동기화를 쓸 수 없습니다. 아래 클라우드 폴더 방법을 쓰세요.'));return;}
     const wrap=el('label','learning-field'),input=el('input');input.type='text';input.name='githubRepository';input.className='learning-text-input';input.placeholder='예: my-name/duvi-data';input.value=github.repository||'';input.autocomplete='off';input.spellcheck=false;
@@ -61,7 +67,7 @@ export class LearningSyncUI{
       actions.append(disconnect);
     }
     part.append(wrap,actions);
-    if(github.unsupportedSettings?.length)part.append(el('p','notice',`이 PC의 Git 설정 중 ${github.unsupportedSettings.join(', ')}에는 비밀번호가 들어 있어 Duvi가 쓰지 않습니다. 이 설정이 GitHub 로그인이나 프록시에 필요하면 올리기·받기가 실패할 수 있습니다.`));
+    if(github.unsupportedSettings?.length)part.append(el('p','notice',`이 PC의 Git 설정 중 ${github.unsupportedSettings.join(', ')}에는 비밀번호가 들어 있을 수 있어 Duvi가 쓰지 않습니다. 이 설정이 GitHub 로그인이나 프록시에 필요하면 올리기·받기가 실패할 수 있습니다.`));
     this.githubNext=input;
     if(!github.repository){part.append(notice,help);return;}
     const lastText=state=>`연결됨: ${state.repository} · ${state.lastUploadAt?`이 PC에서 마지막으로 올린 시각 ${dateText(state.lastUploadAt)}`:'이 PC에서는 아직 올리지 않았습니다'}${state.pending?' · 지난번 올리기가 들어갔는지 아직 확인하지 못했습니다. 다시 올리면 먼저 확인합니다':''}`;
@@ -130,7 +136,12 @@ export class LearningSyncUI{
       const plan=await this.api(route,{deviceId:peer.deviceId});
       box.replaceChildren();
       const heading=el('h4','',`${plan.deviceName}의 기록 합치기 미리보기`);heading.tabIndex=-1;box.append(heading);
-      const list=el('ul');for(const line of syncSummaryLines(plan.summary))list.append(el('li','',line));box.append(list);
+      const list=el('ul');for(const line of syncSummaryLines(plan.summary))list.append(el('li','',line));
+      for(const group of skippedGroups(plan.summary.translationSkipped)){
+        const item=el('li','',skippedText(group)),more=el('details'),names=el('ul');more.append(el('summary','','자세히'),names);
+        for(const name of group.names)names.append(el('li','',name));item.append(more);list.append(item);
+      }
+      box.append(list);
       if(plan.summary.conflicts.length){
         const details=el('details'),items=el('ul','learning-sync-conflicts'),who=side=>side==='incoming'?plan.deviceName:'이 PC';
         details.append(el('summary','','따로 고친 기록 확인 · 어느 PC 설명이 남는지'));
@@ -153,7 +164,7 @@ export class LearningSyncUI{
           catch{positions='이어보기 위치를 브라우저에 저장하지 못했습니다.';}
           box.replaceChildren();await this.onImported();
           const s=result.summary;
-          tell(notice,`${plan.deviceName}의 기록을 합쳤습니다. 새 기록 ${s.added}개 · 바꾼 기록 ${s.updated}개 · 따로 고친 기록 ${s.conflicts.length}개 · 질문하기 대화 새로 ${s.chatsAdded}개, 합친 대화 ${s.chatsUpdated}개 · 학습 상태·완료 표시 새로 ${s.progressAdded}개, 더 최신으로 ${s.progressUpdated}개 · 확인 문제 푼 기록 새로 ${s.attemptsAdded??0}개 · 확인 문제 새 구간 ${s.quizzesAdded??0}개, 바꾼 구간 ${s.quizzesUpdated??0}개. 한국어 번역 ${lectures(s.translationsAdded+s.translationsUpdated)}를 가져왔습니다. ${positions} 강의를 다시 열어 확인하세요. ${[s.positionWarning,...s.translationWarnings,...(s.quizWarnings??[])].filter(Boolean).join(' ')}`.trim(),{done:true});
+          tell(notice,`${plan.deviceName}의 기록을 합쳤습니다. 새 기록 ${s.added}개 · 바꾼 기록 ${s.updated}개 · 따로 고친 기록 ${s.conflicts.length}개 · 질문하기 대화 새로 ${s.chatsAdded}개, 합친 대화 ${s.chatsUpdated}개 · 학습 상태·완료 표시 새로 ${s.progressAdded}개, 더 최신으로 ${s.progressUpdated}개 · 확인 문제 푼 기록 새로 ${s.attemptsAdded??0}개 · 확인 문제 새 구간 ${s.quizzesAdded??0}개, 바꾼 구간 ${s.quizzesUpdated??0}개. 한국어 번역 ${lectures(s.translationsAdded+s.translationsUpdated)}를 가져왔습니다. ${positions} 강의를 다시 열어 확인하세요. ${[s.positionWarning,...s.translationWarnings,...skippedGroups(s.translationSkipped).map(skippedText),...(s.quizWarnings??[])].filter(Boolean).join(' ')}`.trim(),{done:true});
         }
         catch(error){tell(notice,error.message+' 미리보기를 다시 확인하세요.');}
       }),'primary');

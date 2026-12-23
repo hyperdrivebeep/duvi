@@ -100,7 +100,7 @@ test('pending caption or library preparation after preview skips translation whi
   for(const key of ['pending','captionRequests']){
     const plan=await b.sync.preview({deviceId:a.id});b.sync.captions.library[key].set('1',Promise.resolve());
     const result=await b.sync.commit({token:plan.token,revision:plan.revision});
-    assert.equal(result.summary.translationsAdded,0);assert.match(result.summary.translationWarnings.join(' '),/작업/);
+    assert.equal(result.summary.translationsAdded,0);assert.match(result.summary.translationSkipped.map(row=>row.reason).join(' '),/작업/);
     assert.equal(result.state.records.length,1);b.sync.captions.library[key].clear();
   }
 });
@@ -122,6 +122,20 @@ test('newer local translations and different boundary revisions survive a pull',
     assert.deepEqual(JSON.parse(await readFile(path.join(b.root, 'translations/1.json'))), local);
   }
 });
+test('a PC without the lectures gets one skip entry per lecture with one shared reason, named without a bare number', async t => {
+  const pair = await pcs(t);
+  for (const number of [1, 2, 3]) {
+    const lecture = {...source, number};
+    await save(pair.a, `data/${number}.json`, lecture);
+    await save(pair.a, `translations/${number}.json`, {...cache, lecture:number, sourceHash:fingerprint(lecture)});
+  }
+  assert.equal((await pair.a.sync.export()).translationsWritten, 3);
+  const {summary} = await pair.b.sync.preview({deviceId:pair.a.id});
+  assert.deepEqual(summary.translationSkipped.map(row => row.name), ['MIT 강의 1', 'MIT 강의 2', 'MIT 강의 3']);
+  assert.equal(new Set(summary.translationSkipped.map(row => row.reason)).size, 1);
+  assert.match(summary.translationSkipped[0].reason, /전체 백업/);
+  assert.deepEqual(summary.translationWarnings, []);
+});
 test('tampered translations are explained and skipped while records merge', async t => {
   const {folder, a, b} = await translations(t);
   await a.store.saveRecord({revision: 0, record: question('테스트 질문')});
@@ -129,7 +143,7 @@ test('tampered translations are explained and skipped while records merge', asyn
   const file = path.join(folder, 'translations', a.id, '1.json');
   await writeFile(file, (await readFile(file, 'utf8')).replace('안녕하세요.', '바뀐 내용'));
   const {plan, state} = await pull(b, a);
-  assert.match(plan.summary.translationWarnings.join(' '), /손상|검증/);
+  assert.match(plan.summary.translationSkipped.map(row => row.reason).join(' '), /손상|검증/);
   assert.equal(state.records.length, 1);
   await assert.rejects(stat(path.join(b.root, 'translations/1.json')), {code: 'ENOENT'});
 });
@@ -146,7 +160,7 @@ test('complete compatible cache replaces partial cache with a recovery copy; sou
   await save(b, 'data/1.json', {...source, cues: [{start: 0, end: 6, en: 'Different.'}]});
   const result = await b.sync.commit({revision: plan.revision, token: plan.token});
   assert.equal(result.summary.translationsUpdated, 0);
-  assert.ok(result.summary.translationWarnings.length);
+  assert.ok(result.summary.translationSkipped.length);
   assert.deepEqual(JSON.parse(await readFile(path.join(b.root, 'translations/1.json'))), partial);
 });
 test('translation export refuses a Git tree nested inside the selected cloud folder', async t => {

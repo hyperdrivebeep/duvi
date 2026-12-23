@@ -78,8 +78,21 @@ export class LectureLibrary{
       await atomicJSON(path.join(this.root,'data',key+'.json'),saved);
     });
   }
+  /**
+   * Lecture files left on this PC without a lecture list (MIT lectures and saved translations): a missing list is then not an
+   * empty PC. 0 when the list exists.
+   */
+  async leftovers(){
+    const names=async folder=>{try{return await readdir(path.join(this.root,folder));}catch(error){if(error.code==='ENOENT')return [];throw error;}};
+    if((await names('data')).includes('catalog.json'))return 0;
+    const lectures=(await names('data')).filter(name=>/\.json$/.test(name)&&validKey(name.slice(0,-5))),translations=(await names('translations')).filter(name=>/\.json$/.test(name)&&validKey(name.slice(0,-5)));
+    return lectures.length+translations.length;
+  }
   async list(){
-    const catalog=JSON.parse(await readFile(path.join(this.root,'data/catalog.json'),'utf8'));
+    // A PC without any lectures yet has no lecture list file: that is an empty library, not a failure. Other read or parse errors
+    // still fail, so a damaged list is never shown as an empty one.
+    let catalog=[];
+    try{catalog=JSON.parse(await readFile(path.join(this.root,'data/catalog.json'),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
     await mkdir(this.directory,{recursive:true});
     const files=(await readdir(this.directory)).filter(name=>/^yt_[A-Za-z0-9_-]{11}\.json$/.test(name));
     const items=await Promise.all(files.map(name=>this.get(name.slice(0,-5))));

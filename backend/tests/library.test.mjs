@@ -209,3 +209,24 @@ test('HTTP folder and playlist routes require session, same origin and CSRF',asy
   assert.equal((await fetch(base+'/api/folders',{headers:{Cookie:cookie}})).status,200);
   assert.equal((await fetch(base+'/library/folders.json')).status,404);
 });
+
+test('a PC without a lecture list has an empty library, while a damaged list still fails', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'duvi-empty-library-'));
+  t.after(() => rm(root, {recursive:true, force:true}));
+  assert.deepEqual(await new LectureLibrary({root}).list(), []);
+  await mkdir(path.join(root, 'data'), {recursive:true});
+  await writeFile(path.join(root, 'data/catalog.json'), '{not json');
+  await assert.rejects(new LectureLibrary({root}).list(), SyntaxError);
+});
+
+test('lecture and caption files left without a lecture list are counted, so a missing list is not reported as an empty PC', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'duvi-leftovers-'));
+  t.after(() => rm(root, {recursive:true, force:true}));
+  const library = new LectureLibrary({root});
+  assert.equal(await library.leftovers(), 0);
+  await mkdir(path.join(root, 'data'), {recursive:true}); await mkdir(path.join(root, 'translations'), {recursive:true});
+  await writeFile(path.join(root, 'data/1.json'), '{}'); await writeFile(path.join(root, 'translations/2.json'), '{}'); await writeFile(path.join(root, 'data/notes.txt'), '');
+  assert.equal(await library.leftovers(), 2);
+  await writeFile(path.join(root, 'data/catalog.json'), '[]');
+  assert.equal(await library.leftovers(), 0);
+});

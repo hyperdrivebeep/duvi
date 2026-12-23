@@ -8,14 +8,17 @@ const ALLOWED = [/^credential\.(?:.+\.)?[a-z0-9]+$/,
 const FORCED = new Set(['credential.interactive']);
 /** A password in a URL (user:password@), an assignment of a secret, or a GitHub token. */
 const SECRET = /:\/\/[^/\s@]*:[^/\s@]*@|(?:password|passwd|token|secret)\s*[=:]|\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{10,}/i;
-// What an inline helper (a shell command) may carry a password in. Kept broad: a helper left out only needs a login another way.
+// What a credential helper may carry a password in. The whole value is checked, after removing only the known helper names below, so
+// libsecret and keepassxc travel. Kept broad: a helper left out only needs a login another way.
+// Known helpers whose own name contains a telling word.
+const KNOWN_HELPER = /\b(?:git-credential-)?(?:libsecret|keepassxc)\b/gi;
 const HELPER_SECRET = /pass|token|secret|bearer|authorization|(?:^|\s)-p(?:\s|=|$)/i;
 /**
- * Conservative, without parsing URLs: any key with user info ('@' in its URL part), any proxy value with '@', an inline helper
+ * Conservative, without parsing URLs: any key with user info ('@' in its URL part), any proxy value with '@', any credential helper
  * that may hold a password, or any value that looks like a secret is left out.
  */
 function withheld(key, name, value) {
-  return key.includes('@') || (name === 'proxy' && value.includes('@')) || (name === 'helper' && value.startsWith('!') && HELPER_SECRET.test(value)) || SECRET.test(value);
+  return key.includes('@') || (name === 'proxy' && value.includes('@')) || (name === 'helper' && HELPER_SECRET.test(value.replace(KNOWN_HELPER, ''))) || SECRET.test(value);
 }
 
 /** This PC's settings from its system and global files (includes followed), in Git's order: [name, value] pairs. */
