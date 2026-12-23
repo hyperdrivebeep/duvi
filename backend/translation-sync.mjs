@@ -1,6 +1,6 @@
 import path from 'node:path';
 import {readdir,opendir} from 'node:fs/promises';
-import {digest, directory, load, save} from './sync-files.mjs';
+import {digest, directory, load, save, lectureLabel} from './sync-files.mjs';
 import {checkAssetJobs} from './learning-backup.mjs';
 import {validKey} from '../src/lecture-limits.mjs';
 import {cache as validateCache} from './learning-backup-schema.mjs';
@@ -60,7 +60,7 @@ export class TranslationSync {
         if (JSON.stringify(previous) === JSON.stringify(packet)) continue;
         await save(file,packet);
         result.translationsWritten++;
-      } catch {result.translationWarnings.push(`${key} 강의 번역을 검증하거나 저장할 수 없어 제외했습니다.`);}
+      } catch {result.translationWarnings.push(`${lectureLabel(key)}의 번역을 검증하거나 저장할 수 없어 제외했습니다.`);}
     }
     return result;
   }
@@ -69,7 +69,7 @@ export class TranslationSync {
   // Commit reloads both files and checks for background asset jobs before writing.
   async receive(folder, device, preview) {
     const summary = {translationsAdded:0, translationsUpdated:0, translationsKept:0,
-      translationWarnings:[...(preview?.warnings || [])]};
+      translationWarnings:[...(preview?.warnings || [])], translationSkipped:[...(preview?.skipped || [])]};
     const selected = [];
     let remote, names;
     try {
@@ -126,12 +126,13 @@ export class TranslationSync {
         } else selected.push({name,hash:packet.hash,localHash});
         summary[raw ? 'translationsUpdated' : 'translationsAdded']++;
       } catch (e) {
-        const reason = e.code === 'not_found' ? '이 PC에도 같은 강의와 영어 자막을 먼저 준비하세요.' :
+        // One entry per lecture; the screen groups the same reason into one line.
+        const reason = e.code === 'not_found' ? '이 PC에 같은 강의와 영어 자막이 없습니다. 먼저 전체 백업을 복원하세요.' :
           e.code === 'busy' ? e.message :
           '파일 손상, 원본·문장 버전 변경 또는 읽기·쓰기 오류입니다. 원본을 확인하고 다시 미리보기 하세요.';
-        summary.translationWarnings.push(`${key} 강의 번역을 건너뜁니다. ${reason}`);
+        summary.translationSkipped.push({name:lectureLabel(key), reason});
       }
     }
-    return {summary, plan:{selected, warnings:summary.translationWarnings, kept:summary.translationsKept}};
+    return {summary, plan:{selected, warnings:summary.translationWarnings, skipped:summary.translationSkipped, kept:summary.translationsKept}};
   }
 }

@@ -9,6 +9,8 @@ export const digest = value => createHash('sha256').update(JSON.stringify(value)
 // The shared sync layout. Each PC writes only the files named after its own device ID.
 const LAYOUT = [/^duvi-sync-([A-Za-z0-9-]{1,64})\.json$/, /^positions\/([A-Za-z0-9-]{1,64})\.json$/,
   /^translations\/([A-Za-z0-9-]{1,64})\/([^/]+)\.json$/, /^quizzes\/([A-Za-z0-9-]{1,64})\/([^/]+)\.json$/];
+/** How a lecture is named in sync messages when its title may be missing on this PC: never a bare number before "강의". */
+export const lectureLabel = key => String(key).startsWith('yt_') ? `YouTube 영상 ${String(key).slice(3)}` : `MIT 강의 ${key}`;
 /** The device that owns a file of the sync layout ('/'-separated relative path), or null for any other path. */
 export function syncOwner(relative) {
   for (const pattern of LAYOUT) {

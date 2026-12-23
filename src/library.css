@@ -103,3 +103,9 @@ main{margin:0 auto}.captions{display:grid;grid-template-rows:minmax(0,1fr) minma
 /* A confirmation step inside a dialog: folder delete, closing the record editor with unsaved edits (DESIGN.md §5). */
 .dialog-actions[hidden]{display:none}.dialog-confirm-question{font-weight:650;color:var(--ink)}button.destructive{color:var(--error-ink)}
 .record-close-confirm{background:var(--soft);border-radius:var(--radius-small);padding:var(--space-4);margin-bottom:var(--space-4)}.record-close-confirm p{margin:0 0 var(--space-2)}.record-close-confirm .dialog-actions{margin-top:var(--space-3);padding-top:0;border-top:0}
+
+/* First screen of a PC without lectures: plain text and two actions, no box. */
+.empty-library{max-width:720px;margin:var(--space-5) 0;line-height:1.6;font-size:16px}.empty-library[hidden]{display:none}
+.empty-library h3{margin:0 0 var(--space-2);font-size:20px}.empty-library p{margin:0 0 var(--space-4)}
+.empty-library-actions{display:flex;gap:var(--space-2);flex-wrap:wrap}.empty-library-actions button{min-height:var(--target)}
+.empty-library-actions button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}

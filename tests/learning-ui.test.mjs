@@ -360,6 +360,29 @@ test('sync preview takes focus, says which PC\'s explanation stays, counts lectu
     assert.doesNotMatch(ui.notice.className,/notice-done/);
   }finally{restore();}
 });
+test('skipped translations with one reason are one line with the count, names behind a closed 자세히; other reasons stay apart',async()=>{
+  const restore=installDom();
+  try{
+    const missing='이 PC에 같은 강의와 영어 자막이 없습니다. 먼저 전체 백업을 복원하세요.',damaged='파일 손상입니다.';
+    const summary={added:0,updated:0,kept:0,conflicts:[],progressAdded:0,progressUpdated:0,chatsAdded:0,chatsUpdated:0,translationsAdded:0,translationsUpdated:0,translationsKept:0,positionCount:0,translationWarnings:[],
+      translationSkipped:[{name:'MIT 강의 1',reason:missing},{name:'MIT 강의 2',reason:missing},{name:'YouTube 영상 abcdefghijk',reason:damaged},{name:'MIT 강의 3',reason:missing}]};
+    const api=async route=>{
+      if(route==='/api/learning/sync')return {deviceId:'local-1',deviceName:'새 PC',folder:'C:\\sync',peers:[{deviceId:'peer-1',deviceName:'첫 PC',exportedAt:'2026-12-24T00:00:00Z',records:0}]};
+      if(route==='/api/learning/sync/preview')return {token:'t',revision:1,deviceName:'첫 PC',summary};
+      return {summary,positions:{}};
+    };
+    const root=createRoot(),ui=new LearningSyncUI(root,{api,onImported:async()=>{},resumeSync:{merge:()=>0,snapshot:()=>({})}});
+    await settle();byText(root,'합치기 전에 미리보기','button').click();await settle();
+    const grouped=byTag(ui.previewBox,'li').filter(node=>/번역을 건너뜁니다/.test(node.textContent));
+    const lines=grouped.filter(node=>byTag(node,'details').length);
+    assert.equal(lines.length,2);
+    assert.ok(lines[0].textContent.startsWith(`강의 3개의 번역을 건너뜁니다. ${missing}`));
+    assert.ok(lines[1].textContent.startsWith(`강의 1개의 번역을 건너뜁니다. ${damaged}`));
+    const details=byTag(lines[0],'details')[0];assert.ok(!details.open,'closed');
+    assert.deepEqual(byTag(details,'li').map(node=>node.textContent),['MIT 강의 1','MIT 강의 2','MIT 강의 3']);
+    for(const item of byTag(ui.previewBox,'li'))assert.doesNotMatch(item.textContent,/^\d+ 강의/);
+  }finally{restore();}
+});
 test('GitHub sync: connect, upload, then download lists the other PC and its preview merges through the GitHub route',async()=>{
   const restore=installDom();
   try{

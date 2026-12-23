@@ -79,7 +79,10 @@ export class LectureLibrary{
     });
   }
   async list(){
-    const catalog=JSON.parse(await readFile(path.join(this.root,'data/catalog.json'),'utf8'));
+    // A PC without any lectures yet has no lecture list file: that is an empty library, not a failure. Other read or parse errors
+    // still fail, so a damaged list is never shown as an empty one.
+    let catalog=[];
+    try{catalog=JSON.parse(await readFile(path.join(this.root,'data/catalog.json'),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
     await mkdir(this.directory,{recursive:true});
     const files=(await readdir(this.directory)).filter(name=>/^yt_[A-Za-z0-9_-]{11}\.json$/.test(name));
     const items=await Promise.all(files.map(name=>this.get(name.slice(0,-5))));

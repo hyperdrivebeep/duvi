@@ -209,3 +209,12 @@ test('HTTP folder and playlist routes require session, same origin and CSRF',asy
   assert.equal((await fetch(base+'/api/folders',{headers:{Cookie:cookie}})).status,200);
   assert.equal((await fetch(base+'/library/folders.json')).status,404);
 });
+
+test('a PC without a lecture list has an empty library, while a damaged list still fails', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'duvi-empty-library-'));
+  t.after(() => rm(root, {recursive:true, force:true}));
+  assert.deepEqual(await new LectureLibrary({root}).list(), []);
+  await mkdir(path.join(root, 'data'), {recursive:true});
+  await writeFile(path.join(root, 'data/catalog.json'), '{not json');
+  await assert.rejects(new LectureLibrary({root}).list(), SyntaxError);
+});

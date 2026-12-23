@@ -1,6 +1,6 @@
 import path from 'node:path';
 import {readdir, opendir} from 'node:fs/promises';
-import {digest, directory, load, save} from './sync-files.mjs';
+import {digest, directory, load, save, lectureLabel} from './sync-files.mjs';
 import {quizSet, QUIZ_VERSION} from './learning-quiz.mjs';
 import {keys} from './learning-validation.mjs';
 import {validKey} from '../src/lecture-limits.mjs';
@@ -53,7 +53,7 @@ export class QuizSync {
         if (same(await load(file).catch(() => null), value)) continue;
         await save(file, value);
         result.quizzesWritten++;
-      } catch {result.quizWarnings.push(`${key} 강의 확인 문제를 검증하거나 저장할 수 없어 제외했습니다.`);}
+      } catch {result.quizWarnings.push(`${lectureLabel(key)}의 확인 문제를 검증하거나 저장할 수 없어 제외했습니다.`);}
     }
     return result;
   }
@@ -96,7 +96,7 @@ export class QuizSync {
       } catch (e) {
         const reason = e.code === 'busy' ? '이 강의의 확인 문제를 만드는 중입니다. 다 만든 뒤 다시 미리보기 하세요.' :
           '파일 손상, 지원하지 않는 형식 또는 읽기·쓰기 오류입니다. 학습 기록은 그대로 합칩니다.';
-        summary.quizWarnings.push(`${key} 강의 확인 문제를 건너뜁니다. ${reason}`);
+        summary.quizWarnings.push(`${lectureLabel(key)}의 확인 문제를 건너뜁니다. ${reason}`);
       }
     }
     return {summary, plan:{selected, warnings:summary.quizWarnings, kept:unselectedKept}};

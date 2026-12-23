@@ -9,9 +9,19 @@ function harness(t){
   globalThis.document={getElementById:()=>select};
   globalThis.Option=class{constructor(label,value){this.label=label;this.value=value;}};
   t.after(()=>{globalThis.document=originalDocument;globalThis.Option=originalOption;});
-  const ui=Object.create(LibraryUI.prototype);Object.assign(ui,{rows:[],folders:[],refreshVersion:0,render(){}});
-  return {ui,select};
+  const empty=[];
+  const ui=Object.create(LibraryUI.prototype);Object.assign(ui,{rows:[],folders:[],refreshVersion:0,render(){},onEmpty:value=>empty.push(value)});
+  return {ui,select,empty};
 }
+test('an empty library is reported as empty; a failed load is an error, never an empty library',async t=>{
+  const {ui,empty}=harness(t);
+  ui.api=async route=>route==='/api/library'?[]:{folders:[]};
+  assert.deepEqual(await ui.refresh(),[]);assert.deepEqual(empty,[true]);
+  ui.api=async route=>{if(route==='/api/library')throw Object.assign(new Error('처리 중 오류가 발생했습니다.'),{status:500});return {folders:[]};};
+  await assert.rejects(ui.refresh(),{status:500});assert.deepEqual(empty,[true],'no empty state from a failure');
+  ui.api=async route=>route==='/api/library'?[{number:'1',title:'A'}]:{folders:[]};
+  await ui.refresh();assert.deepEqual(empty,[true,false]);
+});
 test('background refresh keeps a lecture selected while library requests were in flight',async t=>{
   const {ui,select}=harness(t);let release;
   const gate=new Promise(resolve=>release=resolve);

@@ -9,8 +9,9 @@ function iconButton(name,label,action){const node=element('button','icon-button'
 function paintIcons(){createIcons({icons:{Folder,FolderPlus,ListVideo,ChevronRight,ChevronDown,Ellipsis,FolderInput,Plus},attrs:{'aria-hidden':'true'}});}
 
 export class LibraryUI{
-  constructor({api,load,openDialog,closeDialog,closeLibrary=()=>{},playPositions,format}){
-    Object.assign(this,{api,load,openDialog,closeDialog,closeLibrary,playPositions,format});
+  /** onEmpty(empty) follows each successful refresh: true when this PC has no lectures. A failed refresh throws instead. */
+  constructor({api,load,openDialog,closeDialog,closeLibrary=()=>{},onEmpty=()=>{},playPositions,format}){
+    Object.assign(this,{api,load,openDialog,closeDialog,closeLibrary,onEmpty,playPositions,format});
     this.rows=[];this.folders=[];this.mode='video';this.busy=false;this.refreshVersion=0;
     try{this.collapsed=new Set(JSON.parse(localStorage.getItem('duvi-collapsed-folders')||'[]'));}catch{this.collapsed=new Set();}
     $('librarySearch').oninput=()=>this.render();
@@ -37,7 +38,7 @@ export class LibraryUI{
     this.rows=rows;this.folders=state.folders;
     $('lecture').replaceChildren(...rows.map(row=>new Option(row.title,String(row.number))));
     $('lecture').value=rows.some(row=>String(row.number)===String(wanted))?String(wanted):String(rows[0]?.number||'');
-    this.render();return rows;
+    this.render();this.onEmpty(!rows.length);return rows;
   }
   setLearning(learning){this.learning=learning;this.render();}
   rememberCollapsed(){try{localStorage.setItem('duvi-collapsed-folders',JSON.stringify([...this.collapsed]));}catch{}}
