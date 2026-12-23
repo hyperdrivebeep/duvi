@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import {readFile, writeFile, appendFile, mkdir} from 'node:fs/promises';
+import {readFile, writeFile, appendFile, mkdir, rm} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import * as gitCommand from '../git-command.mjs';
 import {REPOSITORY, git, question, temp, bare, head, paths, files, makePc, setup, commitFiles, homeConfig, pathToFileURL, path} from './github-fixtures.mjs';
@@ -183,6 +183,11 @@ test('a push past its time limit says the upload is unknown, starts no later pus
 });
 
 test('Git that was never logged in to GitHub gets the login line for this repository; a wrong name or missing access is told apart', async t => {
+  // Isolated even if Duvi's generated config were missing: a temporary HOME with an empty global config, and no system config,
+  // so this PC's credential manager is never called and its global Git config is never written.
+  const home = await homeConfig(t, '');
+  const isolate = (args, options) => ({...options, env:{GIT_CONFIG_NOSYSTEM:'1', GIT_CONFIG_GLOBAL:path.join(home, '.gitconfig'), ...options.env}});
+  const hooks = {'logged-out':isolate, 'no-access':isolate};
   const helper = path.join(await temp(t, 'duvi-helper-'), 'helper.sh').replaceAll('\\', '/');
   await writeFile(helper, '#!/bin/sh\ntest "$1" = get && printf "username=learner\\npassword=stand-in\\n"\nexit 0\n');
   const api = await listen(t, (req, res) => {
@@ -190,9 +195,9 @@ test('Git that was never logged in to GitHub gets the login line for this reposi
     res.writeHead(404, {'content-type':'text/plain'}); res.end('Repository not found.');
   });
   const transport = {protocol:'http', url:repository => `${api.base}/${repository}.git`};
-  const loggedOut = await makePc(t, 'logged-out', {transport});
+  const loggedOut = await makePc(t, 'logged-out', {transport, hooks});
   await assert.rejects(loggedOut.github.connect({repository:REPOSITORY}), error => error.code === 'github_login' && error.details.command === `git ls-remote ${api.base}/${REPOSITORY}.git` && error.message.includes('로그인'));
-  const noAccess = await makePc(t, 'no-access', {transport, settings:async () => [['credential.helper', `!sh "${helper}"`]]});
+  const noAccess = await makePc(t, 'no-access', {transport, hooks, settings:async () => [['credential.helper', `!sh "${helper}"`]]});
   await assert.rejects(noAccess.github.connect({repository:REPOSITORY}), {code:'github_access'});
 });
 
@@ -205,7 +210,7 @@ test('Git failures are classified from their C-locale text: not logged in, no ac
     ["remote: Repository not found.\nfatal: repository 'https://github.com/a/b.git/' not found", 'github_access'],
     ["remote: Permission to a/b.git denied to c.\nfatal: unable to access 'https://github.com/a/b.git/': The requested URL returned error: 403", 'github_access'],
     ["fatal: unable to access 'https://github.com/a/b.git/': Could not resolve host: github.com", 'network'],
-    [" ! [rejected]        x -> main (fetch first)", 'remote_moved'], ['fatal: something else', 'git_failed']])
+    [" ! [rejected]        x -> main (fetch first)", 'remote_moved'], [' ! [remote rejected] x -> main (protected branch hook declined)', 'push_rejected'], ['fatal: something else', 'git_failed']])
     assert.equal(classify({}, text), code, text);
   assert.equal(classify({code:'ENOENT'}, ''), 'git_missing');
 });
@@ -221,4 +226,46 @@ test('this PC\'s own damaged file in the repository is repaired on the next uplo
   const repaired = JSON.parse(git(remote, ['show', `main:${mine.path}`]));
   assert.equal(repaired.format, 'duvi-learning-sync');
   assert.ok(Date.parse(repaired.exportedAt));
+});
+
+test('no secret reaches the generated config or any answer: proxies with user info, keys with user info, inline helpers with a password', async t => {
+  const remote = await bare(t);
+  const settings = async () => [['credential.helper', 'manager'], ['http.sslbackend', 'schannel'],
+    ['http.proxy', 'learner:PWSENTINEL1@127.0.0.1:8080'], ['credential.https://user:PWSENTINEL2@github.com.helper', 'manager'],
+    ['http.https://user:PWSENTINEL3@github.com.proxy', 'http://a:PWSENTINEL4@proxy.example'], ['http.https://github.com.proxy', 'http://tok_PWSENTINEL5@proxy.example:1'],
+    ['http.proxy', 'http://u:pw/PWSENTINEL6@proxy.example:1'], ['credential.helper', '!f() { echo username=x; echo password=PWSENTINEL7; }; f'],
+    ['credential.helper', '!tool --password PWSENTINEL8'], ['credential.helper', '!tool -p PWSENTINEL9'],
+    ['credential.helper', '!curl -H "Authorization: Bearer PWSENTINELA"'], ['credential.helper', '!env PASS=PWSENTINELB tool']];
+  const pc = await makePc(t, 'home-pc', {remote, settings});
+  const answers = [await pc.github.connect({repository:REPOSITORY})];
+  await add(pc, '기록');
+  answers.push(await pc.github.upload({}), await pc.github.download(), await pc.github.status());
+  const generated = await readFile(pc.github.copy.globalFile, 'utf8');
+  for (const text of [generated, JSON.stringify(answers)]) {assert.ok(!text.includes('PWSENTINEL'), text); assert.ok(!text.includes('@'), text);}
+  assert.deepEqual(answers.at(-1).unsupportedSettings, ['http.proxy', 'credential.helper']);
+  for (const line of ['\thelper = "manager"', '\tsslbackend = "schannel"']) assert.ok(generated.split('\n').includes(line), line);
+});
+
+test('an unknown upload whose commit is gone from the managed copy and absent from the repository is cleared, not retried forever', async t => {
+  const remote = await bare(t), pc = await makePc(t, 'home-pc', {remote});
+  await pc.github.connect({repository:REPOSITORY});
+  await add(pc, '첫 기록');
+  await pc.github.upload({});
+  await add(pc, '기록');
+  await writeFile(path.join(pc.root, 'learning', 'github-sync.json'), JSON.stringify({version:1, repository:REPOSITORY, lastUploadAt:null, pending:'a'.repeat(40)}));
+  await rm(pc.github.base, {recursive:true, force:true});
+  const result = await pc.github.upload({});
+  assert.deepEqual([result.changed, result.previousUpload, result.pending], [true, 'not_landed', false]);
+  assert.ok(git(remote, ['show', `main:duvi-sync-${pc.id}.json`]).includes('"기록"'));
+});
+
+test('a push the server clearly rejected is reported as rejected, not as an unknown upload', async t => {
+  const remote = await bare(t), hold = {current:null}, server = await smartHttp(t, remote, hold);
+  await writeFile(path.join(remote, 'hooks', 'pre-receive'), '#!/bin/sh\necho "protected branch" >&2\nexit 1\n');
+  const pc = await makePc(t, 'home-pc', {transport:{protocol:'http', url:() => server.url}});
+  await pc.github.connect({repository:REPOSITORY});
+  await add(pc, '기록');
+  await assert.rejects(pc.github.upload({}), {code:'push_rejected'});
+  assert.equal((await pc.github.status()).pending, false);
+  assert.equal(head(remote), '');
 });

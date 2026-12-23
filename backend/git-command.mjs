@@ -15,6 +15,7 @@ const MESSAGES = {
   github_login:['이 PC의 Git이 GitHub에 로그인되어 있지 않습니다.', 401],
   github_access:['GitHub에 로그인은 되어 있지만 저장소를 찾지 못했거나 이 계정에 권한이 없습니다.', 403],
   remote_moved:['다른 PC가 같은 저장소에 동시에 올렸습니다. 잠시 뒤 다시 올리세요.', 409],
+  push_rejected:['GitHub가 올리기를 거절했습니다. 아무것도 올라가지 않았습니다. 저장소의 보호 규칙이나 권한을 확인하세요.', 409],
   git_failed:['Git 작업에 실패했습니다. 잠시 뒤 다시 시도하세요. 계속 실패하면 연결을 끊었다가 다시 연결하세요.', 502],
 };
 export function gitError(code) {const [message, status] = MESSAGES[code]; return new AppError(message, code, status);}
@@ -22,7 +23,9 @@ export function gitError(code) {const [message, status] = MESSAGES[code]; return
 export function classify(error, stderr) {
   if (error.code === 'ENOENT') return 'git_missing';
   const text = String(stderr);
-  if (/\[rejected\]|non-fast-forward|fetch first|cannot lock ref/i.test(text)) return 'remote_moved';
+  if (/\[rejected\]|non-fast-forward|fetch first|cannot lock ref|incorrect old value/i.test(text)) return 'remote_moved';
+  // The server refused the update itself (a protected branch, a hook): nothing went in.
+  if (/\[remote rejected\]/i.test(text)) return 'push_rejected';
   // No usable credential: none stored, prompts disabled (also Git Credential Manager without interaction), or rejected.
   if (/terminal prompts disabled|could not read (?:username|password)|unable to get password|user interactivity has been disabled|cannot prompt because|authentication failed|invalid username or (?:password|token)|returned error: 401/i.test(text)) return 'github_login';
   // Signed in, but the repository is missing or this account may not use it.

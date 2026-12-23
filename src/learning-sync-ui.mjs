@@ -42,19 +42,22 @@ export class LearningSyncUI{
     const notice=el('p','notice'),help=el('p','learning-sync-help');notice.setAttribute('role','status');this.githubNotice=notice;
     // An error that comes with a command (the GitHub login line) shows it on its own line, ready to copy.
     const say=(text,options)=>{help.replaceChildren();tell(notice,text,options);};
+    // A pressed button is disabled while it works, so the browser drops focus; it comes back to the button unless the redraw moved
+    // it on (a successful connect focuses the next step).
+    const act=(node,action)=>busy(node,action).then(()=>{if(part.contains(node)&&!part.contains(document.activeElement))node.focus();});
     const fail=error=>{say(error.message);if(error.details?.command)help.append(el('span','','명령 창(PowerShell)에 붙여 넣을 한 줄: '),el('code','',error.details.command));};
     if(!github?.available){part.append(el('p','notice','이 실행 방식에서는 GitHub 동기화를 쓸 수 없습니다. 아래 클라우드 폴더 방법을 쓰세요.'));return;}
     const wrap=el('label','learning-field'),input=el('input');input.type='text';input.name='githubRepository';input.className='learning-text-input';input.placeholder='예: my-name/duvi-data';input.value=github.repository||'';input.autocomplete='off';input.spellcheck=false;
     wrap.append(el('span','','저장소 (사용자이름/저장소이름)'),input);
     // Connecting or disconnecting redraws this part; focus moves to the next thing to do instead of falling to the page.
     const change=async(repository,done)=>{this.renderGitHub(await this.api('/api/learning/sync/github/connect',{repository}));tell(this.githubNotice,done,{done:true});this.githubNext.focus();};
-    const connect=button(github.repository?'저장소 바꾸기':'연결',()=>busy(connect,async()=>{
+    const connect=button(github.repository?'저장소 바꾸기':'연결',()=>act(connect,async()=>{
       say('저장소가 비공개인지, 이 PC에서 접근할 수 있는지 확인하는 중입니다.');
       try{await change(input.value.trim(),'연결했습니다. 비공개 저장소이고 이 PC의 GitHub 로그인으로 접근할 수 있습니다.');}catch(error){fail(error);}
     }),github.repository?'':'primary');
     const actions=el('div','learning-actions');actions.append(connect);
     if(github.repository){
-      const disconnect=button('연결 끊기',()=>busy(disconnect,async()=>{try{await change('','연결을 끊고 이 PC에 받아 둔 복사본을 지웠습니다. GitHub 저장소는 그대로입니다.');}catch(error){fail(error);}}));
+      const disconnect=button('연결 끊기',()=>act(disconnect,async()=>{try{await change('','연결을 끊고 이 PC에 받아 둔 복사본을 지웠습니다. GitHub 저장소는 그대로입니다.');}catch(error){fail(error);}}));
       actions.append(disconnect);
     }
     part.append(wrap,actions);
@@ -64,7 +67,7 @@ export class LearningSyncUI{
     const lastText=state=>`연결됨: ${state.repository} · ${state.lastUploadAt?`이 PC에서 마지막으로 올린 시각 ${dateText(state.lastUploadAt)}`:'이 PC에서는 아직 올리지 않았습니다'}${state.pending?' · 지난번 올리기가 들어갔는지 아직 확인하지 못했습니다. 다시 올리면 먼저 확인합니다':''}`;
     let state=github;const last=el('p','',lastText(state));
     const previous={landed:'지난번 올리기는 저장소에 들어가 있었습니다. ',not_landed:'지난번 올리기는 들어가지 않았습니다. '};
-    const upload=button('이 PC 기록 올리기',()=>busy(upload,async()=>{
+    const upload=button('이 PC 기록 올리기',()=>act(upload,async()=>{
       say('올리는 중입니다. 저장소가 비공개인지 먼저 확인합니다.');
       try{
         const result=await this.api('/api/learning/sync/github/upload',{positions:this.resumeSync.snapshot()});
@@ -73,7 +76,7 @@ export class LearningSyncUI{
       }catch(error){if(error.code==='upload_unknown'){state={...state,pending:true};last.textContent=lastText(state);}fail(error);}
     }),'primary');
     this.githubNext=upload;
-    const download=button('다른 PC 기록 받기',()=>busy(download,async()=>{
+    const download=button('다른 PC 기록 받기',()=>act(download,async()=>{
       say('저장소에서 받는 중입니다.');
       try{
         const result=await this.api('/api/learning/sync/github/download',{});

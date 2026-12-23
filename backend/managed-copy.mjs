@@ -94,8 +94,14 @@ export class ManagedCopy {
     await this.verifyRemote(repository, signal);
     await this.remoteRun(repository, ['push', '--quiet', 'duvi', `${commit}:refs/heads/${branch}`], {signal});
   }
-  /** Whether the fetched remote head contains the commit. */
-  async contains(commit) {return (await this.run(['for-each-ref', `--contains=${commit}`, '--format=%(refname)', 'refs/duvi/remote'])).trim() !== '';}
+  /**
+   * Whether the fetched remote head contains the commit. Right after the fetch a commit that is on the remote is in the copy, so
+   * one the copy does not know (the copy was deleted meanwhile) is not on the remote.
+   */
+  async contains(commit) {
+    if ((await this.run(['cat-file', '--batch-check'], {input:`${commit}\n`})).trim().endsWith(' missing')) return false;
+    return (await this.run(['for-each-ref', `--contains=${commit}`, '--format=%(refname)', 'refs/duvi/remote'])).trim() !== '';
+  }
   /** Writes the commit's sync-layout files into an empty folder. Links, submodules, other paths and oversized files are left out. */
   async materialize(commit, target) {
     await mkdir(target, {recursive:true});

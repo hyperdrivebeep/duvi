@@ -375,7 +375,7 @@ test('GitHub sync: connect, upload, then download lists the other PC and its pre
         if(body.repository==='me/new-pc')throw Object.assign(new Error('이 PC의 Git이 GitHub에 로그인되어 있지 않습니다.'),{code:'github_login',details:{command:'git ls-remote https://github.com/me/new-pc.git'}});
         github={...github,repository:body.repository||null};return github;
       }
-      if(route==='/api/learning/sync/github/upload')return {changed,repository:'me/duvi-data',lastUploadAt:'2026-12-24T01:00:00Z',records:1,chats:0,progress:0,attempts:1,positionCount:0,translationsWritten:0,quizzesWritten:1,translationWarnings:[],quizWarnings:[]};
+      if(route==='/api/learning/sync/github/upload'){if(changed==='fail')throw Object.assign(new Error('올라갔는지 확인하지 못했습니다.'),{code:'upload_unknown'});return {changed,repository:'me/duvi-data',lastUploadAt:'2026-12-24T01:00:00Z',records:1,chats:0,progress:0,attempts:1,positionCount:0,translationsWritten:0,quizzesWritten:1,translationWarnings:[],quizWarnings:[]};}
       if(route==='/api/learning/sync/github/download')return {...github,peers:[{deviceId:'peer-1',deviceName:'집 PC',exportedAt:'2026-12-24T00:00:00Z',records:1}]};
       if(route==='/api/learning/sync/github/preview')return {token:'t',revision:2,deviceName:'집 PC',summary};
       if(route==='/api/learning/sync/import')return {summary,positions:{}};
@@ -386,7 +386,9 @@ test('GitHub sync: connect, upload, then download lists the other PC and its pre
     const input=byTag(root,'input').find(node=>node.name==='githubRepository');
     input.value='me/public';byText(root,'연결','button').click();await settle();
     assert.match(ui.githubNotice.textContent,/공개/);assert.doesNotMatch(ui.githubNotice.className,/notice-done/);
-    byTag(root,'input').find(node=>node.name==='githubRepository').value='me/new-pc';byText(root,'연결','button').click();await settle();
+    // The browser drops focus from a disabled button; after a failure it comes back to the pressed button.
+    byTag(root,'input').find(node=>node.name==='githubRepository').value='me/new-pc';document.activeElement=null;byText(root,'연결','button').click();await settle();
+    assert.equal(document.activeElement,byText(root,'연결','button'),'focus stays on 연결 after a failed connect');
     assert.ok(byTag(root,'code').some(node=>node.textContent==='git ls-remote https://github.com/me/new-pc.git'),'the login line for this repository');
     byTag(root,'input').find(node=>node.name==='githubRepository').value=' me/duvi-data ';byText(root,'연결','button').click();await settle();
     assert.deepEqual(calls.filter(([route])=>route.endsWith('/connect')).at(-1)[1],{repository:'me/duvi-data'});
@@ -397,6 +399,8 @@ test('GitHub sync: connect, upload, then download lists the other PC and its pre
     byText(root,'이 PC 기록 올리기','button').click();await settle();
     assert.match(ui.githubNotice.className,/notice-done/);assert.match(ui.githubNotice.textContent,/확인 문제 1개 강의/);
     assert.ok(byText(root,/마지막으로 올린 시각/,'p'));
+    changed='fail';document.activeElement=null;byText(root,'이 PC 기록 올리기','button').click();await settle();
+    assert.equal(document.activeElement,byText(root,'이 PC 기록 올리기','button'),'focus stays on the upload button after a failed upload');
     changed=false;byText(root,'이 PC 기록 올리기','button').click();await settle();
     assert.match(ui.githubNotice.textContent,/바뀐 내용이 없어/);
     byText(root,'다른 PC 기록 받기','button').click();await settle();
