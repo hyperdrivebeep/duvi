@@ -8,28 +8,17 @@ const ALLOWED = [/^credential\.(?:.+\.)?[a-z0-9]+$/,
 const FORCED = new Set(['credential.interactive']);
 /** A password in a URL (user:password@), an assignment of a secret, or a GitHub token. */
 const SECRET = /:\/\/[^/\s@]*:[^/\s@]*@|(?:password|passwd|token|secret)\s*[=:]|\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{10,}/i;
-// What a credential helper may carry a password in. When its program name is certain only the arguments are checked, so helpers
-// such as libsecret or keepassxc travel; otherwise the whole command is. Kept broad: a helper left out only needs a login another way.
+// What a credential helper may carry a password in. The whole value is checked, after removing only the known helper names below, so
+// libsecret and keepassxc travel. Kept broad: a helper left out only needs a login another way.
+// Known helpers whose own name contains a telling word.
+const KNOWN_HELPER = /\b(?:git-credential-)?(?:libsecret|keepassxc)\b/gi;
 const HELPER_SECRET = /pass|token|secret|bearer|authorization|(?:^|\s)-p(?:\s|=|$)/i;
 /**
  * Conservative, without parsing URLs: any key with user info ('@' in its URL part), any proxy value with '@', any credential helper
  * that may hold a password, or any value that looks like a secret is left out.
  */
-/**
- * A helper's arguments: what follows its program name (quoted or plain, after an optional '!'). null when the program name is not
- * certain, and the whole command is checked instead (fail closed): shell syntax (; & | $( backtick), an unclosed quote, a NAME=value
- * assignment first, or env.
- */
-function helperArguments(value) {
-  const command = value.replace(/^!/, '').trim(), quote = command[0];
-  if (/[;&|`]|\$\(/.test(command)) return null;
-  if (quote === '"' || quote === "'") {const end = command.indexOf(quote, 1); return end < 0 ? null : command.slice(end+1);}
-  const space = command.search(/\s/), program = space < 0 ? command : command.slice(0, space);
-  if (program.includes('=') || program === 'env') return null;
-  return space < 0 ? '' : command.slice(space);
-}
 function withheld(key, name, value) {
-  return key.includes('@') || (name === 'proxy' && value.includes('@')) || (name === 'helper' && HELPER_SECRET.test(helperArguments(value) ?? value)) || SECRET.test(value);
+  return key.includes('@') || (name === 'proxy' && value.includes('@')) || (name === 'helper' && HELPER_SECRET.test(value.replace(KNOWN_HELPER, ''))) || SECRET.test(value);
 }
 
 /** This PC's settings from its system and global files (includes followed), in Git's order: [name, value] pairs. */
