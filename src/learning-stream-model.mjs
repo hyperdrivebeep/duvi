@@ -32,7 +32,7 @@ export function lectureStream({chats=[],records=[]},lectureId,now=Date.now()){
       if(record){group.record=record;linked.add(record.id);}
     }
   }
-  for(const record of local.values())if(!linked.has(record.id))items.push({kind:'record',key:`record:${record.id}`,seconds:record.anchor?.seconds??0,at:record.createdAt,record});
+  for(const record of local.values())if(!linked.has(record.id))items.push({kind:'record',key:`record:${record.id}`,seconds:record.anchor?.seconds??0,at:record.createdAt,record,answers:[]});
   for(const item of items){item.explained=!!item.record?.explanation?.trim();item.open=item.record?isOpenQuestion(item.record):true;item.due=!!item.record&&dueRecords([item.record],now).length>0;}
   return items.sort((a,b)=>a.seconds-b.seconds||String(a.at).localeCompare(String(b.at)));
 }

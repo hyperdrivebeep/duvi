@@ -5,6 +5,7 @@ import {parseEvents,textSegments,parseClock,composerAction,lectureThreads,withTh
 import {recordInput} from '../src/learning-ui.mjs';
 import {recordMarkdown} from '../src/learning-model.mjs';
 import {ChatPanel} from '../src/learning-chat.mjs';
+import {lectureStream} from '../src/learning-stream-model.mjs';
 import {cueAt,citedCue} from '../src/core.mjs';
 import {tell} from '../src/learning-dom.mjs';
 import {installDom,createRoot,byTag,byText,settle} from './fake-dom.mjs';
@@ -28,6 +29,14 @@ test('a due record is recalled before its explanation or AI answer can be seen; 
   }finally{restore();}
 });
 
+test('a record saved outside the chat without an explanation (for example one synced from another PC) renders in the lecture stream',()=>{
+  const restore=installDom();
+  try{
+    const state={chats:[],records:[{id:'r1',lectureId:'1',question:'사무실에서 쓴 질문',explanation:'',anchor:null,createdAt:'2026-12-24T00:00:00Z',reviews:[]}]};
+    const [item]=lectureStream(state,'1'),panel=new BarePanel(createRoot(),{getState:()=>state});
+    assert.match(shown(panel.group(item)),/사무실에서 쓴 질문/);
+  }finally{restore();}
+});
 test('recall saves through the review route: empty input says why and keeps it, the chosen interval is sent, a 409 keeps the input',async()=>{
   const restore=installDom(),calls=[];let fail=null;
   try{
