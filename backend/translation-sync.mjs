@@ -38,8 +38,9 @@ function inspect(raw, key, lecture) {
   return {cache, count:entries.length, updated};
 }
 export class TranslationSync {
-  constructor(root, library, service, checkFolder) {Object.assign(this,{root, library, service, checkFolder});}
-  async publish(folder, device) {
+  constructor(root, library, service) {Object.assign(this,{root, library, service});}
+  /** check confirms each created sub-folder: the learner's folder rules, or the managed GitHub copy's. */
+  async publish(folder, device, check) {
     const result = {translationsWritten:0, translationWarnings:[]};
     const local = await directory(this.root,['translations']);
     if (!local) return result;
@@ -49,8 +50,8 @@ export class TranslationSync {
       try {
         const {cache} = inspect(await load(path.join(local,name)), key, await this.library.get(key));
         if (!target) {
-          const base = await this.checkFolder(await directory(folder,['translations'],true));
-          target = await this.checkFolder(await directory(base,[device],true));
+          const base = await check(await directory(folder,['translations'],true));
+          target = await check(await directory(base,[device],true));
         }
         const file = path.join(target,name);
         const packet = {version:1, hash:digest(cache), cache};

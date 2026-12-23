@@ -32,9 +32,9 @@ async function streamChat(req,res,chat,body){
   catch(error){if(!res.headersSent)throw error;send('error',{message:error instanceof AppError?error.message:'답변을 저장하지 못했습니다. 다시 질문해 주세요.',code:error.code||'internal'});}
   res.end();
 }
-export function createServer({auth,translations,library,root=ROOT,staticRoot=root,port=6101,chatProvider,codeExecution=false,asrOptions}){
+export function createServer({auth,translations,library,root=ROOT,staticRoot=root,port=6101,chatProvider,codeExecution=false,asrOptions,stateDirectory}){
   const base=`http://127.0.0.1:${port}`,sessions=new Map();
-  const learning=new LearningService({root,auth,translations,library,chatProvider,codeExecution});
+  const learning=new LearningService({root,auth,translations,library,chatProvider,codeExecution,stateDirectory});
   const asr=new LocalASR({...asrOptions,library,withAssets:callback=>learning.withAssets(callback)});
   const cookieName=`mit_session_${port}`;
   function session(req,res,create=false){
@@ -95,11 +95,16 @@ export function createServer({auth,translations,library,root=ROOT,staticRoot=roo
         // 확인 문제 generation can take minutes, so like the chat it waits for restores but does not hold the asset gate.
         if(req.method==='POST'&&pathname==='/api/learning/quiz/generate'){await learning.withAssets(()=>undefined);const closed=new AbortController();res.on('close',()=>{if(!res.writableEnded)closed.abort();});json(res,200,await learning.quiz.generate(body,{signal:closed.signal}));return;}
         if(req.method==='POST'&&pathname==='/api/learning/quiz/cancel'){json(res,200,learning.quiz.cancel(body));return;}
+        // GitHub sync waits on the network, so it does not hold the asset gate; upload takes it only to write this PC's files.
+        if(req.method==='POST'&&pathname==='/api/learning/sync/github/connect'){json(res,200,await learning.github.connect(body));return;}
+        if(req.method==='POST'&&pathname==='/api/learning/sync/github/upload'){await learning.withAssets(()=>undefined);json(res,200,await learning.github.upload(body));return;}
+        if(req.method==='POST'&&pathname==='/api/learning/sync/github/download'){json(res,200,await learning.github.download());return;}
         await learning.withAssets(async()=>{
         if(req.method==='GET'){
           if(pathname==='/api/learning'){json(res,200,await learning.store.get());return;}
           if(pathname==='/api/learning/export'){json(res,200,await learning.backup.export());return;}
           if(pathname==='/api/learning/sync'){json(res,200,await learning.sync.get());return;}
+          if(pathname==='/api/learning/sync/github'){json(res,200,await learning.github.status());return;}
           if(pathname==='/api/learning/quizzes'){json(res,200,await learning.quiz.list());return;}
           if(pathname.startsWith('/api/learning/quizzes/')){json(res,200,await learning.quiz.status(decodeURIComponent(pathname.slice(22))));return;}
           if(pathname==='/api/learning/sources'){json(res,200,await learning.sources.get());return;}
@@ -125,6 +130,7 @@ export function createServer({auth,translations,library,root=ROOT,staticRoot=roo
           if(pathname==='/api/learning/sync/export'){json(res,200,await learning.sync.export(body));return;}
           if(pathname==='/api/learning/sync/preview'){json(res,200,await learning.sync.preview(body));return;}
           if(pathname==='/api/learning/sync/import'){json(res,200,await learning.sync.commit(body));return;}
+          if(pathname==='/api/learning/sync/github/preview'){json(res,200,await learning.github.preview(body));return;}
           if(pathname==='/api/learning/prepare'){const {prepareRoadmap}=await import('./learning-curriculum.mjs');json(res,200,await prepareRoadmap(library));return;}
           if(pathname==='/api/learning/v4-video'){const {prepareV4Video}=await import('./learning-curriculum.mjs');json(res,200,await prepareV4Video(library,body.videoId));return;}
           if(['/api/auth/start','/api/auth/select'].includes(pathname)&&(translations.job?.status==='running'||translations.starting))throw new AppError('번역을 멈춘 뒤 계정을 변경하세요.','busy',409);
@@ -174,7 +180,7 @@ export async function main(){
   const auth=new ChatGPTAuth({vault:createVault(stateDirectory)});await auth.init();
   const library=new LectureLibrary({root:ROOT});
   const translations=new TranslationService({auth,library,root:ROOT,cacheDirectory:path.join(ROOT,'translations')});
-  const server=createServer({auth,translations,library,port});
+  const server=createServer({auth,translations,library,port,stateDirectory});
   server.on('error',()=>{console.error('플레이어 서버를 시작하지 못했습니다. 다른 실행 창을 확인하세요.');process.exit(1);});
   server.listen(port,'127.0.0.1',()=>{console.log(`MIT dual subtitles v2: ${base}`);if(process.argv.includes('--open'))openBrowser(base);});
 }
