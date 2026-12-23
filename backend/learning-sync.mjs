@@ -7,10 +7,12 @@ import {AppError} from './chatgpt-auth.mjs';
 import * as v from './learning-validation.mjs';
 import {LectureLibrary} from './library.mjs';
 import {TranslationSync} from './translation-sync.mjs';
+import {QuizSync} from './quiz-sync.mjs';
+import {LearningQuiz} from './learning-quiz.mjs';
 import {directory,load,save,digest as hash} from './sync-files.mjs';
 
-// Lightweight learning-state sync through a folder the learner chooses (for example OneDrive).
-// v1 clients reject unknown fields. Positions and captions use separate files.
+// Lightweight learning-state sync through a folder the learner chooses (for example OneDrive) or the learner's private GitHub
+// repository (github-sync.mjs). v1 clients reject unknown fields. Positions, captions and quiz sets use separate files.
 export const SYNC_FORMAT='duvi-learning-sync';
 const FILE=/^duvi-sync-([A-Za-z0-9-]{1,64})\.json$/;
 const deviceId=value=>{if(typeof value!=='string'||!/^[A-Za-z0-9-]{1,64}$/.test(value))v.invalid('기기 식별자 형식을 확인하세요.');return value;};
@@ -125,8 +127,8 @@ export function mergeLearning(current,incoming,devices){
 }
 
 export class LearningSync{
-  constructor({store,library=new LectureLibrary({root:store.root}),translations,now=()=>Date.now(),hostname=os.hostname(),writer=atomicJSON}){
-    this.captions=new TranslationSync(store.root,library,translations,folder=>this.checkFolder(folder));
+  constructor({store,library=new LectureLibrary({root:store.root}),translations,quiz=new LearningQuiz({root:store.root,store}),now=()=>Date.now(),hostname=os.hostname(),writer=atomicJSON}){
+    this.captions=new TranslationSync(store.root,library,translations);this.quizzes=new QuizSync(store.root,quiz);
     Object.assign(this,{store,now,hostname,writer});this.file=path.join(store.root,'learning','sync-state.json');this.before=path.join(store.root,'learning','before-sync.json');this.tokens=new Map();
   }
   async settings(){
@@ -146,22 +148,31 @@ export class LearningSync{
     }
     return folder;
   }
+  /**
+   * Where the shared files are read and written. current() is the folder now (null when there is none), check() confirms a
+   * folder created under it. The learner's folder is checked against the rules above on every use; the GitHub copy
+   * (github-sync.mjs) supplies its own source.
+   */
+  folderSource(){
+    return {check:folder=>this.checkFolder(folder),current:async()=>{const {folder}=await this.settings();return folder&&this.checkFolder(folder);},
+      required:()=>new AppError('먼저 동기화 폴더를 정하세요.','sync_folder_required',409),changed:'동기화 폴더가 바뀌었습니다. 다시 확인하세요.'};
+  }
   setFolder(body){
     v.keys(body,['folder']);
     return this.store.exclusive(async()=>{const settings=await this.settings();settings.folder=body.folder===''||body.folder===null?null:await this.checkFolder(body.folder);await this.writer(this.file,settings);return this.status(settings);});
   }
-  async status(settings){
-    settings??=await this.settings();const peers=[];
-    if(settings.folder){
-      let names=[];try{names=await readdir(settings.folder);}catch{return {...settings,peers,folderError:'동기화 폴더를 읽을 수 없습니다. 폴더가 있는지 확인하세요.'};}
-      for(const name of names.sort()){
-        const match=name.match(FILE);if(!match||match[1]===settings.deviceId)continue;
-        try{const peer=this.parse(await read(path.join(settings.folder,name),null),match[1]);peers.push({deviceId:peer.deviceId,deviceName:peer.deviceName,exportedAt:peer.exportedAt,records:peer.learning.records.length});}
-        catch{peers.push({deviceId:match[1],error:'읽을 수 없는 동기화 파일입니다. 그 PC가 더 새 Duvi를 쓰면 이 PC의 Duvi도 업데이트하세요.'});}
-      }
+  /** The other PCs' record files in a sync folder. */
+  async peers(folder,own){
+    const peers=[];let names=[];
+    try{names=await readdir(folder);}catch{return {peers,folderError:'동기화 폴더를 읽을 수 없습니다. 폴더가 있는지 확인하세요.'};}
+    for(const name of names.sort()){
+      const match=name.match(FILE);if(!match||match[1]===own)continue;
+      try{const peer=this.parse(await read(path.join(folder,name),null),match[1]);peers.push({deviceId:peer.deviceId,deviceName:peer.deviceName,exportedAt:peer.exportedAt,records:peer.learning.records.length});}
+      catch{peers.push({deviceId:match[1],error:'읽을 수 없는 동기화 파일입니다. 그 PC가 더 새 Duvi를 쓰면 이 PC의 Duvi도 업데이트하세요.'});}
     }
-    return {...settings,peers};
+    return {peers};
   }
+  async status(settings){settings??=await this.settings();return {...settings,...(settings.folder?await this.peers(settings.folder,settings.deviceId):{peers:[]})};}
   get(){return this.store.exclusive(()=>this.status());}
   parse(value,expectedDevice){
     v.bounded(value);v.keys(value,['format','schemaVersion','deviceId','deviceName','exportedAt','learning']);
@@ -170,33 +181,44 @@ export class LearningSync{
     return {deviceId:value.deviceId,deviceName:v.text(value.deviceName,80),exportedAt:v.date(value.exportedAt),learning:v.state(value.learning)};
   }
   export(body={}){
-    return this.store.exclusive(async()=>{
-      v.keys(body,['positions']);const {positions,future}=resumePositions(body.positions,this.now()),positionCount=Object.keys(positions).length;
-      const settings=await this.settings();if(!settings.folder)throw new AppError('먼저 동기화 폴더를 정하세요.','sync_folder_required',409);
-      const learning=await this.store.read(),exportedAt=new Date(this.now()).toISOString(),name=`duvi-sync-${settings.deviceId}.json`;
-      const folder=await this.checkFolder(settings.folder);
-      const result=await this.captions.publish(folder,settings.deviceId);
-      let written=0;const positionWarnings=[futurePositionWarning(future)];
+    return this.store.exclusive(async()=>{const source=this.folderSource(),folder=await source.current();if(!folder)throw source.required();return this.write(folder,source.check,body);});
+  }
+  /** This PC's files written into a folder that another source owns (the managed GitHub copy). */
+  exportTo(folder,check,body={}){return this.store.exclusive(()=>this.write(folder,check,body));}
+  async write(folder,check,body){
+    v.keys(body,['positions']);const {positions,future}=resumePositions(body.positions,this.now()),positionCount=Object.keys(positions).length;
+    const settings=await this.settings(),learning=await this.store.read(),name=`duvi-sync-${settings.deviceId}.json`,file=path.join(folder,name);
+    const result={...await this.captions.publish(folder,settings.deviceId,check),...await this.quizzes.publish(folder,settings.deviceId,check)};
+    const positionFile=async create=>{const dir=await directory(folder,['positions'],create);return dir&&path.join(await check(dir),`${settings.deviceId}.json`);};
+    // Nothing changed since this PC's last export: keep both files and their time, so no file is rewritten (and a GitHub
+    // upload makes no commit). Only files that are exactly what would be written count: a damaged or incomplete copy of this PC's
+    // file is written again. The records file and the positions file always carry the same exportedAt.
+    const packet=at=>({format:SYNC_FORMAT,schemaVersion:1,deviceId:settings.deviceId,deviceName:settings.deviceName,exportedAt:at,learning});
+    const before=await load(file).catch(()=>null),beforePositions=await positionFile(false).then(found=>found&&load(found)).catch(()=>null);
+    const unchanged=typeof before?.exportedAt==='string'&&!Number.isNaN(Date.parse(before.exportedAt))&&JSON.stringify(before)===JSON.stringify(packet(before.exportedAt))&&
+      (beforePositions?JSON.stringify(beforePositions)===JSON.stringify({version:1,deviceId:settings.deviceId,exportedAt:before.exportedAt,positions}):!positionCount);
+    const exportedAt=unchanged?before.exportedAt:new Date(this.now()).toISOString();
+    let written=unchanged?positionCount:0;const positionWarnings=[futurePositionWarning(future)];
+    if(!unchanged){
       try{
-        if(positionCount || await directory(folder,['positions'])){
-          const dir=await this.checkFolder(await directory(folder,['positions'],true));
-          await save(path.join(dir,`${settings.deviceId}.json`),{version:1,deviceId:settings.deviceId,exportedAt,positions});
+        if(positionCount||beforePositions||await directory(folder,['positions'])){
+          await save(await positionFile(true),{version:1,deviceId:settings.deviceId,exportedAt,positions});
           written=positionCount;
         }
       }catch{positionWarnings.push('이어보기 위치 파일을 쓰지 못했습니다.');}
-      await this.writer(path.join(folder,name),{format:SYNC_FORMAT,schemaVersion:1,deviceId:settings.deviceId,deviceName:settings.deviceName,exportedAt,learning});
-      return {file:name,exportedAt,records:learning.records.length,progress:Object.keys(learning.progress).length,chats:learning.chats.length,positionCount:written,positionWarning:positionWarnings.filter(Boolean).join(' '),...result};
-    });
+      await this.writer(file,packet(exportedAt));
+    }
+    return {file:name,exportedAt,records:learning.records.length,progress:Object.keys(learning.progress).length,chats:learning.chats.length,attempts:learning.attempts.length,positionCount:written,positionWarning:positionWarnings.filter(Boolean).join(' '),...result};
   }
-  preview(body){
+  preview(body){return this.previewFrom(this.folderSource(),body);}
+  previewFrom(source,body){
     v.keys(body,['deviceId']);deviceId(body.deviceId);
     return this.store.exclusive(async()=>{
-      const settings=await this.settings();if(!settings.folder)throw new AppError('먼저 동기화 폴더를 정하세요.','sync_folder_required',409);
+      const settings=await this.settings(),folder=await source.current();if(!folder)throw source.required();
       if(body.deviceId===settings.deviceId)v.invalid('이 PC의 파일은 가져올 수 없습니다.');
-      const folder=await this.checkFolder(settings.folder);
       const raw=await read(path.join(folder,`duvi-sync-${body.deviceId}.json`),null);if(!raw)throw new AppError('다른 PC의 동기화 파일을 찾을 수 없습니다.','not_found',404);
       const peer=this.parse(raw,body.deviceId),current=await this.store.read(),{summary}=mergeLearning(current,peer.learning,{localDevice:settings.deviceName,incomingDevice:peer.deviceName});
-      const captions=await this.captions.receive(folder,peer.deviceId);
+      const captions=await this.captions.receive(folder,peer.deviceId),quizzes=await this.quizzes.receive(folder,peer.deviceId);
       peer.positions={};
       try{
         const dir=await directory(folder,['positions']),extra=dir&&await load(path.join(dir,`${peer.deviceId}.json`));
@@ -208,10 +230,10 @@ export class LearningSync{
           if(future)summary.positionWarning=futurePositionWarning(future);
         }
       }catch{summary.positionWarning='이어보기 파일을 건너뜁니다. 클라우드 동기화가 끝나면 다시 확인하세요.';}
-      Object.assign(summary,captions.summary,{positionCount:Object.keys(peer.positions).length});
+      Object.assign(summary,captions.summary,quizzes.summary,{positionCount:Object.keys(peer.positions).length});
       const now=this.now();for(const [key,entry]of this.tokens)if(entry.expires<=now)this.tokens.delete(key);
       if(this.tokens.size>=8)this.tokens.delete(this.tokens.keys().next().value);
-      const token=randomBytes(32).toString('base64url');this.tokens.set(token,{peer,folder,positionWarning:summary.positionWarning,captions:captions.plan,fingerprint:hash(current),expires:now+600000,localDevice:settings.deviceName});
+      const token=randomBytes(32).toString('base64url');this.tokens.set(token,{peer,folder,source,positionWarning:summary.positionWarning,captions:captions.plan,quizzes:quizzes.plan,fingerprint:hash(current),expires:now+600000,localDevice:settings.deviceName});
       return {token,revision:current.revision,deviceName:peer.deviceName,exportedAt:peer.exportedAt,summary};
     });
   }
@@ -221,13 +243,13 @@ export class LearningSync{
     return this.store.change(body.revision,async current=>{
       if(!entry||entry.expires<=this.now())throw new AppError('동기화 미리보기가 만료되었습니다. 다시 확인하세요.','invalid_preview',409);
       if(entry.fingerprint!==hash(current))throw new AppError('미리보기 이후 기록이 바뀌었습니다. 다시 확인하세요.','import_conflict',409);
-      const settings=await this.settings();
-      if(!settings.folder||await this.checkFolder(settings.folder)!==entry.folder)throw new AppError('동기화 폴더가 바뀌었습니다. 다시 확인하세요.','import_conflict',409);
+      if(await entry.source.current()!==entry.folder)throw new AppError(entry.source.changed,'import_conflict',409);
       const merged=mergeLearning(current,entry.peer.learning,{localDevice:entry.localDevice,incomingDevice:entry.peer.deviceName});summary=merged.summary;
       // Recovery copy of the state right before this explicitly confirmed merge.
       await this.writer(this.before,structuredClone(current));
       const captions=await this.captions.receive(entry.folder,entry.peer.deviceId,entry.captions);
-      Object.assign(summary,captions.summary);
+      const quizzes=await this.quizzes.receive(entry.folder,entry.peer.deviceId,entry.quizzes);
+      Object.assign(summary,captions.summary,quizzes.summary);
       if(entry.positionWarning)summary.positionWarning=entry.positionWarning;
       current.records=merged.learning.records;current.progress=merged.learning.progress;current.chats=merged.learning.chats;current.attempts=merged.learning.attempts;
     }).then(state=>{this.tokens.delete(body.token);return {state,summary,positions:entry.peer.positions};});

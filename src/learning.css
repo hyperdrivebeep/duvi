@@ -100,6 +100,11 @@
 .learning-sync{margin-top:var(--space-6);padding-top:var(--space-4);border-top:1px solid var(--line)}
 .learning-text-input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:var(--learning-radius);padding:0 var(--space-3);font:inherit;font-weight:400;color:inherit;background:#fff}
 .learning-text-input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.learning-sync-method+.learning-sync-method{margin-top:var(--space-6);padding-top:var(--space-4);border-top:1px solid var(--line)}
+.learning-sync-help{margin:0 0 var(--space-3);font-size:var(--text-body);line-height:1.6}.learning-sync-help:empty{display:none}
+.learning-sync-help code{font-family:Consolas,monospace;font-size:inherit;background:var(--library-surface);border-radius:4px;padding:2px 6px;user-select:all;overflow-wrap:anywhere}
+.learning-sync-scope{margin:var(--space-3) 0;font-size:var(--text-body)}.learning-sync-scope>summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}.learning-sync-scope ul{padding-left:var(--space-5);margin:0}.learning-sync-scope li{padding:var(--space-1) 0}
+.learning-sync-scope>summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .learning-sync-peers{padding-left:var(--space-5)}.learning-sync-peers li{padding:var(--space-2) 0}.learning-sync-peers button{margin-left:var(--space-2)}
 .learning-concepts{font-size:var(--text-small)}
 @media(min-width:1101px){.learning-resource{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:var(--space-5)}.learning-progress-field{align-self:center}}

@@ -3,8 +3,20 @@ import {readFile, lstat, mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {atomicWrite} from './vault.mjs';
 import {MAX_BYTES} from './learning-validation.mjs';
+import {validKey} from '../src/lecture-limits.mjs';
 
 export const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+// The shared sync layout. Each PC writes only the files named after its own device ID.
+const LAYOUT = [/^duvi-sync-([A-Za-z0-9-]{1,64})\.json$/, /^positions\/([A-Za-z0-9-]{1,64})\.json$/,
+  /^translations\/([A-Za-z0-9-]{1,64})\/([^/]+)\.json$/, /^quizzes\/([A-Za-z0-9-]{1,64})\/([^/]+)\.json$/];
+/** The device that owns a file of the sync layout ('/'-separated relative path), or null for any other path. */
+export function syncOwner(relative) {
+  for (const pattern of LAYOUT) {
+    const match = pattern.exec(relative);
+    if (match && (match[2] === undefined || validKey(match[2]))) return match[1];
+  }
+  return null;
+}
 const invalid = () => {throw new Error('지원하지 않는 동기화 파일입니다.');};
 async function info(file) {
   try {return await lstat(file);} catch (e) {if (e.code !== 'ENOENT') throw e; return null;}

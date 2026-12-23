@@ -19,7 +19,7 @@ const {provider:chatProvider,warning}=chatProviderFromEnv(process.env);
 if(warning)console.warn(warning);
 // Opt-in: check-question code runs only with DUVI_QUIZ_CODE_EXECUTION=1 (docs/LEARNING_DESIGN.md, 실행 경계).
 const codeExecution=process.env.DUVI_QUIZ_CODE_EXECUTION==='1';
-const server=createServer({auth,translations,library,root,staticRoot:path.join(project,'dist/client'),port,chatProvider,codeExecution});
+const server=createServer({auth,translations,library,root,staticRoot:path.join(project,'dist/client'),port,chatProvider,codeExecution,stateDirectory});
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,async()=>{
   await server.stopLocalASR();
   server.close();

@@ -181,7 +181,7 @@ await check('Resume position warnings remain visible from sync preview through c
   await tick();root.querySelector('.learning-sync-peers button').click();await tick();
   eq([...root.querySelectorAll('.learning-backup-preview li')].some(line=>line.textContent===warning),true);
   root.querySelector('.learning-confirm input').click();root.querySelector('.learning-backup-preview .primary').click();await tick();
-  eq(root.querySelector('.learning-sync > .notice').textContent.includes(warning),true);eq(merged,positions);
+  eq(root.querySelector('.learning-sync-method:last-child > [role=status]').textContent.includes(warning),true);eq(merged,positions);
 });
 await check('An in-app exercise in a long, closed stage gets focus on its own row in view, not on the stage header',async()=>{
   renderRoadmap(root,{roadmap:ROADMAP,state:{progress:{}}});scrollTo(0,0);

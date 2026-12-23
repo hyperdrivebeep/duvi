@@ -52,7 +52,18 @@ The first action is **학습 로드맵 → MIT 1강 시작하기**, then MIT Pyt
 
 Help the learner distinguish observations, selection, variables and assumptions; compare alternatives; propose discriminating tests; and record changed explanations. A question or first-person explanation is enough to start; evidence/assumption/experiment fields remain optional. Preserve the original explanation, revision history, help level and review history. AI assistance is optional, explicitly requested, source-grounded, and labeled as a suggestion. Watch time, self-marked progress and AI approval never certify mastery. Keep the wide video, aligned bilingual captions, and stable media instance.
 
-Keep backend/learning/, local lecture/translation data, browser drafts and downloaded backups private and out of Git. Code distribution and personal-data backup are separate operations. Restore requires a validated preview and explicit conflict policy; credentials are excluded. Do not publish notes, run learner code, or push to external repositories as an automatic learning action.
+Keep backend/learning/, local lecture/translation data, browser drafts and downloaded backups private and out of the Duvi code repository. Code distribution and personal-data backup are separate operations. Restore requires a validated preview and explicit conflict policy; credentials are excluded. Do not publish notes, run learner code, or push to external repositories as an automatic learning action.
+
+On 2026-12-24 the user asked "깃허브에서 처리하게 하면 안되나" and approved the proposal with "ㄱㄱ": learning data may sync through the learner's own **private**
+GitHub repository (for example duvi-data, never the Duvi code repository); this replaced only the former "out of Git" wording
+above with "out of the Duvi code repository". Upload happens only on the learner's 올리기 click and is refused unless the repository is confirmed private right
+before every push (GitHub's JSON 404 to an unauthenticated API request plus an authenticated ls-remote; public or unconfirmed
+stops, no override). Duvi's Git never uses the PC's Git config as is: it runs with its own generated config (credential helpers
+and proxy/certificate settings only, never a secret) and checks that Git resolves the push URL to exactly
+https://github.com/<owner>/<name>.git right before the push (review of PR #68, 2026-12-24); a public
+repository stays forbidden. Download is previewed and merged only on confirmation, as before. Quiz sets sync too; ChatGPT
+login, credentials and videos are never uploaded; Duvi never reads, stores or shows a GitHub token. The cloud-folder method stays.
+See docs/MULTI_DEVICE_SYNC.md.
 
 ## Work location and records (2026-12-05)
 
