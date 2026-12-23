@@ -462,7 +462,7 @@ function showEmptyLibrary(empty,leftovers=0){
   $('emptyLibrary').hidden=!empty;
   if(!empty)return;
   $('emptyLibraryTitle').textContent=leftovers?'강의 목록 파일이 없습니다':emptyText.title;
-  $('emptyLibraryText').textContent=leftovers?`이 PC에 강의·자막 파일 ${leftovers}개가 남아 있지만 강의 목록 파일이 없어 보여 줄 수 없습니다. 다른 PC의 전체 백업을 복원하면 목록이 다시 생깁니다. 기본 선택(현재 기록 유지 · 없는 항목만 추가)으로 복원하면 이 PC에 있는 파일은 그대로 둡니다.`:emptyText.body;
+  $('emptyLibraryText').textContent=leftovers?`이 PC에 강의·번역 파일 ${leftovers}개가 남아 있지만 강의 목록 파일이 없어 보여 줄 수 없습니다. 다른 PC의 전체 백업을 복원하면 목록이 다시 생깁니다. 기본 선택(현재 기록 유지 · 없는 항목만 추가)으로 복원하면 이 PC에 있는 파일은 그대로 둡니다.`:emptyText.body;
   $('lectureTitle').textContent=leftovers?'강의 목록 파일이 없습니다':'아직 강의가 없습니다';$('courseLabel').textContent='';$('status').textContent='';
   for(const id of ['english','korean','translationSummary'])$(id).textContent='';
 }

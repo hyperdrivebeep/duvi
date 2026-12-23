@@ -238,7 +238,12 @@ test('no secret reaches the generated config or any answer: proxies with user in
     ['credential.helper', '!curl -H "Authorization: Bearer PWSENTINELA"'], ['credential.helper', '!env PASS=PWSENTINELB tool'],
     ['credential.helper', 'C:/tools/cred.exe --password PWSENTINELC'], ['credential.https://example.com.helper', 'C:/tools/cred.exe -p PWSENTINELD'],
     ['credential.helper', 'store --file=~/.git-credentials'], ['credential.https://github.com.helper', '!gh auth git-credential'],
-    ['credential.helper', 'libsecret'], ['credential.helper', '"C:/Program Files/KeePassXC/git-credential-keepassxc.exe" --unlock 0'], ['credential.helper', '/usr/lib/git-core/git-credential-libsecret']];
+    ['credential.helper', 'libsecret'], ['credential.helper', '"C:/Program Files/KeePassXC/git-credential-keepassxc.exe" --unlock 0'], ['credential.helper', '/usr/lib/git-core/git-credential-libsecret'],
+    // The program name is not certain: an assignment first, several, env, an unclosed quote or shell syntax. The whole command is checked.
+    ['credential.helper', '!PASS=PWSENTINELE tool'], ['credential.helper', '!GIT_PASS=PWSENTINELF tool'], ['credential.helper', '!PASSPHRASE=PWSENTINELG tool'],
+    ['credential.helper', '"C:/x/cred.exe --password PWSENTINELH'], ['credential.helper', '!A=1 PASS=PWSENTINELI tool'], ['credential.helper', '!env PASS=PWSENTINELJ tool'],
+    ['credential.helper', '!true; PASS=PWSENTINELK tool'], ['credential.helper', '!true && PASS=PWSENTINELL tool'], ['credential.helper', '!echo x | PASS=PWSENTINELM tool'],
+    ['credential.helper', '!tool $(PASS=PWSENTINELN)'], ['credential.helper', '!tool `PASS=PWSENTINELO`']];
   const pc = await makePc(t, 'home-pc', {remote, settings});
   const answers = [await pc.github.connect({repository:REPOSITORY})];
   await add(pc, '기록');
