@@ -15,6 +15,8 @@ export const ROOT=path.resolve(fileURLToPath(new URL('.',import.meta.url)));
 const staticFiles=new Set(['/index.html','/app.mjs','/core.mjs','/style.css','/media.mjs']);
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.vtt':'text/vtt; charset=utf-8','.woff2':'font/woff2','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png'};
 const fresh=()=>randomBytes(32).toString('base64url');
+/** Aborted when the browser goes away before the answer: a long Git or model call then stops. */
+function closedSignal(res){const closed=new AbortController();res.on('close',()=>{if(!res.writableEnded)closed.abort();});return closed.signal;}
 function json(res,status,value){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));}
 async function readJSON(req,limit=2300000){
   if(!req.headers['content-type']?.startsWith('application/json'))throw new AppError('JSON 요청이 필요합니다.','bad_content_type',415);
@@ -93,12 +95,13 @@ export function createServer({auth,translations,library,root=ROOT,staticRoot=roo
         if(req.method==='POST'&&pathname==='/api/learning/chat/stop'){json(res,200,learning.chat.stop(body));return;}
         if(req.method==='GET'&&pathname==='/api/learning/chat/models'){json(res,200,{models:await learning.chat.models()});return;}
         // 확인 문제 generation can take minutes, so like the chat it waits for restores but does not hold the asset gate.
-        if(req.method==='POST'&&pathname==='/api/learning/quiz/generate'){await learning.withAssets(()=>undefined);const closed=new AbortController();res.on('close',()=>{if(!res.writableEnded)closed.abort();});json(res,200,await learning.quiz.generate(body,{signal:closed.signal}));return;}
+        if(req.method==='POST'&&pathname==='/api/learning/quiz/generate'){await learning.withAssets(()=>undefined);json(res,200,await learning.quiz.generate(body,{signal:closedSignal(res)}));return;}
         if(req.method==='POST'&&pathname==='/api/learning/quiz/cancel'){json(res,200,learning.quiz.cancel(body));return;}
         // GitHub sync waits on the network, so it does not hold the asset gate; upload takes it only to write this PC's files.
-        if(req.method==='POST'&&pathname==='/api/learning/sync/github/connect'){json(res,200,await learning.github.connect(body));return;}
-        if(req.method==='POST'&&pathname==='/api/learning/sync/github/upload'){await learning.withAssets(()=>undefined);json(res,200,await learning.github.upload(body));return;}
-        if(req.method==='POST'&&pathname==='/api/learning/sync/github/download'){json(res,200,await learning.github.download());return;}
+        // A closed browser stops the Git call (its whole process tree).
+        if(req.method==='POST'&&pathname==='/api/learning/sync/github/connect'){json(res,200,await learning.github.connect(body,{signal:closedSignal(res)}));return;}
+        if(req.method==='POST'&&pathname==='/api/learning/sync/github/upload'){await learning.withAssets(()=>undefined);json(res,200,await learning.github.upload(body,{signal:closedSignal(res)}));return;}
+        if(req.method==='POST'&&pathname==='/api/learning/sync/github/download'){json(res,200,await learning.github.download({signal:closedSignal(res)}));return;}
         await learning.withAssets(async()=>{
         if(req.method==='GET'){
           if(pathname==='/api/learning'){json(res,200,await learning.store.get());return;}

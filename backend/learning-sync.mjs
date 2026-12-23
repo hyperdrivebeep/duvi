@@ -191,10 +191,12 @@ export class LearningSync{
     const result={...await this.captions.publish(folder,settings.deviceId,check),...await this.quizzes.publish(folder,settings.deviceId,check)};
     const positionFile=async create=>{const dir=await directory(folder,['positions'],create);return dir&&path.join(await check(dir),`${settings.deviceId}.json`);};
     // Nothing changed since this PC's last export: keep both files and their time, so no file is rewritten (and a GitHub
-    // upload makes no commit). The records file and the positions file always carry the same exportedAt.
+    // upload makes no commit). Only files that are exactly what would be written count: a damaged or incomplete copy of this PC's
+    // file is written again. The records file and the positions file always carry the same exportedAt.
+    const packet=at=>({format:SYNC_FORMAT,schemaVersion:1,deviceId:settings.deviceId,deviceName:settings.deviceName,exportedAt:at,learning});
     const before=await load(file).catch(()=>null),beforePositions=await positionFile(false).then(found=>found&&load(found)).catch(()=>null);
-    const unchanged=!!before&&before.deviceName===settings.deviceName&&JSON.stringify(before.learning)===JSON.stringify(learning)&&
-      (beforePositions?beforePositions.exportedAt===before.exportedAt&&JSON.stringify(beforePositions.positions)===JSON.stringify(positions):!positionCount);
+    const unchanged=typeof before?.exportedAt==='string'&&!Number.isNaN(Date.parse(before.exportedAt))&&JSON.stringify(before)===JSON.stringify(packet(before.exportedAt))&&
+      (beforePositions?JSON.stringify(beforePositions)===JSON.stringify({version:1,deviceId:settings.deviceId,exportedAt:before.exportedAt,positions}):!positionCount);
     const exportedAt=unchanged?before.exportedAt:new Date(this.now()).toISOString();
     let written=unchanged?positionCount:0;const positionWarnings=[futurePositionWarning(future)];
     if(!unchanged){
@@ -204,7 +206,7 @@ export class LearningSync{
           written=positionCount;
         }
       }catch{positionWarnings.push('이어보기 위치 파일을 쓰지 못했습니다.');}
-      await this.writer(file,{format:SYNC_FORMAT,schemaVersion:1,deviceId:settings.deviceId,deviceName:settings.deviceName,exportedAt,learning});
+      await this.writer(file,packet(exportedAt));
     }
     return {file:name,exportedAt,records:learning.records.length,progress:Object.keys(learning.progress).length,chats:learning.chats.length,attempts:learning.attempts.length,positionCount:written,positionWarning:positionWarnings.filter(Boolean).join(' '),...result};
   }

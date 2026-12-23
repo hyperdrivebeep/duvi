@@ -1,95 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises';
-import {execFileSync} from 'node:child_process';
-import {pathToFileURL} from 'node:url';
-import os from 'node:os';
+import {readFile, readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {LearningStore} from '../learning.mjs';
 import {LearningSync} from '../learning-sync.mjs';
-import {LearningQuiz} from '../learning-quiz.mjs';
 import {GitHubSync, repositoryName} from '../github-sync.mjs';
-import {runGit, gitError} from '../git-command.mjs';
-import {fingerprint, PROMPT_VERSION} from '../chatgpt-translate.mjs';
+import {gitError} from '../git-command.mjs';
 import {MAX_BYTES} from '../learning-validation.mjs';
+import {REPOSITORY, git, cache, segment, quizSetOf, question, temp, put, setup, blob, commitFiles, files, pull} from './github-fixtures.mjs';
 
-// The remote is a local bare repository reached through the injected transport, and visibility comes from an injected fetch.
-const REPOSITORY = 'learner/duvi-data', LEARNER_EMAIL = 'learner@example.com', TOKEN = 'ghp_FAKEFAKEFAKEFAKEFAKE';
-const IDENTITY = {GIT_AUTHOR_NAME:'fixture', GIT_AUTHOR_EMAIL:'fixture@example.com', GIT_COMMITTER_NAME:'fixture', GIT_COMMITTER_EMAIL:'fixture@example.com'};
-const git = (cwd, args, input) => execFileSync('git', args, {cwd, input, encoding:'utf8', env:{...process.env, ...IDENTITY}});
-const source = {number:1, cues:[{start:0, end:4, en:'Hello.'}, {start:4, end:8, en:'Goodbye.'}]};
-const cache = {version:1, lecture:1, sourceHash:fingerprint(source), promptVersion:PROMPT_VERSION, updatedAt:'2026-11-01T00:00:00.000Z',
-  translations:{0:{ko:'안녕하세요.', model:'test', updatedAt:'2026-11-01T00:00:00.000Z'}, 1:{ko:'안녕히 가세요.', model:'test', updatedAt:'2026-11-01T00:00:00.000Z'}}};
-const segment = (id, generatedAt, prompt) => ({id, start:Number(id.slice(1)), end:Number(id.slice(1))+600, sourceHash:'a'.repeat(64), alignmentRevision:null, generatedAt,
-  model:'gpt-test', promptVersion:'duvi-quiz-v3', mock:false, dropped:0,
-  items:[{id:`${id}-q`, type:'recall', prompt, answer:'모범 답', source:{kind:'transcript', ref:'00:10'}, quote:'', concepts:[], evidence:'ai_unverified'}]});
-const quizSetOf = (...segments) => ({version:1, lecture:'1', segments});
+const LEARNER_EMAIL = 'learner@example.com', TOKEN = 'ghp_FAKEFAKEFAKEFAKEFAKE';
 const attempt = id => ({id, lectureId:'1', segmentId:'s0', itemId:'s0-q', item:{type:'recall', prompt:'질문', answer:'모범 답', source:{kind:'transcript', ref:'00:10'}, quote:'', concepts:[]},
   evidence:'ai_unverified', prediction:'내 답', confidence:'medium', result:'right', grading:'self', explanation:'', createdAt:'2026-11-18T00:00:00.000Z',
   updatedAt:'2026-11-18T00:00:00.000Z', revision:1, reviewDueAt:'2026-11-21T00:00:00.000Z'});
-const question = text => ({resourceId:'mit-1', lectureId:'1', question:text, anchor:null});
-
-async function temp(t, prefix) {
-  const directory = await mkdtemp(path.join(os.tmpdir(), prefix));
-  t.after(() => rm(directory, {recursive:true, force:true}));
-  return directory;
-}
-async function put(root, file, value) {
-  await mkdir(path.dirname(path.join(root, file)), {recursive:true});
-  await writeFile(path.join(root, file), typeof value === 'string' ? value : JSON.stringify(value));
-}
-/** Two isolated Duvi data roots ("PCs"), each with its own app-data folder, sharing one bare repository. */
-async function setup(t, {readme = false} = {}) {
-  const remote = await temp(t, 'duvi-remote-');
-  git(remote, ['init', '--bare', '--quiet', '--initial-branch=main']);
-  if (readme) commitFiles(remote, [{path:'README.md', content:'# my data\n'}]);
-  const state = {visibility:404, requests:[]}, hooks = {};
-  const fetcher = async (url, options) => {
-    state.requests.push({url, options});
-    if (state.visibility === 'network') throw new TypeError('fetch failed');
-    return new Response(null, {status:state.visibility});
-  };
-  let clock = Date.parse('2026-11-18T00:00:00.000Z');
-  const now = () => clock;
-  const make = async name => {
-    const root = await temp(t, `duvi-${name}-`), store = new LearningStore({root, now}), quiz = new LearningQuiz({root, store});
-    const sync = new LearningSync({store, now, hostname:name, quiz});
-    const wrapped = async (args, options) => {await hooks[name]?.(args); return runGit(args, options);};
-    const github = new GitHubSync({sync, store, stateDirectory:await temp(t, `duvi-app-${name}-`), fetcher, now, git:wrapped,
-      transport:{protocol:'file', url:() => pathToFileURL(remote).href}});
-    await put(root, 'data/1.json', source);
-    return {root, store, quiz, sync, github, id:(await sync.get()).deviceId};
-  };
-  const a = await make('home-pc'), b = await make('office-pc');
-  await a.github.connect({repository:REPOSITORY});
-  await b.github.connect({repository:REPOSITORY});
-  return {remote, state, hooks, a, b, tick:(ms = 60000) => {clock += ms;},
-    head:() => git(remote, ['for-each-ref', '--format=%(objectname)', 'refs/heads/main']).trim(),
-    paths:() => git(remote, ['ls-tree', '-r', '--name-only', 'main']).trim().split('\n').filter(Boolean)};
-}
-function blob(dir, content) {return git(dir, ['hash-object', '-w', '--stdin'], content).trim();}
-function writeTree(dir, entries) {
-  const lines = [], groups = new Map();
-  for (const entry of entries) {
-    const [head, ...rest] = entry.path.split('/');
-    if (rest.length) {if (!groups.has(head)) groups.set(head, []); groups.get(head).push({...entry, path:rest.join('/')});}
-    else lines.push(`${entry.mode || '100644'} blob ${blob(dir, entry.content)}\t${head}`);
-  }
-  for (const [name, children] of groups) lines.push(`040000 tree ${writeTree(dir, children)}\t${name}`);
-  return git(dir, ['mktree'], lines.join('\n')+'\n').trim();
-}
-/** A commit written straight into the bare repository (what another client or a hostile push could leave there). */
-function commitFiles(dir, entries) {
-  const parent = git(dir, ['for-each-ref', '--format=%(objectname)', 'refs/heads/main']).trim();
-  const commit = git(dir, ['commit-tree', writeTree(dir, entries), ...(parent ? ['-p', parent] : []), '-m', 'fixture']).trim();
-  git(dir, ['update-ref', 'refs/heads/main', commit]);
-  return commit;
-}
-async function pull(target, source) {
-  await target.github.download();
-  const plan = await target.github.preview({deviceId:source.id});
-  return {plan, ...await target.sync.commit({revision:plan.revision, token:plan.token})};
-}
 
 test('repository names are owner/name only, never a URL, option, path or the Duvi code repository', async t => {
   for (const value of ['https://github.com/learner/duvi-data', 'learner/duvi-data.git', '--upload-pack=x/y', 'learner', 'learner/duvi/data', '../duvi-data',
@@ -162,7 +85,7 @@ test('an unchanged upload makes no commit, and only this PC\'s files are ever st
   assert.deepEqual(changed, [`duvi-sync-${b.id}.json`]);
   // The guard itself: a tree that touches another PC's file is refused.
   const empty = git(remote, ['hash-object', '-t', 'tree', '--stdin'], '').trim();
-  await assert.rejects(b.github.allowlisted(empty, git(remote, ['rev-parse', `${first}^{tree}`]).trim(), b.id), {code:'sync_allowlist'});
+  await assert.rejects(b.github.copy.allowlisted(empty, git(remote, ['rev-parse', `${first}^{tree}`]).trim(), b.id), {code:'sync_allowlist'});
 });
 
 test('public, rate-limited and unreachable visibility checks all block the upload with nothing pushed', async t => {
@@ -207,10 +130,11 @@ test('a repository with only a README keeps it; an interrupted upload leaves loc
   const before = await readFile(a.store.file, 'utf8');
   let fail = true;
   hooks['home-pc'] = args => {if (args.includes('push') && fail) {fail = false; throw gitError('network');}};
-  await assert.rejects(a.github.upload({}), {code:'network'});
+  await assert.rejects(a.github.upload({}), {code:'upload_unknown'});
   assert.equal(head(), readme);
   assert.equal(await readFile(a.store.file, 'utf8'), before);
-  assert.equal((await a.github.upload({})).changed, true);
+  const retried = await a.github.upload({});
+  assert.deepEqual([retried.changed, retried.previousUpload], [true, 'not_landed']);
   assert.deepEqual(paths().sort(), ['README.md', `duvi-sync-${a.id}.json`]);
   assert.ok(!(await readdir(a.github.base)).some(name => /^(?:work|index)-/.test(name)), 'no leftovers after the retry');
 });
@@ -231,7 +155,7 @@ test('hostile repository content is never written outside the copy and records s
   await a.store.saveRecord({revision:0, record:question('정상 기록')});
   await put(a.root, 'quizzes/1.json', quizSetOf(segment('s0', '2026-11-17T00:00:00.000Z', '문제')));
   await a.github.upload({});
-  const tree = git(remote, ['ls-tree', '-r', 'main']).trim().split('\n').map(line => {const [meta, file] = line.split('\t'); return {path:file, mode:meta.split(' ')[0], content:git(remote, ['cat-file', 'blob', meta.split(' ')[2]])};});
+  const tree = files(remote);
   const quiz = tree.find(row => row.path.startsWith('quizzes/')), damaged = JSON.parse(quiz.content);
   damaged.set.segments[0].items[0].prompt = '바뀐 문제';
   commitFiles(remote, [...tree.filter(row => row !== quiz), {path:quiz.path, content:JSON.stringify(damaged)},
